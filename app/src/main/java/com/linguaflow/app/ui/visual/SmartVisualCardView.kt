@@ -1,0 +1,476 @@
+package com.linguaflow.app.ui.visual
+
+import android.content.Context
+import android.graphics.*
+import android.util.AttributeSet
+import android.view.View
+import com.linguaflow.app.core.model.VisualType
+import com.linguaflow.app.core.model.VocabItem
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.min
+import kotlin.math.sin
+
+class SmartVisualCardView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0
+) : View(context, attrs, defStyleAttr) {
+
+    private var visualType: VisualType = VisualType.DIRECT
+    private var visualSpec: String = "DIRECT:📘"
+    private var fallbackEmoji: String = "📘"
+    private var darkMode: Boolean = false
+
+    private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+    }
+    private val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
+    private val rect = RectF()
+
+    fun bind(item: VocabItem, isDark: Boolean = false) = bind(item.visualType, item.visualSpec, item.emoji, isDark)
+
+    fun bindSpec(spec: String, fallback: String = "📘", isDark: Boolean = false) {
+        val inferred = when {
+            spec.startsWith("SITUATION:") -> VisualType.SITUATION
+            spec.startsWith("CONTRAST:") -> VisualType.CONTRAST
+            spec.startsWith("COLOR:") || spec.startsWith("SHAPE:") || spec.startsWith("NUMBER:") ||
+                spec.startsWith("CALENDAR:") || spec.startsWith("CLOCK:") || spec.startsWith("DIRECTION:") ||
+                spec.startsWith("PLANET:") || spec.startsWith("WEATHER:") || spec.startsWith("COUNT_GROUP:") ||
+                spec.startsWith("COLOR_MIX:") -> VisualType.PARAMETRIC
+            else -> VisualType.DIRECT
+        }
+        bind(inferred, spec, fallback, isDark)
+    }
+
+    fun bind(type: VisualType, spec: String, emoji: String, isDark: Boolean = false) {
+        visualType = type; visualSpec = spec; fallbackEmoji = emoji.ifBlank { "📘" }; darkMode = isDark
+        invalidate()
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val w = width.toFloat(); val h = height.toFloat()
+        if (w <= 4f || h <= 4f) return
+
+        val pad = min(w, h) * 0.04f
+        rect.set(pad, pad, w - pad, h - pad)
+        val r = min(w, h) * 0.20f
+
+        val topC = if (darkMode) Color.argb(155, 48, 68, 132) else Color.argb(225, 255, 255, 255)
+        val botC = if (darkMode) Color.argb(125, 26, 38, 86) else Color.argb(185, 224, 237, 255)
+        bgPaint.shader = LinearGradient(rect.left, rect.top, rect.right, rect.bottom, topC, botC, Shader.TileMode.CLAMP)
+        canvas.drawRoundRect(rect, r, r, bgPaint)
+
+        strokePaint.strokeWidth = maxOf(1.5f, min(w, h) * 0.02f)
+        strokePaint.color = if (darkMode) Color.argb(90, 255, 255, 255) else Color.argb(225, 255, 255, 255)
+        canvas.drawRoundRect(rect, r, r, strokePaint)
+
+        val cx = w / 2f; val cy = h / 2f; val size = min(w, h) * 0.76f
+
+        if (visualSpec.startsWith("PREPOSITION:")) {
+            drawPrepositionScene(canvas, rect, visualSpec.removePrefix("PREPOSITION:"))
+            return
+        }
+        if (visualSpec.startsWith("ART:")) {
+            val parts = visualSpec.removePrefix("ART:").split(":")
+            val artKey = parts.getOrNull(0) ?: ""
+            val tint = parts.getOrNull(1) ?: ""
+            if (tint.isNotEmpty()) {
+                fillPaint.shader = null
+                fillPaint.color = when (tint) {
+                    "sky" -> Color.argb(60, 56, 189, 248)
+                    "coral" -> Color.argb(55, 251, 113, 133)
+                    "mint" -> Color.argb(55, 52, 211, 153)
+                    "gold" -> Color.argb(60, 250, 204, 21)
+                    "lavender" -> Color.argb(58, 167, 139, 250)
+                    else -> Color.argb(40, 96, 165, 250)
+                }
+                canvas.drawCircle(cx, cy, size * 0.48f, fillPaint)
+            }
+            if (KidsArtRenderer.draw(canvas, artKey, cx, cy, size)) return
+        }
+        if (visualSpec.startsWith("COUNT_GROUP:")) {
+            drawCountGroup(canvas, rect, visualSpec.removePrefix("COUNT_GROUP:"))
+            return
+        }
+        if (visualSpec.startsWith("COLOR_MIX:")) {
+            drawColorMix(canvas, rect, visualSpec.removePrefix("COLOR_MIX:"))
+            return
+        }
+
+        when (visualType) {
+            VisualType.PARAMETRIC -> drawParametric(canvas, cx, cy, size)
+            VisualType.CONTRAST -> drawContrast(canvas, rect)
+            VisualType.SITUATION -> drawSituation(canvas, rect)
+            VisualType.DIRECT -> drawDirectEmoji(canvas, cx, cy, size)
+        }
+    }
+
+    private fun drawPrepositionScene(canvas: Canvas, bounds: RectF, spec: String) {
+        val parts = spec.split("|")
+        val objKey = parts.getOrNull(0) ?: "cat"; val refKey = parts.getOrNull(1) ?: "box"; val prep = (parts.getOrNull(2) ?: "on").lowercase()
+        val cx = bounds.centerX(); val cy = bounds.centerY(); val s = min(bounds.width(), bounds.height()) * 0.42f
+        fun drawRef(rx: Float, ry: Float) {
+            fillPaint.shader = null
+            when (refKey) {
+                "box" -> { fillPaint.color = Color.parseColor("#D97706"); canvas.drawRoundRect(rx - s * 0.65f, ry - s * 0.45f, rx + s * 0.65f, ry + s * 0.55f, 12f, 12f, fillPaint); fillPaint.color = Color.parseColor("#B45309"); canvas.drawRect(rx - s * 0.65f, ry - s * 0.45f, rx + s * 0.65f, ry - s * 0.22f, fillPaint) }
+                "table" -> { fillPaint.color = Color.parseColor("#92400E"); canvas.drawRoundRect(rx - s * 0.85f, ry - s * 0.22f, rx + s * 0.85f, ry, 8f, 8f, fillPaint); canvas.drawRect(rx - s * 0.70f, ry, rx - s * 0.52f, ry + s * 0.68f, fillPaint); canvas.drawRect(rx + s * 0.52f, ry, rx + s * 0.70f, ry + s * 0.68f, fillPaint) }
+                else -> if (!KidsArtRenderer.draw(canvas, refKey, rx, ry, s * 1.4f)) { fillPaint.color = Color.parseColor("#D97706"); canvas.drawRoundRect(rx - s * 0.6f, ry - s * 0.4f, rx + s * 0.6f, ry + s * 0.4f, 10f, 10f, fillPaint) }
+            }
+        }
+        when (prep) {
+            "on" -> { drawRef(cx, cy + s * 0.36f); KidsArtRenderer.draw(canvas, objKey, cx, cy - s * 0.38f, s * 1.15f) }
+            "in" -> { KidsArtRenderer.draw(canvas, objKey, cx, cy - s * 0.14f, s * 1.05f); fillPaint.shader = null; fillPaint.color = Color.argb(220, 217, 119, 6); canvas.drawRoundRect(cx - s * 0.72f, cy + s * 0.02f, cx + s * 0.72f, cy + s * 0.78f, 12f, 12f, fillPaint) }
+            "under" -> { drawRef(cx, cy - s * 0.20f); KidsArtRenderer.draw(canvas, objKey, cx, cy + s * 0.42f, s * 0.96f) }
+            else -> { drawRef(cx - s * 0.58f, cy + s * 0.10f); KidsArtRenderer.draw(canvas, objKey, cx + s * 0.58f, cy + s * 0.14f, s * 1.05f) }
+        }
+    }
+
+    private fun drawCountGroup(canvas: Canvas, bounds: RectF, spec: String) {
+        val parts = spec.split("|")
+        val count = (parts.getOrNull(0)?.toIntOrNull() ?: 3).coerceIn(1, 10)
+        val itemKey = parts.getOrNull(1) ?: "apple"
+        val cols = when {
+            count <= 3 -> count
+            count <= 6 -> 3
+            else -> 4
+        }
+        val rows = (count + cols - 1) / cols
+        val cellW = (bounds.width() * 0.86f) / cols
+        val cellH = (bounds.height() * 0.82f) / rows
+        val itemSize = min(cellW, cellH) * 0.92f
+        val startX = bounds.centerX() - (cols * cellW) / 2f
+        val startY = bounds.centerY() - (rows * cellH) / 2f
+
+        for (i in 0 until count) {
+            val row = i / cols
+            val col = i % cols
+            val itemsInThisRow = if (row == rows - 1 && count % cols != 0) count % cols else cols
+            val rowOffset = ((cols - itemsInThisRow) * cellW) / 2f
+            val ix = startX + rowOffset + (col + 0.5f) * cellW
+            val iy = startY + (row + 0.5f) * cellH
+            if (!KidsArtRenderer.draw(canvas, itemKey, ix, iy, itemSize)) {
+                fillPaint.shader = null
+                fillPaint.color = Color.parseColor("#3B82F6")
+                canvas.drawCircle(ix, iy, itemSize * 0.35f, fillPaint)
+            }
+        }
+    }
+
+    private fun drawColorMix(canvas: Canvas, bounds: RectF, spec: String) {
+        val parts = spec.split("|")
+        val c1 = try { Color.parseColor(parts.getOrNull(0) ?: "#EF4444") } catch (_: Exception) { Color.RED }
+        val c2 = try { Color.parseColor(parts.getOrNull(1) ?: "#2563EB") } catch (_: Exception) { Color.BLUE }
+        val cRes = try { Color.parseColor(parts.getOrNull(2) ?: "#9333EA") } catch (_: Exception) { Color.MAGENTA }
+        val showRes = parts.getOrNull(3) == "1"
+
+        val cy = bounds.centerY()
+        val dropR = min(bounds.width() * 0.13f, bounds.height() * 0.30f)
+        val x1 = bounds.left + bounds.width() * 0.19f
+        val xPlus = bounds.left + bounds.width() * 0.34f
+        val x2 = bounds.left + bounds.width() * 0.49f
+        val xEq = bounds.left + bounds.width() * 0.65f
+        val x3 = bounds.left + bounds.width() * 0.81f
+
+        fun droplet(x: Float, col: Int) {
+            fillPaint.shader = null; fillPaint.color = col
+            canvas.drawCircle(x, cy, dropR, fillPaint)
+            fillPaint.color = Color.argb(145, 255, 255, 255)
+            canvas.drawCircle(x - dropR * 0.30f, cy - dropR * 0.30f, dropR * 0.24f, fillPaint)
+            strokePaint.color = if (darkMode) Color.argb(130, 255, 255, 255) else Color.argb(110, 30, 50, 90)
+            strokePaint.strokeWidth = 2.5f
+            canvas.drawCircle(x, cy, dropR, strokePaint)
+        }
+
+        droplet(x1, c1)
+        droplet(x2, c2)
+
+        textPaint.color = if (darkMode) Color.WHITE else Color.parseColor("#12224A")
+        textPaint.textSize = dropR * 1.15f
+        val fm = textPaint.fontMetrics
+        val baseY = cy - (fm.ascent + fm.descent) / 2f
+        canvas.drawText("+", xPlus, baseY, textPaint)
+        canvas.drawText("=", xEq, baseY, textPaint)
+
+        if (showRes) {
+            droplet(x3, cRes)
+        } else {
+            fillPaint.shader = null
+            fillPaint.color = if (darkMode) Color.argb(120, 148, 163, 184) else Color.argb(120, 203, 213, 225)
+            canvas.drawCircle(x3, cy, dropR, fillPaint)
+            canvas.drawText("?", x3, baseY, textPaint)
+        }
+    }
+
+    private fun drawDirectEmoji(canvas: Canvas, cx: Float, cy: Float, size: Float) {
+        fillPaint.shader = null
+        fillPaint.color = if (darkMode) Color.argb(48, 96, 165, 250) else Color.argb(40, 59, 130, 246)
+        canvas.drawCircle(cx, cy, size * 0.44f, fillPaint)
+        val sym = visualSpec.removePrefix("DIRECT:").ifBlank { fallbackEmoji }
+        textPaint.color = if (darkMode) Color.WHITE else Color.parseColor("#12224A")
+        textPaint.textSize = size * 0.66f
+        val fm = textPaint.fontMetrics
+        canvas.drawText(sym, cx, cy - (fm.ascent + fm.descent) / 2f, textPaint)
+    }
+
+    private fun drawParametric(canvas: Canvas, cx: Float, cy: Float, size: Float) {
+        val parts = visualSpec.split(":", limit = 2)
+        val kind = parts.getOrNull(0)?.uppercase() ?: ""
+        val arg = parts.getOrNull(1) ?: ""
+        when (kind) {
+            "COLOR" -> drawColorDroplet(canvas, cx, cy, size, arg)
+            "SHAPE" -> drawGeometricShape(canvas, cx, cy, size, arg)
+            "NUMBER" -> drawNumberCard(canvas, cx, cy, size, arg)
+            "CALENDAR" -> drawCalendarPage(canvas, cx, cy, size, arg)
+            "CLOCK" -> drawClockFace(canvas, cx, cy, size, arg)
+            "DIRECTION" -> drawDirectionSign(canvas, cx, cy, size, arg)
+            "PLANET" -> drawPlanet(canvas, cx, cy, size, arg)
+            "WEATHER" -> drawWeather(canvas, cx, cy, size, arg)
+            else -> drawDirectEmoji(canvas, cx, cy, size)
+        }
+    }
+
+    private fun drawColorDroplet(canvas: Canvas, cx: Float, cy: Float, size: Float, hex: String) {
+        val base = try { Color.parseColor(hex) } catch (_: Exception) { Color.parseColor("#3B82F6") }
+        val r = size * 0.40f
+        fillPaint.shader = LinearGradient(cx - r, cy - r, cx + r, cy + r, lighten(base, 0.25f), darken(base, 0.22f), Shader.TileMode.CLAMP)
+        canvas.drawCircle(cx, cy, r, fillPaint); fillPaint.shader = null
+        fillPaint.color = Color.argb(160, 255, 255, 255)
+        canvas.drawOval(cx - r * 0.55f, cy - r * 0.62f, cx - r * 0.05f, cy - r * 0.22f, fillPaint)
+        strokePaint.color = if (darkMode) Color.argb(140, 255, 255, 255) else Color.argb(110, 30, 50, 90)
+        strokePaint.strokeWidth = size * 0.035f
+        canvas.drawCircle(cx, cy, r, strokePaint)
+    }
+
+    private fun drawGeometricShape(canvas: Canvas, cx: Float, cy: Float, size: Float, shape: String) {
+        val half = size * 0.38f
+        val color = when (shape) {
+            "CIRCLE" -> Color.parseColor("#3B82F6")
+            "SQUARE" -> Color.parseColor("#10B981")
+            "TRIANGLE" -> Color.parseColor("#F59E0B")
+            "STAR" -> Color.parseColor("#EAB308")
+            "HEART" -> Color.parseColor("#EF4444")
+            "RECTANGLE" -> Color.parseColor("#6366F1")
+            "OVAL" -> Color.parseColor("#EC4899")
+            else -> Color.parseColor("#0EA5E9")
+        }
+        fillPaint.shader = LinearGradient(cx - half, cy - half, cx + half, cy + half, lighten(color, 0.2f), darken(color, 0.18f), Shader.TileMode.CLAMP)
+        when (shape) {
+            "CIRCLE" -> canvas.drawCircle(cx, cy, half, fillPaint)
+            "SQUARE" -> canvas.drawRoundRect(cx - half, cy - half, cx + half, cy + half, half * 0.16f, half * 0.16f, fillPaint)
+            "RECTANGLE" -> canvas.drawRoundRect(cx - half * 1.15f, cy - half * 0.72f, cx + half * 1.15f, cy + half * 0.72f, half * 0.15f, half * 0.15f, fillPaint)
+            "OVAL" -> canvas.drawOval(cx - half * 1.1f, cy - half * 0.72f, cx + half * 1.1f, cy + half * 0.72f, fillPaint)
+            "TRIANGLE" -> canvas.drawPath(Path().apply {
+                moveTo(cx, cy - half); lineTo(cx + half, cy + half * 0.85f); lineTo(cx - half, cy + half * 0.85f); close()
+            }, fillPaint)
+            "STAR" -> KidsArtRenderer.draw(canvas, "star", cx, cy, size)
+            "HEART" -> KidsArtRenderer.draw(canvas, "heart", cx, cy, size)
+            else -> canvas.drawRoundRect(cx - half * 0.85f, cy - half * 0.85f, cx + half * 0.85f, cy + half * 0.85f, half * 0.2f, half * 0.2f, fillPaint)
+        }
+        fillPaint.shader = null
+    }
+
+    private fun drawNumberCard(canvas: Canvas, cx: Float, cy: Float, size: Float, numStr: String) {
+        val n = numStr.toIntOrNull()
+        textPaint.color = if (darkMode) Color.parseColor("#93C5FD") else Color.parseColor("#1D4ED8")
+        textPaint.textSize = if (numStr.length <= 2) size * 0.56f else size * 0.36f
+        val offsetY = if (n != null && n in 1..10) -size * 0.10f else 0f
+        val fm = textPaint.fontMetrics
+        canvas.drawText(numStr, cx, cy + offsetY - (fm.ascent + fm.descent) / 2f, textPaint)
+        if (n != null && n in 1..10) {
+            fillPaint.shader = null; fillPaint.color = Color.parseColor("#10B981")
+            val dotR = size * 0.055f; val perRow = if (n <= 5) n else 5; val rows = if (n <= 5) 1 else 2; val gap = dotR * 2.8f
+            var drawn = 0
+            for (r in 0 until rows) {
+                val countInRow = min(perRow, n - drawn)
+                val startX = cx - ((countInRow - 1) * gap) / 2f
+                val y = cy + size * 0.26f + r * gap * 0.9f
+                for (c in 0 until countInRow) { canvas.drawCircle(startX + c * gap, y, dotR, fillPaint); drawn++ }
+            }
+        }
+    }
+
+    private fun drawCalendarPage(canvas: Canvas, cx: Float, cy: Float, size: Float, arg: String) {
+        val parts = arg.split("|")
+        val dayShort = parts.getOrNull(0) ?: "MON"; val dayVi = parts.getOrNull(1) ?: ""
+        val halfW = size * 0.44f; val halfH = size * 0.44f; val cr = size * 0.12f
+        fillPaint.shader = null; fillPaint.color = if (darkMode) Color.parseColor("#1E293B") else Color.WHITE
+        canvas.drawRoundRect(cx - halfW, cy - halfH, cx + halfW, cy + halfH, cr, cr, fillPaint)
+        fillPaint.color = if (dayShort == "SAT" || dayShort == "SUN") Color.parseColor("#EF4444") else Color.parseColor("#2563EB")
+        canvas.drawRoundRect(cx - halfW, cy - halfH, cx + halfW, cy - halfH + halfH * 0.56f, cr, cr, fillPaint)
+        canvas.drawRect(cx - halfW, cy - halfH + halfH * 0.3f, cx + halfW, cy - halfH + halfH * 0.56f, fillPaint)
+        fillPaint.color = Color.WHITE
+        canvas.drawCircle(cx - halfW * 0.5f, cy - halfH * 0.72f, size * 0.04f, fillPaint)
+        canvas.drawCircle(cx + halfW * 0.5f, cy - halfH * 0.72f, size * 0.04f, fillPaint)
+        textPaint.color = if (darkMode) Color.WHITE else Color.parseColor("#0F172A")
+        textPaint.textSize = size * 0.28f; canvas.drawText(dayShort, cx, cy + size * 0.14f, textPaint)
+        if (dayVi.isNotEmpty()) {
+            subPaint.color = if (darkMode) Color.parseColor("#94A3B8") else Color.parseColor("#64748B")
+            subPaint.textSize = size * 0.13f; canvas.drawText(dayVi, cx, cy + size * 0.34f, subPaint)
+        }
+    }
+
+    private fun drawClockFace(canvas: Canvas, cx: Float, cy: Float, size: Float, timeStr: String) {
+        val parts = timeStr.split(":")
+        val hour = parts.getOrNull(0)?.toIntOrNull() ?: 7; val minute = parts.getOrNull(1)?.toIntOrNull() ?: 30
+        val r = size * 0.42f
+        fillPaint.shader = null; fillPaint.color = if (darkMode) Color.parseColor("#1E293B") else Color.WHITE
+        canvas.drawCircle(cx, cy, r, fillPaint)
+        strokePaint.color = Color.parseColor("#2563EB"); strokePaint.strokeWidth = size * 0.045f; canvas.drawCircle(cx, cy, r, strokePaint)
+        strokePaint.strokeWidth = size * 0.025f; strokePaint.color = if (darkMode) Color.parseColor("#94A3B8") else Color.parseColor("#64748B")
+        for (i in 0 until 12) {
+            val a = i * PI / 6.0; val r1 = if (i % 3 == 0) r * 0.74f else r * 0.82f; val r2 = r * 0.90f
+            canvas.drawLine(cx + (r1 * cos(a)).toFloat(), cy + (r1 * sin(a)).toFloat(), cx + (r2 * cos(a)).toFloat(), cy + (r2 * sin(a)).toFloat(), strokePaint)
+        }
+        val hAngle = ((hour % 12) + minute / 60.0) * (PI / 6.0) - PI / 2.0
+        strokePaint.strokeCap = Paint.Cap.ROUND; strokePaint.strokeWidth = size * 0.055f; strokePaint.color = if (darkMode) Color.WHITE else Color.parseColor("#0F172A")
+        canvas.drawLine(cx, cy, cx + (r * 0.48f * cos(hAngle)).toFloat(), cy + (r * 0.48f * sin(hAngle)).toFloat(), strokePaint)
+        val mAngle = minute * (PI / 30.0) - PI / 2.0
+        strokePaint.strokeWidth = size * 0.036f; strokePaint.color = Color.parseColor("#EF4444")
+        canvas.drawLine(cx, cy, cx + (r * 0.70f * cos(mAngle)).toFloat(), cy + (r * 0.70f * sin(mAngle)).toFloat(), strokePaint)
+        fillPaint.color = Color.parseColor("#2563EB"); canvas.drawCircle(cx, cy, size * 0.05f, fillPaint)
+    }
+
+    private fun drawDirectionSign(canvas: Canvas, cx: Float, cy: Float, size: Float, dir: String) {
+        val r = size * 0.42f
+        fillPaint.shader = LinearGradient(cx - r, cy - r, cx + r, cy + r, Color.parseColor("#3B82F6"), Color.parseColor("#1D4ED8"), Shader.TileMode.CLAMP)
+        canvas.drawCircle(cx, cy, r, fillPaint); fillPaint.shader = null
+        textPaint.color = Color.WHITE; textPaint.textSize = size * 0.50f
+        val fm = textPaint.fontMetrics
+        canvas.drawText(when (dir) { "LEFT" -> "⬅"; "RIGHT" -> "➡"; else -> "⬆" }, cx, cy - (fm.ascent + fm.descent) / 2f, textPaint)
+    }
+
+    private fun drawPlanet(canvas: Canvas, cx: Float, cy: Float, size: Float, planet: String) {
+        val r = size * 0.34f
+        val (c1, c2) = when (planet) {
+            "MARS" -> Color.parseColor("#F97316") to Color.parseColor("#B91C1C")
+            "JUPITER" -> Color.parseColor("#FDE68A") to Color.parseColor("#D97706")
+            "SATURN" -> Color.parseColor("#FCD34D") to Color.parseColor("#B45309")
+            "EARTH" -> Color.parseColor("#38BDF8") to Color.parseColor("#1D4ED8")
+            "VENUS" -> Color.parseColor("#FDE047") to Color.parseColor("#EA580C")
+            "MERCURY" -> Color.parseColor("#CBD5E1") to Color.parseColor("#64748B")
+            "NEPTUNE" -> Color.parseColor("#60A5FA") to Color.parseColor("#1E3A8A")
+            "SUN" -> Color.parseColor("#FEF08A") to Color.parseColor("#F97316")
+            else -> Color.parseColor("#E2E8F0") to Color.parseColor("#94A3B8")
+        }
+        fillPaint.shader = LinearGradient(cx - r, cy - r, cx + r, cy + r, c1, c2, Shader.TileMode.CLAMP)
+        canvas.drawCircle(cx, cy, r, fillPaint); fillPaint.shader = null
+        if (planet == "SATURN") {
+            strokePaint.color = Color.argb(210, 253, 224, 71); strokePaint.strokeWidth = size * 0.055f
+            canvas.save(); canvas.rotate(-22f, cx, cy)
+            canvas.drawOval(cx - r * 1.55f, cy - r * 0.38f, cx + r * 1.55f, cy + r * 0.38f, strokePaint)
+            canvas.restore()
+        } else if (planet == "JUPITER") {
+            fillPaint.color = Color.argb(120, 180, 83, 9)
+            canvas.drawRoundRect(cx - r * 0.85f, cy - r * 0.25f, cx + r * 0.85f, cy - r * 0.05f, 8f, 8f, fillPaint)
+            canvas.drawRoundRect(cx - r * 0.80f, cy + r * 0.12f, cx + r * 0.80f, cy + r * 0.30f, 8f, 8f, fillPaint)
+        } else if (planet == "EARTH") {
+            fillPaint.color = Color.parseColor("#22C55E")
+            canvas.drawCircle(cx - r * 0.25f, cy - r * 0.15f, r * 0.32f, fillPaint)
+            canvas.drawCircle(cx + r * 0.3f, cy + r * 0.25f, r * 0.24f, fillPaint)
+        }
+    }
+
+    private fun drawWeather(canvas: Canvas, cx: Float, cy: Float, size: Float, kind: String) {
+        fillPaint.shader = null
+        when (kind) {
+            "RAINBOW" -> KidsArtRenderer.draw(canvas, "rainbow", cx, cy, size)
+            "SUNNY" -> KidsArtRenderer.draw(canvas, "sun", cx, cy, size)
+            "CLOUDY" -> KidsArtRenderer.draw(canvas, "cloud", cx, cy, size)
+            "EARTHQUAKE" -> {
+                fillPaint.color = Color.parseColor("#92400E")
+                canvas.drawRoundRect(cx - size * 0.42f, cy + size * 0.05f, cx + size * 0.42f, cy + size * 0.40f, 10f, 10f, fillPaint)
+                strokePaint.color = Color.parseColor("#FEF08A"); strokePaint.strokeWidth = size * 0.05f
+                canvas.drawPath(Path().apply {
+                    moveTo(cx - size * 0.05f, cy + size * 0.05f); lineTo(cx + size * 0.08f, cy + size * 0.18f)
+                    lineTo(cx - size * 0.06f, cy + size * 0.30f); lineTo(cx + size * 0.04f, cy + size * 0.40f)
+                }, strokePaint)
+                strokePaint.color = Color.parseColor("#EF4444")
+                canvas.drawPath(Path().apply {
+                    moveTo(cx - size * 0.38f, cy - size * 0.15f); lineTo(cx - size * 0.20f, cy - size * 0.15f)
+                    lineTo(cx - size * 0.10f, cy - size * 0.36f); lineTo(cx + size * 0.04f, cy)
+                    lineTo(cx + size * 0.16f, cy - size * 0.26f); lineTo(cx + size * 0.38f, cy - size * 0.15f)
+                }, strokePaint)
+            }
+            "FLOOD" -> {
+                fillPaint.color = Color.parseColor("#DC2626")
+                canvas.drawPath(Path().apply { moveTo(cx, cy - size * 0.36f); lineTo(cx + size * 0.28f, cy - size * 0.08f); lineTo(cx - size * 0.28f, cy - size * 0.08f); close() }, fillPaint)
+                fillPaint.color = Color.parseColor("#0284C7")
+                canvas.drawRoundRect(cx - size * 0.44f, cy - size * 0.02f, cx + size * 0.44f, cy + size * 0.38f, 14f, 14f, fillPaint)
+                strokePaint.color = Color.parseColor("#BAE6FD"); strokePaint.strokeWidth = size * 0.045f
+                canvas.drawLine(cx - size * 0.30f, cy + size * 0.12f, cx + size * 0.30f, cy + size * 0.12f, strokePaint)
+                canvas.drawLine(cx - size * 0.22f, cy + size * 0.25f, cx + size * 0.22f, cy + size * 0.25f, strokePaint)
+            }
+            "HURRICANE" -> {
+                strokePaint.color = Color.parseColor("#0EA5E9"); strokePaint.strokeWidth = size * 0.055f
+                for (k in 0..2) {
+                    val rr = size * (0.14f + k * 0.12f)
+                    canvas.drawArc(cx - rr, cy - rr, cx + rr, cy + rr, k * 60f, 240f, false, strokePaint)
+                }
+            }
+            "TSUNAMI" -> {
+                fillPaint.color = Color.parseColor("#0369A1")
+                canvas.drawPath(Path().apply {
+                    moveTo(cx - size * 0.42f, cy + size * 0.36f)
+                    cubicTo(cx - size * 0.30f, cy - size * 0.45f, cx + size * 0.20f, cy - size * 0.45f, cx + size * 0.30f, cy - size * 0.10f)
+                    cubicTo(cx + size * 0.10f, cy - size * 0.18f, cx + size * 0.08f, cy + size * 0.15f, cx + size * 0.42f, cy + size * 0.36f)
+                    close()
+                }, fillPaint)
+            }
+            "DROUGHT" -> {
+                fillPaint.color = Color.parseColor("#F59E0B"); canvas.drawCircle(cx + size * 0.18f, cy - size * 0.20f, size * 0.16f, fillPaint)
+                fillPaint.color = Color.parseColor("#D97706")
+                canvas.drawRoundRect(cx - size * 0.42f, cy + size * 0.10f, cx + size * 0.42f, cy + size * 0.38f, 10f, 10f, fillPaint)
+            }
+            else -> drawDirectEmoji(canvas, cx, cy, size)
+        }
+    }
+
+    private fun drawContrast(canvas: Canvas, bounds: RectF) {
+        val parts = visualSpec.removePrefix("CONTRAST:").split("|")
+        val target = parts.getOrNull(0) ?: ""; val opp = parts.getOrNull(1) ?: ""
+        val cx = bounds.centerX(); val cy = bounds.centerY(); val h = bounds.height()
+        fillPaint.shader = LinearGradient(bounds.left, bounds.top, bounds.right, cy, Color.parseColor("#3B82F6"), Color.parseColor("#2563EB"), Shader.TileMode.CLAMP)
+        canvas.drawRoundRect(bounds.left + 8f, bounds.top + 8f, bounds.right - 8f, cy - 3f, 14f, 14f, fillPaint)
+        fillPaint.shader = null
+        textPaint.color = Color.WHITE; textPaint.textSize = (h * 0.22f).coerceIn(18f, 44f)
+        canvas.drawText(target.uppercase(), cx, cy - h * 0.16f, textPaint)
+        fillPaint.color = if (darkMode) Color.argb(90, 148, 163, 184) else Color.argb(65, 100, 116, 139)
+        canvas.drawRoundRect(bounds.left + 8f, cy + 4f, bounds.right - 8f, bounds.bottom - 8f, 14f, 14f, fillPaint)
+        subPaint.color = if (darkMode) Color.parseColor("#CBD5E1") else Color.parseColor("#475569")
+        subPaint.textSize = (h * 0.16f).coerceIn(14f, 32f)
+        canvas.drawText(if (opp.isNotBlank()) "≠ $opp" else fallbackEmoji, cx, cy + h * 0.27f, subPaint)
+    }
+
+    private fun drawSituation(canvas: Canvas, bounds: RectF) {
+        val parts = visualSpec.removePrefix("SITUATION:").split("|")
+        val badge = parts.getOrNull(0) ?: fallbackEmoji; val caption = parts.getOrNull(1) ?: ""
+        val cx = bounds.centerX(); val cy = bounds.centerY(); val h = bounds.height()
+        fillPaint.shader = LinearGradient(bounds.left, bounds.top, bounds.right, bounds.bottom, Color.parseColor("#6366F1"), Color.parseColor("#3B82F6"), Shader.TileMode.CLAMP)
+        canvas.drawRoundRect(bounds.left + bounds.width() * 0.08f, bounds.top + h * 0.16f, bounds.right - bounds.width() * 0.08f, cy + h * 0.10f, 16f, 16f, fillPaint)
+        fillPaint.shader = null
+        textPaint.color = Color.WHITE; textPaint.textSize = (if (badge.length > 7) h * 0.16f else h * 0.22f).coerceIn(15f, 42f)
+        canvas.drawText(badge, cx, cy - h * 0.02f, textPaint)
+        if (caption.isNotEmpty()) {
+            subPaint.color = if (darkMode) Color.parseColor("#E2E8F0") else Color.parseColor("#1E3A8A")
+            subPaint.textSize = (h * 0.15f).coerceIn(13f, 28f)
+            canvas.drawText(caption, cx, bounds.bottom - h * 0.14f, subPaint)
+        }
+    }
+
+    private fun lighten(c: Int, f: Float) = Color.rgb(
+        (Color.red(c) + (255 - Color.red(c)) * f).toInt().coerceIn(0, 255),
+        (Color.green(c) + (255 - Color.green(c)) * f).toInt().coerceIn(0, 255),
+        (Color.blue(c) + (255 - Color.blue(c)) * f).toInt().coerceIn(0, 255)
+    )
+    private fun darken(c: Int, f: Float) = Color.rgb(
+        (Color.red(c) * (1f - f)).toInt().coerceIn(0, 255),
+        (Color.green(c) * (1f - f)).toInt().coerceIn(0, 255),
+        (Color.blue(c) * (1f - f)).toInt().coerceIn(0, 255)
+    )
+}

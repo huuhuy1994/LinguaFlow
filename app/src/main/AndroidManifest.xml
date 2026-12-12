@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <queries>
+        <intent>
+            <action android:name="android.speech.RecognitionService" />
+        </intent>
+        <intent>
+            <action android:name="android.intent.action.TTS_SERVICE" />
+        </intent>
+    </queries>
+
+    <application
+        android:name=".LinguaFlowApp"
+        android:allowBackup="true"
+        android:icon="@mipmap/ic_launcher"
+        android:label="@string/app_name"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.LinguaFlow">
+
+        <activity
+            android:name=".ui.main.MainActivity"
+            android:exported="true"
+            android:windowSoftInputMode="adjustResize" />
+
+        <!-- Icon 1 (Default): ColorOS 17 Fresh Liquid Glass -->
+        <activity-alias
+            android:name=".MainAliasFresh"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_fresh"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_fresh"
+            android:targetActivity=".ui.main.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- Icon 2: Soft Ceramic 3D -->
+        <activity-alias
+            android:name=".MainAliasCeramic"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_ceramic"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_ceramic"
+            android:targetActivity=".ui.main.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <!-- Icon 3: Obsidian Slate Glass -->
+        <activity-alias
+            android:name=".MainAliasSlate"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_launcher_slate"
+            android:label="@string/app_name"
+            android:roundIcon="@mipmap/ic_launcher_slate"
+            android:targetActivity=".ui.main.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
+
+        <activity android:name=".ui.lesson.LessonActivity" android:exported="false" />
+        <activity android:name=".ui.exercise.ExerciseActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.srs.FlashcardSrsActivity" android:exported="false" />
+        <activity android:name=".ui.kids.BubblePopActivity" android:exported="false" />
+        <activity android:name=".ui.kids.MemoryFlipActivity" android:exported="false" />
+        <activity android:name=".ui.kids.StickerWardrobeActivity" android:exported="false" />
+        <activity android:name=".ui.kids.LetterTracingActivity" android:exported="false" />
+        <activity android:name=".ui.kids.CvcBlendingActivity" android:exported="false" />
+        <activity android:name=".ui.kids.AiTalkActivity" android:exported="false" />
+        <activity android:name=".ui.kids.AudioBathActivity" android:exported="false" />
+        <activity android:name=".ui.kids.SplitBattleActivity" android:exported="false" />
+        <activity android:name=".ui.kids.PlacementTestActivity" android:exported="false" />
+        <activity android:name=".ui.parent.ParentToolsActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.settings.SettingsActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+
+        <receiver
+            android:name=".widget.WordOfDayWidgetProvider"
+            android:exported="true"
+            android:label="@string/widget_title">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="com.linguaflow.app.ACTION_WIDGET_SPEAK" />
+                <action android:name="com.linguaflow.app.ACTION_WIDGET_NEXT" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/widget_word_of_day_info" />
+        </receiver>
+
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
+
+    </application>
+</manifest>

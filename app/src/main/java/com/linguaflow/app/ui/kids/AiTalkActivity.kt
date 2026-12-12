@@ -1,0 +1,185 @@
+package com.linguaflow.app.ui.kids
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.graphics.Typeface
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.view.Gravity
+import android.widget.LinearLayout
+import android.widget.TextView
+import android.widget.Toast
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import com.linguaflow.app.R
+import com.linguaflow.app.core.audio.GlassSoundSynth
+import com.linguaflow.app.core.audio.NativeSpeechEngine
+import com.linguaflow.app.core.data.ExerciseBankRepository
+import com.linguaflow.app.core.profile.ProfileManager
+import com.linguaflow.app.ui.theme.GlassThemeEngine
+import com.linguaflow.app.ui.theme.GlassTouchHelper
+import com.linguaflow.app.ui.visual.RobotMascotView
+import com.linguaflow.app.ui.visual.SmartVisualCardView
+import org.json.JSONArray
+import org.json.JSONObject
+import java.io.OutputStreamWriter
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.Executors
+
+class AiTalkActivity : AppCompatActivity() {
+    private lateinit var speech: NativeSpeechEngine
+    private lateinit var rootLayout: LinearLayout
+    private lateinit var container: LinearLayout
+    private var topicIdx = 0; private var turnIdx = 0
+    private val chatLog = mutableListOf<Pair<Boolean, String>>()
+    private val executor = Executors.newSingleThreadExecutor()
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+    private val density get() = resources.displayMetrics.density
+    private fun dp(v: Int): Int = (v * density).toInt()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        ExerciseBankRepository.init(this); ProfileManager.init(this); speech = NativeSpeechEngine(this)
+        setContentView(R.layout.activity_scroll_shell)
+        rootLayout = findViewById(R.id.shell_root); container = findViewById(R.id.shell_container)
+        findViewById<TextView>(R.id.shell_btn_back).setOnClickListener { finish() }
+        startTopic(0)
+    }
+
+    override fun onDestroy() { super.onDestroy(); speech.release() }
+    private fun postRender() { container.post { if (!isFinishing && !isDestroyed) render() } }
+
+    private fun startTopic(idx: Int) {
+        val topics = ExerciseBankRepository.getAllAiTalkTopics(); if (topics.isEmpty()) return
+        topicIdx = idx % topics.size; turnIdx = 0; chatLog.clear()
+        val firstTurn = topics[topicIdx].turns.first()
+        chatLog.add(true to "${firstTurn.robotEn}\n(${firstTurn.robotVi})")
+        speech.speakEnglish(firstTurn.robotEn)
+        render()
+    }
+
+    private fun render() {
+        val palette = GlassThemeEngine.buildPalette(this); val p = ProfileManager.getActiveProfile()
+        WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = !palette.isDark; isAppearanceLightNavigationBars = !palette.isDark }
+        rootLayout.background = GlassThemeEngine.auroraBackground(palette)
+        findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 16f)
+        findViewById<TextView>(R.id.shell_btn_back).setTextColor(palette.textPrimary)
+        findViewById<TextView>(R.id.shell_title).apply { text = "🤖 Trò chuyện cùng Robot Lingua"; setTextColor(palette.textPrimary) }
+
+        container.removeAllViews()
+        val topics = ExerciseBankRepository.getAllAiTalkTopics(); if (topics.isEmpty()) return
+        val topic = topics[topicIdx]
+
+        val chipRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) } }
+        topics.forEachIndexed { idx, t ->
+            val sel = idx == topicIdx
+            chipRow.addView(TextView(this).apply {
+                text = t.title.substringBefore(" ") + " " + t.title.substringAfter(" ").take(9); textSize = 11.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+                setTextColor(if (sel) Color.WHITE else palette.textPrimary); background = GlassThemeEngine.chipBg(palette, sel, density); setPadding(dp(6), dp(8), dp(6), dp(8))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (idx < topics.lastIndex) marginEnd = dp(4) }
+                setOnClickListener { startTopic(idx) }
+            })
+        }
+        container.addView(chipRow)
+
+        val botCard = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = GlassThemeEngine.glassCard(palette, density, 18f); setPadding(dp(12), dp(10), dp(12), dp(10))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
+        }
+        botCard.addView(RobotMascotView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(72), dp(78)); setAccessory(p.equippedAccessory) })
+        val botCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(10) } }
+        botCol.addView(TextView(this).apply { text = topic.title; textSize = 16.5f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary) })
+        botCol.addView(TextView(this).apply { text = if (ProfileManager.geminiApiKey.isNotBlank()) "✨ Chế độ AI thông minh (Gemini) đang bật" else "✨ Chế độ An toàn cho Bé (100% Ngoại tuyến)"; textSize = 12f; setTextColor(palette.textSecondary) })
+        botCard.addView(botCol); container.addView(botCard)
+
+        val chatCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; background = GlassThemeEngine.glassCard(palette, density, 20f); setPadding(dp(14), dp(12), dp(14), dp(12))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
+        }
+        for ((isBot, msg) in chatLog) {
+            chatCard.addView(TextView(this).apply {
+                text = if (isBot) "🤖 $msg" else "${p.avatarEmoji} $msg"; textSize = 14.5f; setTypeface(null, if (isBot) Typeface.BOLD else Typeface.NORMAL)
+                setTextColor(if (isBot) palette.textPrimary else Color.WHITE)
+                background = if (isBot) GlassThemeEngine.glassCard(palette, density, 14f) else GlassThemeEngine.accentButton(palette, density, 14f)
+                setPadding(dp(12), dp(9), dp(12), dp(9))
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
+                setOnClickListener { speech.speakEnglish(msg.substringBefore("\n")) }
+            })
+        }
+        container.addView(chatCard)
+
+        val curTurn = topic.turns.getOrNull(turnIdx)
+        if (curTurn != null) {
+            container.addView(TextView(this).apply { text = "👆 Chạm 1 thẻ tranh để trả lời Robot hoặc bấm 🎤 nói tự do:"; textSize = 13.5f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary); setPadding(0, 0, 0, dp(8)) })
+            val hintRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) } }
+            curTurn.hints.forEachIndexed { hIdx, hint ->
+                val tile = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; background = GlassThemeEngine.glassCard(palette, density, 16f); setPadding(dp(6), dp(8), dp(6), dp(8))
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (hIdx < 2) marginEnd = dp(6) }
+                    GlassTouchHelper.attachSpring(this)
+                    setOnClickListener { handleKidReply(hint.en, topic) }
+                }
+                tile.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(64), dp(64)); bindSpec(hint.visualSpec, "💬", palette.isDark) })
+                tile.addView(TextView(this).apply { text = hint.en; textSize = 12f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary); gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
+                tile.addView(TextView(this).apply { text = hint.vi; textSize = 10.5f; setTextColor(palette.textSecondary); gravity = Gravity.CENTER })
+                hintRow.addView(tile)
+            }
+            container.addView(hintRow)
+
+            container.addView(TextView(this).apply {
+                text = "🎤 Bấm nói tiếng Anh đáp lại Robot Lingua"; textSize = 15f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                background = GlassThemeEngine.greenButton(density, 14f); setPadding(dp(14), dp(13), dp(14), dp(13))
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                GlassTouchHelper.attachSpring(this)
+                setOnClickListener {
+                    if (ContextCompat.checkSelfPermission(this@AiTalkActivity, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                        ActivityCompat.requestPermissions(this@AiTalkActivity, arrayOf(Manifest.permission.RECORD_AUDIO), 405); return@setOnClickListener
+                    }
+                    speech.startListening(
+                        onStart = { Toast.makeText(this@AiTalkActivity, "🎙️ Robot đang nghe bé nói...", Toast.LENGTH_SHORT).show() },
+                        onResult = { spoken -> handleKidReply(spoken, topic) },
+                        onError = { err -> Toast.makeText(this@AiTalkActivity, err, Toast.LENGTH_SHORT).show() },
+                        onEnd = {}
+                    )
+                }
+            })
+        } else {
+            container.addView(TextView(this).apply { text = "🎉 Hoàn thành hội thoại! +3 ⭐ +25 XP!"; textSize = 16f; setTypeface(null, Typeface.BOLD); setTextColor(palette.successColor); gravity = Gravity.CENTER; setPadding(0, dp(8), 0, dp(10)) })
+            container.addView(TextView(this).apply { text = "🔄 Chủ đề tiếp theo"; textSize = 15f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE); background = GlassThemeEngine.accentButton(palette, density, 14f); setPadding(dp(14), dp(13), dp(14), dp(13)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT); setOnClickListener { startTopic(topicIdx + 1) } })
+        }
+    }
+
+    private fun handleKidReply(kidText: String, topic: ExerciseBankRepository.AiTalkTopic) {
+        chatLog.add(false to kidText); GlassSoundSynth.play(GlassSoundSynth.Kind.CORRECT, 2); ProfileManager.recordSkillProgress(speak = 4); turnIdx++
+        val key = ProfileManager.geminiApiKey.trim(); val nextTurn = topic.turns.getOrNull(turnIdx)
+        if (nextTurn != null) {
+            if (key.isNotEmpty()) askGeminiKidReply(kidText, nextTurn.robotEn, key) { r -> chatLog.add(true to "$r\n(${nextTurn.robotVi})"); speech.speakEnglish(r); postRender() }
+            else { chatLog.add(true to "${nextTurn.robotEn}\n(${nextTurn.robotVi})"); speech.speakEnglish(nextTurn.robotEn); postRender() }
+        } else {
+            ProfileManager.getActiveProfile().starsBank += 3; ProfileManager.addXp(25); GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
+            chatLog.add(true to "Wonderful job! You spoke English so bravely! 🌟\n(Bé nói tiếng Anh thật dũng cảm và tuyệt vời!)")
+            speech.speakEnglish("Wonderful job! You spoke English so bravely!"); postRender()
+        }
+    }
+
+    private fun askGeminiKidReply(kidText: String, fallbackNext: String, apiKey: String, onReply: (String) -> Unit) {
+        executor.execute {
+            val reply = try {
+                val conn = (URL("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=$apiKey").openConnection() as HttpURLConnection).apply {
+                    requestMethod = "POST"; connectTimeout = 8000; readTimeout = 8000; doOutput = true; setRequestProperty("Content-Type", "application/json")
+                }
+                val prompt = "You are Robot Lingua, a warm friendly English tutor for a young child. The child said: '$kidText'. Praise them in 1 short simple sentence and ask: '$fallbackNext'. Keep total under 22 words, child-safe."
+                OutputStreamWriter(conn.outputStream).use { it.write(JSONObject().put("contents", JSONArray().put(JSONObject().put("parts", JSONArray().put(JSONObject().put("text", prompt))))).toString()) }
+                if (conn.responseCode == 200) JSONObject(conn.inputStream.bufferedReader().use { it.readText() }).getJSONArray("candidates").getJSONObject(0).getJSONObject("content").getJSONArray("parts").getJSONObject(0).getString("text").trim()
+                else fallbackNext
+            } catch (_: Throwable) { fallbackNext }
+            mainHandler.post { onReply(reply) }
+        }
+    }
+}

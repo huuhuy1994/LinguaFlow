@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <item name="dynamic_lesson_list" type="id" />
+    <item name="dynamic_dict_list" type="id" />
+</resources>
