@@ -16,6 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.BeforeClass
 import org.junit.Test
 import java.io.File
+import java.util.zip.ZipFile
 
 class LinguaFlowCoreTest {
 
@@ -105,7 +106,7 @@ class LinguaFlowCoreTest {
         assertEquals(100, exact.accuracyPercent)
         assertTrue(exact.passed)
 
-        assertEquals(60000, InAppUpdateManager.parseVersionCodeFromTag("v6.0.0"))
+        assertEquals(61000, InAppUpdateManager.parseVersionCodeFromTag("v6.1.0"))
         val helloLesson = CurriculumRepository.getLesson("hello")!!
         assertFalse("Hello lesson should now have full picture art", helloLesson.isAbstractLesson)
         assertEquals("ART:hello", helloLesson.vocab.first { it.en == "hello" }.visualSpec)
@@ -113,11 +114,32 @@ class LinguaFlowCoreTest {
     }
 
     @Test
-    fun semanticArtGuardV5Ensures195WebpAssetsAndZeroRawEmojisInCoreLessons() {
-        val artDir = File(assetsDir, "art_25d")
-        assertTrue("assets/art_25d must exist", artDir.exists() && artDir.isDirectory)
-        val webps = artDir.listFiles { f -> f.name.endsWith(".webp") }?.toList().orEmpty()
-        assertEquals("Must bundle all 195 2.5D Storybook WebP illustrations", 195, webps.size)
+    fun semanticArtGuardV61Ensures211ArtPackAnd100PctStoryCoverage() {
+        val packFile = File(assetsDir, "linguaflow_art_25d_v61.zip")
+        assertTrue("Single 211-art WebP pack must exist", packFile.exists() && packFile.length() > 1_000_000L)
+
+        val bundledKeys = mutableSetOf<String>()
+        ZipFile(packFile).use { zf ->
+            val entries = zf.entries()
+            while (entries.hasMoreElements()) {
+                val e = entries.nextElement()
+                if (!e.isDirectory && e.name.endsWith(".webp")) {
+                    val bytes = zf.getInputStream(e).readBytes()
+                    assertTrue("Invalid WebP header for ${e.name}", bytes.size > 1500 && bytes[0] == 'R'.code.toByte() && bytes[8] == 'W'.code.toByte())
+                    bundledKeys.add(e.name.removeSuffix(".webp"))
+                }
+            }
+        }
+        assertEquals("Must bundle all 211 verified 2.5D Storybook WebP illustrations", 211, bundledKeys.size)
+
+        // Verify 100% of all 25 mini-stories artKeys are covered by the 211 WebP pack!
+        val missingStoryKeys = ExerciseBankRepository.getAllStories().flatMap { st ->
+            st.artKeys.filter { raw ->
+                val k = raw.lowercase().replace(" ", "_")
+                !bundledKeys.contains(k)
+            }
+        }
+        assertEquals("All 25 mini-stories artKeys must have real 2.5D WebP art: $missingStoryKeys", 0, missingStoryKeys.size)
 
         // Verify ZERO raw DIRECT:<emoji> left in all 110 core lessons!
         val rawEmojiSpecs = CurriculumRepository.getAllLessons().flatMap { l ->
