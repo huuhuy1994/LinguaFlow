@@ -1,11 +1,17 @@
-# LinguaFlow Kids v6.1.0 — Gói 211 Tranh 2.5D Hợp Nhất (1 Tệp Duy Nhất) & Giao Diện Sáng Tự Động
+# LinguaFlow Kids v7.0.0 — 499 Tranh 2.5D · 160 Bài Cốt Lõi (1.050 Bài SQLite) · Giao Diện Hứng Thú & Phòng Lab Tương Tác
 
-Phiên bản **v6.1.0** (`versionCode = 61000`), giữ nguyên khóa ký cố định `app/linguaflow-signing.jks` để cài đè trực tiếp không mất sao vàng hay tiến độ của bé.
+Phiên bản đột phá **v7.0.0** (`versionCode = 70000`), giữ nguyên `applicationId = com.linguaflow.app` và khóa ký cố định `app/linguaflow-signing.jks` để cài đè trực tiếp không mất sao vàng hay tiến độ của bé.
 
-## Những cải tiến dứt điểm trong v6.1.0
-1. **Gộp trọn bộ 211 ảnh 2.5D WebP vào DUY NHẤT 1 tệp `app/src/main/assets/linguaflow_art_25d_v61.zip` (~1,89 MB):**
-   - Bổ sung 16 tranh 2.5D mới cho 25 truyện tranh mini, giới từ & Phonics (`park, rain, island, volcano, crown, planet, clock, earth, box, lamp, palette, beaker, treasure, parrot, sandcastle, clown`) — **xóa sạch hoàn toàn hộp chữ tím như `"PARK"`**.
-   - Loại bỏ toàn bộ 195 tệp `.webp` rời trong `assets/art_25d/` để thư mục `assets/` chỉ còn **6 tệp duy nhất** (tải lên GitHub Web UI trong 1 lượt không bao giờ vướng giới hạn 100 tệp).
-   - `ArtBitmapCache.kt` chỉ đọc **độc quyền từ `linguaflow_art_25d_v61.zip`** qua `ZipFile` truy cập ngẫu nhiên O(1) + `LruCache`, bỏ qua hoàn toàn mọi ảnh cũ nếu trên kho GitHub còn sót thư mục `art_25d/`.
-2. **Tự động chuyển sang nền Sáng Kem Pastel 1 lần (`v61DaylightMigrated`):** Khi cài đè `v6.1.0` từ các bản cũ đang kẹt nền tối, ứng dụng tự động bật giao diện *Kids Storybook Sáng* dịu mắt cho bé (bố mẹ vẫn có thể chủ động đổi lại Dark Mode trong Cài đặt bất kỳ lúc nào).
-3. **Giữ trọn kiến trúc 3 Tab Tập trung (`Học · Chơi · Lingua`) + 5 Tinh chỉnh Zero-Clutter + Góc Phụ Huynh (`🔒`)** với 1.000 bài học & 102.000+ từ điển SQLite FTS4 ngoại tuyến.
+## Những nâng cấp đột phá trong v7.0.0
+1. **499 Tranh Minh Họa 2.5D Storybook WebP trong DUY NHẤT 1 tệp `linguaflow_art_25d_v70.zip` (4,62 MB):**
+   - Khắc phục triệt để 100% lỗi ảnh cũ: sửa lỗi vỡ chữ `WEATHER:*`, thay 4 mặt đồng hồ ở bài *Routine* bằng tranh sinh hoạt 2.5D thật, thay sạch trùng icon `$` và hộp chữ `RECEP / BOOKED / CHEAP`.
+   - Khóa kiểm định tự động `semanticArtGuardV70`: **499/499 tệp WebP hợp lệ · 0 emoji thô · 0 bài nào trùng hình minh họa**.
+2. **Mở rộng kho bài học lên 160 bài cốt lõi (1.050 bài SQLite) chia thành 6 Cụm Thế giới · 28 Chủ đề:**
+   - **Số đếm 0–100 & Toán vui** (8 bài: 0–20, 30–100, thứ tự 1st–5th, cộng/trừ)
+   - **Màu sắc & Hình khối mở rộng** · **Các bộ phận Cơ thể đầy đủ** (6 bài: đầu, tóc, vai, tay, khuỷu, ngón, chân, gối, răng, cổ, bụng, má...)
+   - **Nghề nghiệp quanh bé** (20+ nghề: bác sĩ, nha sĩ, thú y, làm bánh, nông dân, thợ xây, họa sĩ, tài xế, đưa thư, khoa học, thủ thư, làm vườn, thợ may, ảo thuật, vũ công...)
+   - **Ngày, Tuần, 12 Tháng & Giờ giấc** · **An toàn Giao thông** · **Thế giới Cổ tích & Phép thuật** · **Lễ hội Việt Nam & Quốc tế** (*Tết, Bánh chưng, Trung thu, Múa lân, Giáng Sinh, Halloween*) · **Từ đối lập trực quan** · **Động từ Hành động** · **Động vật mở rộng**.
+3. **Giao diện Hứng thú & 3 Phòng Lab Tương tác (`TopicMapActivity` + `InteractiveMiniLabActivity`):**
+   - Thanh **Chuỗi ngày học `🔥` + Sao vàng `⭐`** · **6 Thẻ Thế giới 2.5D** trên Trang chủ · **Bản đồ Đảo uốn lượn** kèm 3 sao vàng từng bài.
+   - **Hiệu ứng `🔥 Combo x2/x3!` + Pháo sao mini** khi trả lời đúng liên tiếp trong bài tập.
+   - **3 Phòng Lab chạm tương tác:** *Đếm Táo 1–10 & Pha Màu Phép Thuật · Chạm Khám Phá 12 Bộ Phận Cơ Thể · Vòng Xoay Bầu Trời, 7 Ngày & 12 Tháng*.
