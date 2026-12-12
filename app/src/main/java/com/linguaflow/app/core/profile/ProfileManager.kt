@@ -34,6 +34,7 @@ object ProfileManager {
     var githubRepo: String = "Huuhuy1994/LinguaFlow"
     var appIconStyle: String = "fresh"
     var hapticEnabled: Boolean = true
+    var v61DaylightMigrated: Boolean = false
     var geminiApiKey: String = ""
     var dailyScreenCapMinutes: Int = 0 // 0 = Off, 15 / 20 / 30 min cap
     var bedtimeLockEnabled: Boolean = false
@@ -325,7 +326,7 @@ object ProfileManager {
         root.put("reminderHour", reminderHour)
         root.put("reminderMinute", reminderMinute)
         root.put("eyeBreakMinutes", eyeBreakMinutes)
-        root.put("githubRepo", githubRepo); root.put("appIconStyle", appIconStyle); root.put("hapticEnabled", hapticEnabled); root.put("geminiApiKey", geminiApiKey); root.put("dailyScreenCapMinutes", dailyScreenCapMinutes); root.put("bedtimeLockEnabled", bedtimeLockEnabled); root.put("bedtimeStartHour", bedtimeStartHour); root.put("bedtimeEndHour", bedtimeEndHour)
+        root.put("githubRepo", githubRepo); root.put("appIconStyle", appIconStyle); root.put("hapticEnabled", hapticEnabled); root.put("v61DaylightMigrated", v61DaylightMigrated); root.put("geminiApiKey", geminiApiKey); root.put("dailyScreenCapMinutes", dailyScreenCapMinutes); root.put("bedtimeLockEnabled", bedtimeLockEnabled); root.put("bedtimeStartHour", bedtimeStartHour); root.put("bedtimeEndHour", bedtimeEndHour)
         val arr = JSONArray()
         profiles.forEach { arr.put(serializeProfile(it)) }
         root.put("profiles", arr)
@@ -351,7 +352,7 @@ object ProfileManager {
             reminderHour = root.optInt("reminderHour", reminderHour)
             reminderMinute = root.optInt("reminderMinute", reminderMinute)
             eyeBreakMinutes = root.optInt("eyeBreakMinutes", eyeBreakMinutes)
-            githubRepo = root.optString("githubRepo", githubRepo); appIconStyle = root.optString("appIconStyle", appIconStyle); hapticEnabled = root.optBoolean("hapticEnabled", hapticEnabled); geminiApiKey = root.optString("geminiApiKey", geminiApiKey); dailyScreenCapMinutes = root.optInt("dailyScreenCapMinutes", dailyScreenCapMinutes); bedtimeLockEnabled = root.optBoolean("bedtimeLockEnabled", bedtimeLockEnabled); bedtimeStartHour = root.optInt("bedtimeStartHour", bedtimeStartHour); bedtimeEndHour = root.optInt("bedtimeEndHour", bedtimeEndHour)
+            githubRepo = root.optString("githubRepo", githubRepo); appIconStyle = root.optString("appIconStyle", appIconStyle); hapticEnabled = root.optBoolean("hapticEnabled", hapticEnabled); v61DaylightMigrated = root.optBoolean("v61DaylightMigrated", false); geminiApiKey = root.optString("geminiApiKey", geminiApiKey); dailyScreenCapMinutes = root.optInt("dailyScreenCapMinutes", dailyScreenCapMinutes); bedtimeLockEnabled = root.optBoolean("bedtimeLockEnabled", bedtimeLockEnabled); bedtimeStartHour = root.optInt("bedtimeStartHour", bedtimeStartHour); bedtimeEndHour = root.optInt("bedtimeEndHour", bedtimeEndHour)
             save()
             true
         } catch (_: Exception) {
@@ -366,7 +367,18 @@ object ProfileManager {
 
     private fun load() {
         val raw = prefs.getString(KEY_STATE_JSON, null)
-        if (!raw.isNullOrBlank() && importAllFromJson(raw)) return
+        if (!raw.isNullOrBlank() && importAllFromJson(raw)) {
+            if (!v61DaylightMigrated) {
+                v61DaylightMigrated = true
+                themeMode = 1
+                glassPreset = 0
+                save()
+            }
+            return
+        }
+        v61DaylightMigrated = true
+        themeMode = 1
+        glassPreset = 0
 
         val kidYoung = UserProfile(
             id = "kid_4_6",

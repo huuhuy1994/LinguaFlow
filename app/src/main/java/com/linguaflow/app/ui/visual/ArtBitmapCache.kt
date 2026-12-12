@@ -5,14 +5,21 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.util.LruCache
+import java.io.File
+import java.io.FileOutputStream
+import java.util.zip.ZipFile
 
 /**
- * 120Hz Offscreen Bitmap Cache for LinguaFlow Kids v5.0:
- * - Decodes real 2.5D Storybook WebP illustrations from assets/art_25d/ once and caches them in LruCache.
- * - Resolves plural/synonym aliases (e.g. grapes -> grape, present -> gift, ice cream -> ice_cream).
- * - Also caches rasterized Vector 2.5D fallback bitmaps so onDraw() performs ZERO heavy path allocations!
+ * 120Hz Offscreen Bitmap Cache for LinguaFlow Kids v6.1:
+ * - Reads ALL 211 real 2.5D Storybook WebP illustrations EXCLUSIVELY from the single bundled
+ *   asset pack `linguaflow_art_25d_v61.zip` (permanently immune to stale loose files in assets/art_25d/).
+ * - Copies the 1.8 MB stored pack once to internal storage and uses O(1) ZipFile random-access lookup + LruCache.
+ * - Resolves plural/synonym aliases and caches rasterized Vector 2.5D fallbacks for 120Hz scrolling.
  */
 object ArtBitmapCache {
+
+    private const val PACK_ASSET = "linguaflow_art_25d_v61.zip"
+    private const val LOCAL_PACK_NAME = "art_25d_v61.zip"
 
     private val maxKb = ((Runtime.getRuntime().maxMemory() / 1024L) / 10L).toInt().coerceIn(4096, 18432)
 
@@ -20,8 +27,11 @@ object ArtBitmapCache {
         override fun sizeOf(key: String, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
     }
 
+    @Volatile
+    private var packZip: ZipFile? = null
+
     private val webpAssets: Set<String> = hashSetOf(
-        "angry", "ant", "apple", "astronaut", "autumn", "baby", "backpack", "badminton", "bag", "ball", "balloon", "banana", "bank", "basketball", "bathroom", "bathtub", "bear", "bed", "bedroom", "bee", "bench", "bike", "bird", "boat", "book", "boots", "bread", "brother", "bus", "butterfly", "cabbage", "cake", "camera", "campfire", "candle", "car", "carrot", "castle", "cat", "caterpillar", "chair", "chef", "chocolate", "christmas", "cinema", "classroom", "cloud", "coconut", "computer", "cooking", "cow", "crab", "cucumber", "dad", "dinosaur", "doctor", "dog", "dolphin", "dragon", "dress", "drum", "duck", "ear", "egg", "elephant", "experiment", "eye", "firefighter", "fireworks", "fish", "flashlight", "flower", "football", "forest", "friend", "frog", "garden", "gift", "giraffe", "goat", "goodbye", "grape", "grass", "guitar", "hand", "happy", "hat", "hello", "hen", "hi", "horse", "house", "hug", "ice_cream", "juice", "keyboard", "kitchen", "kite", "ladybug", "lake", "lantern", "lemon", "library", "lion", "luggage", "magnet", "mango", "milk", "mom", "monkey", "moon", "mountain", "mouth", "nose", "nurse", "onion", "orange", "painting", "pan", "party", "passport", "pencil", "pharmacy", "phone", "piano", "picnic", "pig", "pilot", "pineapple", "pirate", "pizza", "plane", "pot", "potato", "prince", "princess", "puddle", "rabbit", "rainbow", "raincoat", "reading", "robot", "rocket", "sad", "scared", "screen", "shampoo", "share", "shark", "sheep", "ship", "shirt", "shoes", "singer", "sister", "sleepy", "slide", "snowman", "soap", "socks", "sofa", "sorry", "soup", "spoon", "spring", "star", "strawberry", "summer", "sun", "sunflower", "supermarket", "swimming", "table", "teacher", "team", "television", "tennis", "tent", "tet", "thank_you", "ticket", "tomato", "toothbrush", "towel", "train", "tree", "turtle", "umbrella", "violin", "volleyball", "water", "watermelon", "whale", "winter", "zebra"
+        "angry", "ant", "apple", "astronaut", "autumn", "baby", "backpack", "badminton", "bag", "ball", "balloon", "banana", "bank", "basketball", "bathroom", "bathtub", "beaker", "bear", "bed", "bedroom", "bee", "bench", "bike", "bird", "boat", "book", "boots", "box", "bread", "brother", "bus", "butterfly", "cabbage", "cake", "camera", "campfire", "candle", "car", "carrot", "castle", "cat", "caterpillar", "chair", "chef", "chocolate", "christmas", "cinema", "classroom", "clock", "cloud", "clown", "coconut", "computer", "cooking", "cow", "crab", "crown", "cucumber", "dad", "dinosaur", "doctor", "dog", "dolphin", "dragon", "dress", "drum", "duck", "ear", "earth", "egg", "elephant", "experiment", "eye", "firefighter", "fireworks", "fish", "flashlight", "flower", "football", "forest", "friend", "frog", "garden", "gift", "giraffe", "goat", "goodbye", "grape", "grass", "guitar", "hand", "happy", "hat", "hello", "hen", "hi", "horse", "house", "hug", "ice_cream", "island", "juice", "keyboard", "kitchen", "kite", "ladybug", "lake", "lamp", "lantern", "lemon", "library", "lion", "luggage", "magnet", "mango", "milk", "mom", "monkey", "moon", "mountain", "mouth", "nose", "nurse", "onion", "orange", "painting", "palette", "pan", "park", "parrot", "party", "passport", "pencil", "pharmacy", "phone", "piano", "picnic", "pig", "pilot", "pineapple", "pirate", "pizza", "plane", "planet", "pot", "potato", "prince", "princess", "puddle", "rabbit", "rain", "rainbow", "raincoat", "reading", "robot", "rocket", "sad", "sandcastle", "scared", "screen", "shampoo", "share", "shark", "sheep", "ship", "shirt", "shoes", "singer", "sister", "sleepy", "slide", "snowman", "soap", "socks", "sofa", "sorry", "soup", "spoon", "spring", "star", "strawberry", "summer", "sun", "sunflower", "supermarket", "swimming", "table", "teacher", "team", "television", "tennis", "tent", "tet", "thank_you", "ticket", "tomato", "toothbrush", "towel", "train", "treasure", "tree", "turtle", "umbrella", "violin", "volcano", "volleyball", "water", "watermelon", "whale", "winter", "zebra"
     )
 
     private val aliases: Map<String, String> = mapOf(
@@ -51,58 +61,34 @@ object ArtBitmapCache {
         "music" to "piano",
         "song" to "singer",
         "sleep" to "bed",
-        "bedroom" to "bedroom",
         "storybook" to "book",
         "novel" to "book",
         "read" to "reading",
         "paint" to "painting",
+        "paintbrush" to "palette",
+        "color" to "palette",
         "swim" to "swimming",
         "cook" to "cooking",
-        "luggage" to "luggage",
         "suitcase" to "luggage",
         "boarding pass" to "ticket",
         "soccer" to "football",
         "school" to "classroom",
         "school bag" to "bag",
         "daisy" to "flower",
-        "stars" to "star",
-        "clouds" to "cloud",
-        "trees" to "tree",
-        "flowers" to "flower",
-        "friends" to "friend",
-        "balloons" to "balloon",
-        "apples" to "apple",
-        "bananas" to "banana",
-        "oranges" to "orange",
-        "carrots" to "carrot",
-        "tomatoes" to "tomato",
-        "potatoes" to "potato",
-        "eggs" to "egg",
-        "cats" to "cat",
-        "dogs" to "dog",
-        "birds" to "bird",
-        "ducks" to "duck",
-        "cows" to "cow",
-        "pigs" to "pig",
-        "lions" to "lion",
-        "frogs" to "frog",
-        "bees" to "bee",
-        "ants" to "ant",
-        "cars" to "car",
-        "buses" to "bus",
-        "books" to "book",
-        "pencils" to "pencil",
-        "cakes" to "cake",
-        "candles" to "candle",
-        "gifts" to "gift",
-        "presents" to "gift",
-        "hats" to "hat",
-        "shirts" to "shirt",
-        "dresses" to "dress",
-        "tables" to "table",
-        "chairs" to "chair",
-        "beds" to "bed",
-        "houses" to "house",
+        "rainy" to "rain",
+        "raining" to "rain",
+        "world" to "earth",
+        "globe" to "earth",
+        "watch" to "clock",
+        "time" to "clock",
+        "chest" to "treasure",
+        "gold" to "treasure",
+        "king" to "crown",
+        "queen" to "crown",
+        "beach" to "island",
+        "sand" to "sandcastle",
+        "volcanoes" to "volcano",
+        "boxes" to "box",
         "splash" to "puddle",
         "stove" to "kitchen",
         "recipe" to "cooking",
@@ -114,6 +100,35 @@ object ArtBitmapCache {
         "sprinkles" to "cake",
         "flavor" to "ice_cream"
     )
+
+    @Synchronized
+    fun preloadPack(context: Context): ZipFile? {
+        packZip?.let { return it }
+        return try {
+            val appCtx = context.applicationContext
+            val outFile = File(appCtx.filesDir, LOCAL_PACK_NAME)
+            if (!outFile.exists() || outFile.length() < 500_000L) {
+                // Clean up any older pack versions
+                appCtx.filesDir.listFiles()?.forEach { f ->
+                    if (f.name.startsWith("art_25d_v") && f.name != LOCAL_PACK_NAME) {
+                        try { f.delete() } catch (_: Throwable) {}
+                    }
+                }
+                val tmp = File(appCtx.filesDir, "$LOCAL_PACK_NAME.tmp")
+                appCtx.assets.open(PACK_ASSET).use { input ->
+                    FileOutputStream(tmp).use { output -> input.copyTo(output) }
+                }
+                if (outFile.exists()) outFile.delete()
+                if (!tmp.renameTo(outFile)) {
+                    tmp.copyTo(outFile, overwrite = true)
+                    tmp.delete()
+                }
+            }
+            val opened = ZipFile(outFile)
+            packZip = opened
+            opened
+        } catch (_: Throwable) { null }
+    }
 
     fun normalizeKey(raw: String): String {
         val cleaned = raw.trim().lowercase().removePrefix("art:").substringBefore(":")
@@ -135,11 +150,15 @@ object ArtBitmapCache {
         if (key !in webpAssets) return null
         val cacheKey = "w:$key"
         cache.get(cacheKey)?.let { if (!it.isRecycled) return it }
+        val zf = preloadPack(context) ?: return null
         return try {
-            context.assets.open("art_25d/$key.webp").use { stream ->
-                val bmp = BitmapFactory.decodeStream(stream)
-                if (bmp != null) cache.put(cacheKey, bmp)
-                bmp
+            synchronized(zf) {
+                val entry = zf.getEntry("$key.webp") ?: return null
+                zf.getInputStream(entry).use { stream ->
+                    val bmp = BitmapFactory.decodeStream(stream)
+                    if (bmp != null) cache.put(cacheKey, bmp)
+                    bmp
+                }
             }
         } catch (_: Throwable) { null }
     }

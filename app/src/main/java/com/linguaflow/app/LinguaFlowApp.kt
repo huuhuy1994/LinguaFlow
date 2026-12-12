@@ -7,6 +7,7 @@ import com.linguaflow.app.core.data.ExerciseBankRepository
 import com.linguaflow.app.core.data.LessonsDatabase
 import com.linguaflow.app.core.notify.StreakReminderWorker
 import com.linguaflow.app.core.profile.ProfileManager
+import com.linguaflow.app.ui.visual.ArtBitmapCache
 import java.util.concurrent.Executors
 
 class LinguaFlowApp : Application() {
@@ -20,6 +21,7 @@ class LinguaFlowApp : Application() {
         ExerciseBankRepository.init(this)
         ProfileManager.init(this)
         Executors.newSingleThreadExecutor().execute {
+            ArtBitmapCache.preloadPack(this)
             LessonsDatabase.ensureOpen(this)
             DictionaryDatabase.ensureOpen(this)
             databasesUnpacked = true
