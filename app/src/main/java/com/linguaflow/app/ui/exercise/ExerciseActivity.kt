@@ -89,7 +89,7 @@ class ExerciseActivity : AppCompatActivity() {
         idleHint = IdleVoiceHintController(5200L) {
             if (!isFinishing && !isDestroyed && answered == null && qIndex < questions.size) {
                 val q = questions[qIndex]
-                if (ProfileManager.getActiveProfile().kidsUiEnabled && ProfileManager.kidVoicePromptsVi) {
+                if (ProfileManager.getActiveProfile().kidsUiEnabled && ProfileManager.kidVoiceGuideEnabled) {
                     speech.speakKidPromptVi("Bé nghe lại rồi chạm vào bức tranh nhé!")
                     container.postDelayed({ if (!isFinishing && answered == null) speech.speakSlowTurtle(q.target.en) }, 1900L)
                 } else {
