@@ -148,7 +148,7 @@ class SettingsActivity : AppCompatActivity() {
                 background = if (sel) GlassThemeEngine.accentButton(palette, density, 12f) else GlassThemeEngine.glassCard(palette, density, 12f)
                 setPadding(dp(12), dp(9), dp(12), dp(9))
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(5) }
-                setOnClickListener { ProfileManager.glassPreset = idx; ProfileManager.save(); postRender() }
+                setOnClickListener { ProfileManager.glassPreset = idx; ProfileManager.themeMode = if (idx == 3) 2 else 1; ProfileManager.save(); postRender() }
             })
         }
 

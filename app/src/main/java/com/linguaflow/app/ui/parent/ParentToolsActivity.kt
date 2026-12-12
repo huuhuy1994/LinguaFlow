@@ -21,7 +21,9 @@ import com.linguaflow.app.core.model.VisualType
 import com.linguaflow.app.core.model.VocabItem
 import com.linguaflow.app.core.profile.ProfileManager
 import com.linguaflow.app.ui.exercise.ExerciseActivity
+import com.linguaflow.app.ui.kids.AudioBathActivity
 import com.linguaflow.app.ui.kids.PlacementTestActivity
+import com.linguaflow.app.ui.srs.FlashcardSrsActivity
 import com.linguaflow.app.ui.theme.GlassThemeEngine
 import com.linguaflow.app.ui.theme.GlassTouchHelper
 import com.linguaflow.app.ui.visual.KidsUiIconView
@@ -53,6 +55,18 @@ class ParentToolsActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.shell_title).apply { text = "👨‍👩‍👧 Góc Phụ huynh & Kỷ luật màn hình"; setTextColor(palette.textPrimary) }
 
         container.removeAllViews()
+
+        // 0. Quick Launch: Audio Bath (Tắm Tiếng Anh) + Flashcard 3D SRS
+        val quickCard = makeCard(palette)
+        quickCard.addView(makeTitle("Tắm Tiếng Anh & Ôn thẻ SRS", palette, 16.5f))
+        quickCard.addView(makeSub("Nghe thụ động trước giờ ngủ (hẹn giờ 10/20/30p) hoặc ôn lại toàn bộ từ bé đã học theo đường cong quên lãng SM-2.", palette, 12.5f))
+        quickCard.addView(makeAccentBtn("Mở Tắm Tiếng Anh & Hẹn giờ ngủ 🌙", palette) {
+            startActivity(Intent(this, AudioBathActivity::class.java))
+        })
+        quickCard.addView(makeAccentBtn("Mở Flashcard 3D · Ôn tập SRS 🧠", palette) {
+            startActivity(Intent(this, FlashcardSrsActivity::class.java))
+        })
+        container.addView(quickCard)
 
         // 1. 4D Skill Radar Chart
         val radarCard = makeCard(palette)

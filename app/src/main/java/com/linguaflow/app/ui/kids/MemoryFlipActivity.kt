@@ -12,11 +12,13 @@ import com.linguaflow.app.R
 import com.linguaflow.app.core.audio.GlassSoundSynth
 import com.linguaflow.app.core.audio.NativeSpeechEngine
 import com.linguaflow.app.core.data.CurriculumRepository
+import com.linguaflow.app.core.data.LessonsDatabase
 import com.linguaflow.app.core.model.VocabItem
 import com.linguaflow.app.core.profile.ProfileManager
 import com.linguaflow.app.ui.theme.GlassThemeEngine
 import com.linguaflow.app.ui.theme.GlassTouchHelper
 import com.linguaflow.app.ui.visual.KidsUiIconView
+import com.linguaflow.app.ui.visual.SmartVisualCardView
 
 class MemoryFlipActivity : AppCompatActivity() {
 
@@ -36,12 +38,10 @@ class MemoryFlipActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        CurriculumRepository.init(this)
-        ProfileManager.init(this)
-        speech = NativeSpeechEngine(this)
+        CurriculumRepository.init(this); ProfileManager.init(this); speech = NativeSpeechEngine(this)
 
         val lid = intent.getStringExtra("lesson_id") ?: "animals"
-        val lesson = CurriculumRepository.getLesson(lid) ?: CurriculumRepository.getAllLessons().first()
+        val lesson = LessonsDatabase.getLessonById(this, lid) ?: CurriculumRepository.getLesson(lid) ?: CurriculumRepository.getAllLessons().first()
         lessonTitle = lesson.title
 
         setContentView(R.layout.activity_scroll_shell)
@@ -70,26 +70,25 @@ class MemoryFlipActivity : AppCompatActivity() {
     private fun render() {
         val palette = GlassThemeEngine.buildPalette(this)
         WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = !palette.isDark
-            isAppearanceLightNavigationBars = !palette.isDark
+            isAppearanceLightStatusBars = !palette.isDark; isAppearanceLightNavigationBars = !palette.isDark
         }
         rootLayout.background = GlassThemeEngine.auroraBackground(palette)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 16f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
-        findViewById<TextView>(R.id.shell_title).apply { text = "🃏 Memory Flip · $lessonTitle"; setTextColor(palette.textPrimary) }
+        findViewById<TextView>(R.id.shell_title).apply { text = "Memory Flip · $lessonTitle"; setTextColor(palette.textPrimary) }
 
         container.removeAllViews()
         val matchedPairs = tiles.count { it.matched } / 2
         val totalPairs = tiles.size / 2
 
         val head = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; background = GlassThemeEngine.glassCard(palette, density, 18f)
-            setPadding(dp(14), dp(12), dp(14), dp(12))
+            orientation = LinearLayout.VERTICAL; background = GlassThemeEngine.glassCard(palette, density, 20f)
+            setPadding(dp(14), dp(12), dp(14), dp(14))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
         }
         head.addView(TextView(this).apply {
-            text = if (matchedPairs == totalPairs) "🎉 Bé thắng rồi! Hoàn thành sau $moves lượt lật (+3 ⭐)"
-            else "Lật thẻ ghép cặp Hình ↔ Từ tiếng Anh ($matchedPairs/$totalPairs cặp · $moves lượt)"
+            text = if (matchedPairs == totalPairs) "Bé thắng rồi! Hoàn thành sau $moves lượt lật (+3 ⭐)"
+            else "Lật thẻ ghép cặp Hình 2.5D ↔ Từ tiếng Anh ($matchedPairs/$totalPairs cặp · $moves lượt)"
             textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary); gravity = Gravity.CENTER
         })
         container.addView(head)
@@ -97,28 +96,41 @@ class MemoryFlipActivity : AppCompatActivity() {
         tiles.chunked(2).forEachIndexed { rowIdx, pair ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(120)).apply { bottomMargin = dp(10) }
             }
             pair.forEachIndexed { colIdx, tile ->
                 val globalIdx = rowIdx * 2 + colIdx
                 val open = tile.faceUp || tile.matched
-                val card = TextView(this).apply {
-                    text = when {
-                        !open -> "✨\n?"
-                        tile.showWord -> "${tile.item.en}\n(${tile.item.vi})"
-                        else -> tile.item.emoji
-                    }
-                    textSize = if (open && !tile.showWord) 40f else 18f
-                    setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
-                    setTextColor(if (tile.matched) Color.WHITE else palette.textPrimary)
+                val card = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
                     background = when {
-                        tile.matched -> GlassThemeEngine.greenButton(density, 18f)
-                        open -> GlassThemeEngine.glassCard(palette, density, 18f)
-                        else -> GlassThemeEngine.accentButton(palette, density, 18f)
+                        tile.matched -> GlassThemeEngine.greenButton(density, 20f)
+                        open -> GlassThemeEngine.candyCard(globalIdx, palette, density, 20f)
+                        else -> GlassThemeEngine.accentButton(palette, density, 20f)
                     }
-                    if (!open) setTextColor(Color.WHITE)
-                    layoutParams = LinearLayout.LayoutParams(0, dp(104), 1f).apply { if (colIdx == 0) marginEnd = dp(10) }
+                    setPadding(dp(10), dp(10), dp(10), dp(12))
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { if (colIdx == 0) marginEnd = dp(10) }
+                    GlassTouchHelper.attachSpring(this)
                     setOnClickListener { onTileClick(globalIdx) }
+                }
+                if (!open) {
+                    card.addView(KidsUiIconView(this).apply {
+                        layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
+                        setIcon("star", Color.argb(65, 255, 255, 255), Color.WHITE, showBadge = true)
+                    })
+                    card.addView(TextView(this).apply {
+                        text = "?"; textSize = 18f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE); gravity = Gravity.CENTER
+                    })
+                } else if (tile.showWord) {
+                    val ink = if (tile.matched) Color.WHITE else GlassThemeEngine.candyPalette(globalIdx, palette.isDark).titleInk
+                    val subInk = if (tile.matched) Color.parseColor("#E0F2FE") else GlassThemeEngine.candyPalette(globalIdx, palette.isDark).subInk
+                    card.addView(TextView(this).apply { text = tile.item.en; textSize = 19f; setTypeface(null, Typeface.BOLD); setTextColor(ink); gravity = Gravity.CENTER })
+                    card.addView(TextView(this).apply { text = tile.item.vi; textSize = 13.5f; setTextColor(subInk); gravity = Gravity.CENTER; setPadding(0, dp(3), 0, 0) })
+                } else {
+                    card.addView(SmartVisualCardView(this).apply {
+                        layoutParams = LinearLayout.LayoutParams(dp(88), dp(88))
+                        bind(tile.item, palette.isDark)
+                    })
                 }
                 row.addView(card)
             }
@@ -135,9 +147,7 @@ class MemoryFlipActivity : AppCompatActivity() {
         GlassSoundSynth.play(GlassSoundSynth.Kind.TICK)
         speech.speakEnglish(t.item.en)
 
-        if (firstIdx < 0) {
-            firstIdx = idx; postRender(); return
-        }
+        if (firstIdx < 0) { firstIdx = idx; postRender(); return }
 
         moves++
         val first = tiles[firstIdx]
@@ -146,7 +156,7 @@ class MemoryFlipActivity : AppCompatActivity() {
             GlassSoundSynth.play(GlassSoundSynth.Kind.POP)
             if (tiles.all { it.matched }) {
                 val p = ProfileManager.getActiveProfile()
-                p.starsBank += 3; ProfileManager.addXp(25)
+                p.starsBank += 3; ProfileManager.addXp(25); ProfileManager.markDailyQuestStep(1)
                 GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
             }
             postRender()

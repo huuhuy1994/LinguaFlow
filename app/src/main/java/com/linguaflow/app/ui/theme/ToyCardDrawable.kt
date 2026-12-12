@@ -4,10 +4,9 @@ import android.graphics.*
 import android.graphics.drawable.Drawable
 
 /**
- * Tactile 3D Storybook Kids Card / Button (Duolingo / Lingokids style):
- * - Raised 3D colored bottom lip (depthPx) so every card feels joyful & pressable
- * - Crisp rounded body with soft top specular highlight
- * - Clean border stroke for effortless readability on bright pastel backgrounds
+ * Tactile 3D Storybook Kids Card / Button (v5.1):
+ * - Raised 3D colored bottom lip (depthPx)
+ * - Clean specular top-edge sheen (strictly capped so tall cards NEVER get a giant floating oval blob!)
  */
 class ToyCardDrawable(
     private val faceTop: Int,
@@ -48,16 +47,20 @@ class ToyCardDrawable(
         canvas.drawRoundRect(faceRect, cornerRadiusPx, cornerRadiusPx, fillPaint)
         fillPaint.shader = null
 
-        // 3. Soft Top Specular Gloss Pill
-        glossRect.set(
-            faceRect.left + cornerRadiusPx * 0.45f,
-            faceRect.top + strokePx * 1.4f,
-            faceRect.right - cornerRadiusPx * 0.45f,
-            faceRect.top + faceRect.height() * 0.24f
-        )
-        if (glossRect.width() > 8f && glossRect.height() > 4f) {
-            fillPaint.color = Color.argb(48, 255, 255, 255)
-            canvas.drawRoundRect(glossRect, glossRect.height() * 0.5f, glossRect.height() * 0.5f, fillPaint)
+        // 3. Subtle top specular strip ONLY on compact buttons/pills (height <= 220px), strictly capped at <= 10px!
+        val fh = faceRect.height()
+        if (fh in 28f..220f) {
+            val glossH = (fh * 0.14f).coerceIn(3f, 10f)
+            glossRect.set(
+                faceRect.left + cornerRadiusPx * 0.65f,
+                faceRect.top + strokePx * 1.6f,
+                faceRect.right - cornerRadiusPx * 0.65f,
+                faceRect.top + strokePx * 1.6f + glossH
+            )
+            if (glossRect.width() > 14f) {
+                fillPaint.color = Color.argb(38, 255, 255, 255)
+                canvas.drawRoundRect(glossRect, glossH * 0.5f, glossH * 0.5f, fillPaint)
+            }
         }
 
         // 4. Crisp Rim Border

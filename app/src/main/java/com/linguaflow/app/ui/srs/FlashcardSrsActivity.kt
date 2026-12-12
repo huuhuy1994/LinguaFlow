@@ -7,6 +7,7 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -17,9 +18,11 @@ import com.linguaflow.app.core.audio.NativeSpeechEngine
 import com.linguaflow.app.core.data.CurriculumRepository
 import com.linguaflow.app.core.engine.SrsSm2Engine
 import com.linguaflow.app.core.model.SrsCard
+import com.linguaflow.app.core.model.VisualType
 import com.linguaflow.app.core.profile.ProfileManager
 import com.linguaflow.app.ui.theme.GlassThemeEngine
 import com.linguaflow.app.ui.theme.GlassTouchHelper
+import com.linguaflow.app.ui.visual.ArtBitmapCache
 import com.linguaflow.app.ui.visual.KidsUiIconView
 import com.linguaflow.app.ui.visual.SmartVisualCardView
 
@@ -37,9 +40,7 @@ class FlashcardSrsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        CurriculumRepository.init(this)
-        ProfileManager.init(this)
-        speech = NativeSpeechEngine(this)
+        CurriculumRepository.init(this); ProfileManager.init(this); speech = NativeSpeechEngine(this)
 
         setContentView(R.layout.activity_scroll_shell)
         rootLayout = findViewById(R.id.shell_root)
@@ -48,12 +49,33 @@ class FlashcardSrsActivity : AppCompatActivity() {
 
         val p = ProfileManager.getActiveProfile()
         if (p.srsDeck.isEmpty()) {
-            // Auto-seed starter lesson words so Flashcard 3D is immediately rewarding!
             CurriculumRepository.getLessonsByGroup(p.ageGroup).take(3).forEach { ProfileManager.enrollLessonVocabToSrs(it) }
         }
+        // Auto-migrate any stale saved v2/v3 SrsCard visuals to our crisp v5.1 2.5D WebP / ART illustrations!
+        var migrated = false
+        for ((k, c) in p.srsDeck.entries.toList()) {
+            val fresh = resolveUpgradedCard(c)
+            if (fresh != c) { p.srsDeck[k] = fresh; migrated = true }
+        }
+        if (migrated) ProfileManager.save()
+
         val due = SrsSm2Engine.getDueCards(p.srsDeck.values)
         queue = (if (due.isNotEmpty()) due else p.srsDeck.values.shuffled().take(10)).toMutableList()
         render()
+    }
+
+    private fun resolveUpgradedCard(c: SrsCard): SrsCard {
+        if (ArtBitmapCache.hasWebp(c.word)) {
+            return c.copy(visualType = VisualType.DIRECT, visualSpec = "ART:${c.word.trim().lowercase()}")
+        }
+        val dictHit = CurriculumRepository.findDictWord(c.word)
+        if (dictHit != null && dictHit.visualSpec != c.visualSpec) {
+            return c.copy(visualType = dictHit.visualType, visualSpec = dictHit.visualSpec)
+        }
+        if (c.visualType == VisualType.DIRECT && !c.visualSpec.startsWith("ART:")) {
+            return c.copy(visualSpec = "ART:${c.word.trim().lowercase()}")
+        }
+        return c
     }
 
     override fun onDestroy() { super.onDestroy(); speech.release() }
@@ -62,45 +84,47 @@ class FlashcardSrsActivity : AppCompatActivity() {
     private fun render() {
         val palette = GlassThemeEngine.buildPalette(this)
         WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = !palette.isDark
-            isAppearanceLightNavigationBars = !palette.isDark
+            isAppearanceLightStatusBars = !palette.isDark; isAppearanceLightNavigationBars = !palette.isDark
         }
         rootLayout.background = GlassThemeEngine.auroraBackground(palette)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 16f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
-        findViewById<TextView>(R.id.shell_title).apply { text = "🧠 Flashcard 3D · Ôn tập SRS"; setTextColor(palette.textPrimary) }
+        findViewById<TextView>(R.id.shell_title).apply { text = "Flashcard 3D · Ôn tập SRS"; setTextColor(palette.textPrimary) }
 
         container.removeAllViews()
         if (queue.isEmpty()) {
             val doneCard = makeCard(palette).apply { gravity = Gravity.CENTER_HORIZONTAL }
-            doneCard.addView(TextView(this).apply { text = "🎉"; textSize = 56f; gravity = Gravity.CENTER })
-            doneCard.addView(makeTitle("Xuất sắc! Bé đã ôn hết thẻ hôm nay!", palette, 20f).apply { gravity = Gravity.CENTER; setPadding(0, dp(8), 0, dp(4)) })
+            doneCard.addView(KidsUiIconView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(64), dp(64)); setIcon("trophy", Color.parseColor("#F59E0B"), Color.WHITE, true) })
+            doneCard.addView(makeTitle("Xuất sắc! Bé đã ôn hết thẻ hôm nay!", palette, 20f).apply { gravity = Gravity.CENTER; setPadding(0, dp(10), 0, dp(4)) })
             doneCard.addView(makeSub("Đã ôn $reviewedCount thẻ · Thuật toán SM-2 đã tự lên lịch nhắc ôn tối ưu cho trí nhớ dài hạn.", palette, 14f).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(14)) })
-            doneCard.addView(makeBtn("⬅ Về trang chủ", palette, GlassThemeEngine.accentButton(palette, density, 14f), Color.WHITE) { finish() })
+            doneCard.addView(makeBtn("Về trang chủ", palette, GlassThemeEngine.accentButton(palette, density, 14f), Color.WHITE) { finish() })
             container.addView(doneCard)
             return
         }
 
         val card = queue.first()
-        container.addView(makeSub("Còn lại: ${queue.size} thẻ · Chạm vào thẻ để lật 3D!", palette, 13.5f).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(10)) })
+        container.addView(makeSub("Còn lại: ${queue.size} thẻ · Chạm vào thẻ để lật 3D!", palette, 14f).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(10)) })
 
-        // 3D Flippable Glass Card
         val flashCard = makeCard(palette).apply {
             gravity = Gravity.CENTER
-            minimumHeight = dp(290)
+            minimumHeight = dp(300)
             cameraDistance = 8000f * density
         }
         if (!flipped) {
             flashCard.addView(SmartVisualCardView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(130), dp(130)).apply { bottomMargin = dp(12) }
+                layoutParams = LinearLayout.LayoutParams(dp(156), dp(156)).apply { bottomMargin = dp(14) }
                 bind(card.visualType, card.visualSpec, card.emoji, palette.isDark)
             })
             flashCard.addView(makeTitle(card.word, palette, 30f).apply { gravity = Gravity.CENTER })
             if (card.ipa.isNotBlank()) flashCard.addView(makeSub(card.ipa, palette, 16f).apply { gravity = Gravity.CENTER })
-            flashCard.addView(makeSub("\n👆 Chạm để lật xem nghĩa tiếng Việt", palette, 13f).apply { gravity = Gravity.CENTER })
+            flashCard.addView(makeSub("\nChạm vào thẻ để lật xem nghĩa tiếng Việt", palette, 13.5f).apply { gravity = Gravity.CENTER })
         } else {
+            flashCard.addView(SmartVisualCardView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(96), dp(96)).apply { bottomMargin = dp(8) }
+                bind(card.visualType, card.visualSpec, card.emoji, palette.isDark)
+            })
             flashCard.addView(makeTitle(card.word, palette, 22f).apply { gravity = Gravity.CENTER })
-            flashCard.addView(makeTitle(card.vi, palette, 28f).apply { gravity = Gravity.CENTER; setTextColor(palette.accentStart); setPadding(0, dp(10), 0, dp(8)) })
+            flashCard.addView(makeTitle(card.vi, palette, 26f).apply { gravity = Gravity.CENTER; setTextColor(palette.accentStart); setPadding(0, dp(6), 0, dp(8)) })
             if (card.exampleEn.isNotBlank()) flashCard.addView(makeSub("Ví dụ: ${card.exampleEn}", palette, 14.5f).apply { gravity = Gravity.CENTER })
             flashCard.addView(makeSub("\nLặp lại: ${card.repetitions} lần · Chu kỳ hiện tại: ${card.intervalDays} ngày", palette, 12.5f).apply { gravity = Gravity.CENTER })
         }
@@ -119,11 +143,11 @@ class FlashcardSrsActivity : AppCompatActivity() {
         }
         container.addView(flashCard)
 
-        // Audio controls
+        // Crisp Blue Speaker & Green Turtle Audio Buttons
         val audioRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) } }
-        audioRow.addView(makeBtn("🔊 Nghe chuẩn", palette, GlassThemeEngine.glassCard(palette, density, 12f), palette.textPrimary) { speech.speakEnglish(card.word) })
-        audioRow.addView(LinearLayout(this).apply { layoutParams = LinearLayout.LayoutParams(dp(8), 1) })
-        audioRow.addView(makeBtn("🐢 Rùa chậm 0.6x", palette, GlassThemeEngine.glassCard(palette, density, 12f), palette.textPrimary) { speech.speakSlowTurtle(card.word) })
+        audioRow.addView(makeIconActionBtn("speaker", "Nghe chuẩn", GlassThemeEngine.accentButton(palette, density, 14f)) { speech.speakEnglish(card.word) })
+        audioRow.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(10), 1) })
+        audioRow.addView(makeIconActionBtn("turtle", "Rùa chậm 0.6x", GlassThemeEngine.greenButton(density, 14f)) { speech.speakSlowTurtle(card.word) })
         container.addView(audioRow)
 
         if (flipped) {
@@ -143,16 +167,13 @@ class FlashcardSrsActivity : AppCompatActivity() {
                     p.srsDeck[card.word.lowercase()] = updated
                     queue.removeAt(0)
                     if (rating == SrsSm2Engine.Rating.AGAIN) {
-                        queue.add(updated)
-                        GlassSoundSynth.play(GlassSoundSynth.Kind.WRONG)
+                        queue.add(updated); GlassSoundSynth.play(GlassSoundSynth.Kind.WRONG)
                     } else {
                         reviewedCount++
                         ProfileManager.addXp(8); ProfileManager.markDailyQuestStep(1); ProfileManager.recordSkillProgress(vocab = 2)
                         GlassSoundSynth.play(GlassSoundSynth.Kind.CORRECT, 2)
                     }
-                    ProfileManager.save()
-                    flipped = false
-                    postRender()
+                    ProfileManager.save(); flipped = false; postRender()
                 }
                 if (idx < 3) (btn.layoutParams as LinearLayout.LayoutParams).marginEnd = dp(6)
                 rateRow.addView(btn)
@@ -161,16 +182,24 @@ class FlashcardSrsActivity : AppCompatActivity() {
         }
     }
 
+    private fun makeIconActionBtn(icon: String, label: String, bg: android.graphics.drawable.Drawable, onClick: () -> Unit) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; background = bg; setPadding(dp(10), dp(11), dp(12), dp(13))
+        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        GlassTouchHelper.attachSpring(this)
+        addView(KidsUiIconView(this@FlashcardSrsActivity).apply { layoutParams = LinearLayout.LayoutParams(dp(22), dp(22)).apply { marginEnd = dp(8) }; setIcon(icon, Color.TRANSPARENT, Color.WHITE, false) })
+        addView(TextView(this@FlashcardSrsActivity).apply { text = label; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE) })
+        setOnClickListener { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); onClick() }
+    }
     private fun makeCard(p: GlassThemeEngine.Palette) = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL; background = GlassThemeEngine.glassCard(p, density, 22f); setPadding(dp(18), dp(18), dp(18), dp(18))
+        orientation = LinearLayout.VERTICAL; background = GlassThemeEngine.glassCard(p, density, 22f); setPadding(dp(18), dp(18), dp(18), dp(20))
         layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
     }
     private fun makeTitle(t: String, p: GlassThemeEngine.Palette, sp: Float) = TextView(this).apply { text = t; textSize = sp; setTypeface(null, Typeface.BOLD); setTextColor(p.textPrimary) }
     private fun makeSub(t: String, p: GlassThemeEngine.Palette, sp: Float) = TextView(this).apply { text = t; textSize = sp; setTextColor(p.textSecondary) }
     private fun makeBtn(t: String, p: GlassThemeEngine.Palette, bg: android.graphics.drawable.Drawable, txtColor: Int, onClick: () -> Unit) = TextView(this).apply {
         text = t; textSize = 13f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(txtColor)
-        background = bg; setPadding(dp(8), dp(12), dp(8), dp(12))
+        background = bg; setPadding(dp(8), dp(12), dp(8), dp(14))
         layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        setOnClickListener { onClick() }
+        GlassTouchHelper.attachSpring(this); setOnClickListener { onClick() }
     }
 }

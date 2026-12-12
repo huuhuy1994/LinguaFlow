@@ -102,7 +102,7 @@ object GlassThemeEngine {
                 1 -> Quint(Color.parseColor("#F7FAFF"), Color.parseColor("#EEF5FF"), Color.parseColor("#F4F8FF"), Color.parseColor("#3B82F6"), Color.parseColor("#2563EB"))
                 2 -> Quint(Color.parseColor("#E0F4FF"), Color.parseColor("#EDF9FF"), Color.parseColor("#E3FAF5"), Color.parseColor("#0EA5E9"), Color.parseColor("#0284C7"))
                 4 -> Quint(Color.parseColor("#F7EEFF"), Color.parseColor("#EFF4FF"), Color.parseColor("#FFF0FA"), Color.parseColor("#8B5CF6"), Color.parseColor("#6D28D9"))
-                else -> Quint(Color.parseColor("#FFFDF2"), Color.parseColor("#EAF6FF"), Color.parseColor("#F3EEFF"), Color.parseColor("#38BDF8"), Color.parseColor("#2563EB"))
+                else -> Quint(Color.parseColor("#FFFBF0"), Color.parseColor("#F4FAFF"), Color.parseColor("#EAF6FF"), Color.parseColor("#4DA6FF"), Color.parseColor("#2563EB"))
             }
             Palette(
                 isDark = false,
@@ -191,10 +191,10 @@ object GlassThemeEngine {
         strokePx = 1.4f * density
     )
 
-    fun greenButton(density: Float, cornerDp: Float = 16f): Drawable = ToyCardDrawable(
-        faceTop = Color.parseColor("#4ADE80"),
-        faceBottom = Color.parseColor("#16A34A"),
-        lipColor = Color.parseColor("#15803D"),
+    fun greenButton(density: Float, cornerDp: Float = 18f): Drawable = ToyCardDrawable(
+        faceTop = Color.parseColor("#4CD98A"),
+        faceBottom = Color.parseColor("#2DBB6F"),
+        lipColor = Color.parseColor("#1E9656"),
         borderColor = Color.parseColor("#86EFAC"),
         cornerRadiusPx = cornerDp * density,
         depthPx = 4.5f * density,

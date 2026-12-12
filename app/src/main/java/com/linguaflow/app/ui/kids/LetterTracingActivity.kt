@@ -76,7 +76,7 @@ class LetterTracingActivity : AppCompatActivity() {
             onTraceCompleted = {
                 confetti.burst(); GlassSoundSynth.play(GlassSoundSynth.Kind.CORRECT, 3)
                 speech.speakEnglish(phonicsMatch?.let { "${it.letter}. ${it.en}" } ?: ch)
-                ProfileManager.getActiveProfile().starsBank += 1; ProfileManager.recordSkillProgress(read = 3); ProfileManager.addXp(10)
+                ProfileManager.getActiveProfile().starsBank += 1; ProfileManager.recordSkillProgress(read = 3); ProfileManager.markDailyQuestStep(1); ProfileManager.addXp(10)
                 Toast.makeText(this@LetterTracingActivity, "🌟 Bé tô '$ch' quá đẹp! +1 ⭐ +10 XP", Toast.LENGTH_SHORT).show()
             }
         }

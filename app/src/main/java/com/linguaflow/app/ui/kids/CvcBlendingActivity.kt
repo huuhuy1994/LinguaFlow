@@ -83,7 +83,7 @@ class CvcBlendingActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             GlassTouchHelper.attachSpring(this)
             setOnClickListener {
-                if (!blended) { blended = true; confetti.burst(); GlassSoundSynth.play(GlassSoundSynth.Kind.CORRECT, 2); ProfileManager.recordSkillProgress(read = 3, listen = 2); ProfileManager.addXp(10); postRender() }
+                if (!blended) { blended = true; confetti.burst(); GlassSoundSynth.play(GlassSoundSynth.Kind.CORRECT, 2); ProfileManager.recordSkillProgress(read = 3, listen = 2); ProfileManager.markDailyQuestStep(1); ProfileManager.addXp(10); postRender() }
                 speech.speakSlowTurtle("${w.c1}. ${w.v}. ${w.c2}. ${w.word}")
             }
         })

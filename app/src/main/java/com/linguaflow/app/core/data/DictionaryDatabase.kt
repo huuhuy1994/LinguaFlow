@@ -11,7 +11,7 @@ import java.util.zip.GZIPInputStream
 
 object DictionaryDatabase {
     private const val ASSET_GZ = "linguaflow_dict_100k.db.gz"
-    private const val DB_NAME = "linguaflow_dict_100k_v3.db"
+    private const val DB_NAME = "linguaflow_dict_100k_v52.db"
     private var db: SQLiteDatabase? = null
     @Volatile private var cachedCount: Int = -1
     @Volatile var isReady: Boolean = false
@@ -21,17 +21,28 @@ object DictionaryDatabase {
     fun ensureOpen(context: Context): SQLiteDatabase? {
         db?.let { if (it.isOpen) { isReady = true; return it } }
         return try {
-            val dbFile = context.getDatabasePath(DB_NAME)
+            val appCtx = context.applicationContext
+            try { appCtx.getDatabasePath("linguaflow_dict_100k_v3.db").delete() } catch (_: Throwable) {}
+
+            val dbFile = appCtx.getDatabasePath(DB_NAME)
             if (!dbFile.exists() || dbFile.length() < 65_536L) {
                 dbFile.parentFile?.mkdirs()
                 val tmp = File(dbFile.parentFile, "$DB_NAME.tmp")
-                context.assets.open(ASSET_GZ).use { raw ->
+                appCtx.assets.open(ASSET_GZ).use { raw ->
                     GZIPInputStream(raw).use { gz -> FileOutputStream(tmp).use { out -> gz.copyTo(out) } }
                 }
                 if (dbFile.exists()) dbFile.delete()
-                tmp.renameTo(dbFile)
+                if (!tmp.renameTo(dbFile)) {
+                    tmp.copyTo(dbFile, overwrite = true)
+                    tmp.delete()
+                }
             }
-            val opened = SQLiteDatabase.openDatabase(dbFile.path, null, SQLiteDatabase.OPEN_READONLY)
+            // CRITICAL ANDROID FIX: NO_LOCALIZED_COLLATORS prevents SQLiteReadOnlyDatabaseException on OPEN_READONLY!
+            val opened = SQLiteDatabase.openDatabase(
+                dbFile.path,
+                null,
+                SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS
+            )
             db = opened; isReady = true
             opened
         } catch (_: Throwable) { null }
@@ -40,9 +51,11 @@ object DictionaryDatabase {
     fun getTotalWordCount(context: Context): Int {
         if (cachedCount > 0) return cachedCount
         val d = ensureOpen(context) ?: return CurriculumRepository.getAllDictionary().size
-        val n = d.rawQuery("SELECT COUNT(*) FROM entries", null).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
-        cachedCount = n
-        return n
+        return try {
+            val n = d.rawQuery("SELECT COUNT(*) FROM entries", null).use { c -> if (c.moveToFirst()) c.getInt(0) else 0 }
+            if (n > 0) cachedCount = n
+            if (n > 0) n else CurriculumRepository.getAllDictionary().size
+        } catch (_: Throwable) { CurriculumRepository.getAllDictionary().size }
     }
 
     fun search(context: Context, query: String, topic: String = "", kidsTierOnly: Boolean = false, limit: Int = 50): List<DictEntry> {
@@ -56,11 +69,12 @@ object DictionaryDatabase {
             sql.append(" ORDER BY tier ASC, en_fold ASC LIMIT ?"); args.add(limit.toString())
             return runSelect(d, sql.toString(), args.toTypedArray())
         }
-        val ftsTokens = qFold.replace(Regex("[^a-z0-9\\s]"), " ").trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+
         val results = mutableListOf<DictEntry>()
+        val ftsTokens = qFold.replace(Regex("[^a-z0-9\\s]"), " ").trim().split(Regex("\\s+")).filter { it.isNotBlank() }
         if (ftsTokens.isNotEmpty()) {
             val ftsExpr = ftsTokens.joinToString(" ") { "${it}*" }
-            val sql = StringBuilder("SELECT e.en,e.ipa,e.vi,e.pos,e.emoji,e.topic,e.example_en,e.example_vi,e.lesson_id,e.antonym,e.visual_type,e.visual_spec FROM entries_fts f JOIN entries e ON e.id = f.rowid WHERE entries_fts MATCH ?")
+            val sql = StringBuilder("SELECT e.en,e.ipa,e.vi,e.pos,e.emoji,e.topic,e.example_en,e.example_vi,e.lesson_id,e.antonym,e.visual_type,e.visual_spec FROM entries_fts f JOIN entries e ON e.id = f.docid WHERE entries_fts MATCH ?")
             val args = mutableListOf(ftsExpr)
             if (kidsTierOnly) sql.append(" AND e.tier=1")
             if (topic.isNotBlank()) { sql.append(" AND e.topic=?"); args.add(topic) }
@@ -68,16 +82,32 @@ object DictionaryDatabase {
             args.add(qFold); args.add("$qFold%"); args.add(limit.toString())
             try { results.addAll(runSelect(d, sql.toString(), args.toTypedArray())) } catch (_: Throwable) {}
         }
+
+        // Fast indexed prefix fallback if FTS4 returned empty
+        if (results.isEmpty()) {
+            val sql = StringBuilder("SELECT en,ipa,vi,pos,emoji,topic,example_en,example_vi,lesson_id,antonym,visual_type,visual_spec FROM entries WHERE (en_fold LIKE ? OR vi_fold LIKE ?)")
+            val args = mutableListOf("$qFold%", "%$qFold%")
+            if (kidsTierOnly) sql.append(" AND tier=1")
+            if (topic.isNotBlank()) { sql.append(" AND topic=?"); args.add(topic) }
+            sql.append(" ORDER BY tier ASC, LENGTH(en) ASC LIMIT ?"); args.add(limit.toString())
+            try { results.addAll(runSelect(d, sql.toString(), args.toTypedArray())) } catch (_: Throwable) {}
+        }
+
+        // Fuzzy 1-char typo recovery
         if (results.isEmpty() && qFold.length >= 4) {
-            val candidates = runSelect(d, "SELECT en,ipa,vi,pos,emoji,topic,example_en,example_vi,lesson_id,antonym,visual_type,visual_spec FROM entries WHERE en_fold LIKE ? ORDER BY tier ASC LIMIT 60", arrayOf(qFold.take(3) + "%"))
-            results.addAll(candidates.sortedBy { SpeechDiffEvaluator.levenshtein(qFold, CurriculumRepository.foldVi(it.en)) }.take(12))
+            try {
+                val candidates = runSelect(d, "SELECT en,ipa,vi,pos,emoji,topic,example_en,example_vi,lesson_id,antonym,visual_type,visual_spec FROM entries WHERE en_fold LIKE ? ORDER BY tier ASC LIMIT 60", arrayOf(qFold.take(3) + "%"))
+                results.addAll(candidates.sortedBy { SpeechDiffEvaluator.levenshtein(qFold, CurriculumRepository.foldVi(it.en)) }.take(12))
+            } catch (_: Throwable) {}
         }
         return results
     }
 
     fun findExactWord(context: Context, en: String): DictEntry? {
         val d = ensureOpen(context) ?: return CurriculumRepository.findDictWord(en)
-        return runSelect(d, "SELECT en,ipa,vi,pos,emoji,topic,example_en,example_vi,lesson_id,antonym,visual_type,visual_spec FROM entries WHERE en_fold=? ORDER BY tier ASC LIMIT 1", arrayOf(CurriculumRepository.foldVi(en.trim()))).firstOrNull()
+        return try {
+            runSelect(d, "SELECT en,ipa,vi,pos,emoji,topic,example_en,example_vi,lesson_id,antonym,visual_type,visual_spec FROM entries WHERE en_fold=? ORDER BY tier ASC LIMIT 1", arrayOf(CurriculumRepository.foldVi(en.trim()))).firstOrNull()
+        } catch (_: Throwable) { CurriculumRepository.findDictWord(en) }
     }
 
     private fun runSelect(d: SQLiteDatabase, sql: String, args: Array<String>): List<DictEntry> {

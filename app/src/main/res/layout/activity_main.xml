@@ -6,20 +6,21 @@
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
+    <!-- Minimal Distraction-Free Top Bar -->
     <LinearLayout
         android:id="@+id/top_bar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="12dp"
+        android:layout_marginStart="14dp"
         android:layout_marginTop="8dp"
-        android:layout_marginEnd="12dp"
-        android:layout_marginBottom="6dp"
+        android:layout_marginEnd="14dp"
+        android:layout_marginBottom="4dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingStart="12dp"
-        android:paddingTop="8dp"
-        android:paddingEnd="10dp"
-        android:paddingBottom="10dp">
+        android:paddingStart="10dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="8dp">
 
         <TextView
             android:id="@+id/btn_profile_pill"
@@ -28,7 +29,7 @@
             android:layout_weight="1"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Bé 4–6 tuổi ▾"
+            android:text="🐣 Bé 4–6 tuổi"
             android:textSize="16sp"
             android:textStyle="bold" />
 
@@ -36,12 +37,12 @@
             android:id="@+id/stars_pill_box"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
+            android:layout_marginEnd="10dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="8dp"
+            android:paddingStart="9dp"
             android:paddingTop="5dp"
-            android:paddingEnd="10dp"
+            android:paddingEnd="11dp"
             android:paddingBottom="6dp">
 
             <com.linguaflow.app.ui.visual.KidsUiIconView
@@ -55,14 +56,15 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="20"
-                android:textSize="14.5sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
+        <!-- Discreet Parent Gate Padlock -->
         <com.linguaflow.app.ui.visual.KidsUiIconView
-            android:id="@+id/btn_settings"
-            android:layout_width="36dp"
-            android:layout_height="36dp" />
+            android:id="@+id/btn_parent_lock"
+            android:layout_width="34dp"
+            android:layout_height="34dp" />
     </LinearLayout>
 
     <ScrollView
@@ -70,10 +72,10 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:clipToPadding="false"
-        android:paddingStart="12dp"
+        android:paddingStart="14dp"
         android:paddingTop="4dp"
-        android:paddingEnd="12dp"
-        android:paddingBottom="16dp">
+        android:paddingEnd="14dp"
+        android:paddingBottom="18dp">
 
         <LinearLayout
             android:id="@+id/tab_content_container"
@@ -82,22 +84,23 @@
             android:orientation="vertical" />
     </ScrollView>
 
+    <!-- Focused 3-Tab Kids Bottom Navigation Bar (Học · Chơi · Lingua) -->
     <LinearLayout
         android:id="@+id/bottom_nav"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:elevation="10dp"
+        android:elevation="12dp"
         android:orientation="horizontal"
-        android:paddingStart="8dp"
+        android:paddingStart="12dp"
         android:paddingTop="8dp"
-        android:paddingEnd="8dp"
+        android:paddingEnd="12dp"
         android:paddingBottom="10dp">
 
         <LinearLayout
-            android:id="@+id/tab_today"
+            android:id="@+id/tab_learn"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="5dp"
+            android:layout_marginEnd="8dp"
             android:layout_weight="1"
             android:gravity="center"
             android:orientation="vertical"
@@ -105,25 +108,25 @@
             android:paddingBottom="7dp">
 
             <com.linguaflow.app.ui.visual.KidsUiIconView
-                android:id="@+id/tab_today_icon"
-                android:layout_width="28dp"
-                android:layout_height="28dp" />
+                android:id="@+id/tab_learn_icon"
+                android:layout_width="30dp"
+                android:layout_height="30dp" />
 
             <TextView
-                android:id="@+id/tab_today_label"
+                android:id="@+id/tab_learn_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
-                android:text="Bé học"
-                android:textSize="11.5sp"
+                android:text="Học"
+                android:textSize="12.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
         <LinearLayout
-            android:id="@+id/tab_lessons"
+            android:id="@+id/tab_play"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="5dp"
+            android:layout_marginEnd="8dp"
             android:layout_weight="1"
             android:gravity="center"
             android:orientation="vertical"
@@ -131,48 +134,22 @@
             android:paddingBottom="7dp">
 
             <com.linguaflow.app.ui.visual.KidsUiIconView
-                android:id="@+id/tab_lessons_icon"
-                android:layout_width="28dp"
-                android:layout_height="28dp" />
+                android:id="@+id/tab_play_icon"
+                android:layout_width="30dp"
+                android:layout_height="30dp" />
 
             <TextView
-                android:id="@+id/tab_lessons_label"
+                android:id="@+id/tab_play_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
-                android:text="Đảo học"
-                android:textSize="11.5sp"
+                android:text="Chơi"
+                android:textSize="12.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
         <LinearLayout
-            android:id="@+id/tab_practice"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="5dp"
-            android:layout_weight="1"
-            android:gravity="center"
-            android:orientation="vertical"
-            android:paddingTop="6dp"
-            android:paddingBottom="7dp">
-
-            <com.linguaflow.app.ui.visual.KidsUiIconView
-                android:id="@+id/tab_practice_icon"
-                android:layout_width="28dp"
-                android:layout_height="28dp" />
-
-            <TextView
-                android:id="@+id/tab_practice_label"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:text="Trò chơi"
-                android:textSize="11.5sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/tab_dict"
+            android:id="@+id/tab_lingua"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
@@ -182,17 +159,17 @@
             android:paddingBottom="7dp">
 
             <com.linguaflow.app.ui.visual.KidsUiIconView
-                android:id="@+id/tab_dict_icon"
-                android:layout_width="28dp"
-                android:layout_height="28dp" />
+                android:id="@+id/tab_lingua_icon"
+                android:layout_width="30dp"
+                android:layout_height="30dp" />
 
             <TextView
-                android:id="@+id/tab_dict_label"
+                android:id="@+id/tab_lingua_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="3dp"
-                android:text="Từ điển"
-                android:textSize="11.5sp"
+                android:text="Lingua"
+                android:textSize="12.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>

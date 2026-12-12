@@ -80,7 +80,7 @@ class AiTalkActivity : AppCompatActivity() {
         topics.forEachIndexed { idx, t ->
             val sel = idx == topicIdx
             chipRow.addView(TextView(this).apply {
-                text = t.title.substringBefore(" ") + " " + t.title.substringAfter(" ").take(9); textSize = 11.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+                text = when (idx) { 0 -> "Thú cưng"; 1 -> "Đồ ăn"; 2 -> "Vũ trụ"; else -> "Trường học" }; textSize = 11.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
                 setTextColor(if (sel) Color.WHITE else palette.textPrimary); background = GlassThemeEngine.chipBg(palette, sel, density); setPadding(dp(6), dp(8), dp(6), dp(8))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (idx < topics.lastIndex) marginEnd = dp(4) }
                 setOnClickListener { startTopic(idx) }

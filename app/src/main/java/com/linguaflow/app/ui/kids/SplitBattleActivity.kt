@@ -60,7 +60,7 @@ class SplitBattleActivity : AppCompatActivity() {
         if (round > maxRounds) {
             val p = ProfileManager.getActiveProfile()
             val bonus = if (kidScore >= parentScore) 5 else 2
-            p.starsBank += bonus; ProfileManager.addXp(30); GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
+            p.starsBank += bonus; ProfileManager.markDailyQuestStep(1); ProfileManager.addXp(30); GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
             renderWinner()
             return
         }

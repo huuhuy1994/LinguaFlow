@@ -86,6 +86,9 @@
         <activity android:name=".ui.kids.AudioBathActivity" android:exported="false" />
         <activity android:name=".ui.kids.SplitBattleActivity" android:exported="false" />
         <activity android:name=".ui.kids.PlacementTestActivity" android:exported="false" />
+        <activity android:name=".ui.parent.ParentHubActivity" android:exported="false" />
+        <activity android:name=".ui.parent.DictionaryActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.parent.WorldCatalogActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.parent.ParentToolsActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.settings.SettingsActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
 

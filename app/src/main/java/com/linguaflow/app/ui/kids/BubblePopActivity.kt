@@ -15,10 +15,12 @@ import com.linguaflow.app.R
 import com.linguaflow.app.core.audio.GlassSoundSynth
 import com.linguaflow.app.core.audio.NativeSpeechEngine
 import com.linguaflow.app.core.data.CurriculumRepository
+import com.linguaflow.app.core.data.LessonsDatabase
 import com.linguaflow.app.core.model.VocabItem
 import com.linguaflow.app.core.profile.ProfileManager
 import com.linguaflow.app.ui.theme.GlassThemeEngine
 import com.linguaflow.app.ui.theme.GlassTouchHelper
+import com.linguaflow.app.ui.visual.ArtBitmapCache
 import com.linguaflow.app.ui.visual.KidsUiIconView
 import kotlin.math.hypot
 import kotlin.random.Random
@@ -42,12 +44,10 @@ class BubblePopActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        CurriculumRepository.init(this)
-        ProfileManager.init(this)
-        speech = NativeSpeechEngine(this)
+        CurriculumRepository.init(this); ProfileManager.init(this); speech = NativeSpeechEngine(this)
 
         val lid = intent.getStringExtra("lesson_id") ?: "animals"
-        val lesson = CurriculumRepository.getLesson(lid) ?: CurriculumRepository.getAllLessons().first()
+        val lesson = LessonsDatabase.getLessonById(this, lid) ?: CurriculumRepository.getLesson(lid) ?: CurriculumRepository.getAllLessons().first()
         vocabPool = lesson.vocab
 
         setContentView(R.layout.activity_scroll_shell)
@@ -60,42 +60,35 @@ class BubblePopActivity : AppCompatActivity() {
         startGameTimer()
     }
 
-    override fun onDestroy() {
-        super.onDestroy()
-        timer?.cancel()
-        canvasView?.stopLoop()
-        speech.release()
-    }
+    override fun onDestroy() { super.onDestroy(); timer?.cancel(); canvasView?.stopLoop(); speech.release() }
 
     private fun buildGameUi(lessonTitle: String) {
         val palette = GlassThemeEngine.buildPalette(this)
         WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = !palette.isDark
-            isAppearanceLightNavigationBars = !palette.isDark
+            isAppearanceLightStatusBars = !palette.isDark; isAppearanceLightNavigationBars = !palette.isDark
         }
         rootLayout.background = GlassThemeEngine.auroraBackground(palette)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 16f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
-        findViewById<TextView>(R.id.shell_title).apply { text = "🫧 Bubble Pop · $lessonTitle"; setTextColor(palette.textPrimary) }
+        findViewById<TextView>(R.id.shell_title).apply { text = "Bubble Pop · $lessonTitle"; setTextColor(palette.textPrimary) }
 
         container.removeAllViews()
         val hudCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; background = GlassThemeEngine.glassCard(palette, density, 18f)
-            setPadding(dp(14), dp(12), dp(14), dp(12))
+            orientation = LinearLayout.VERTICAL; background = GlassThemeEngine.glassCard(palette, density, 20f)
+            setPadding(dp(14), dp(12), dp(14), dp(14))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
         }
-        tvHud = TextView(this).apply { text = "⏱ 60s   ·   🎯 Điểm: 0"; textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary); gravity = Gravity.CENTER }
+        tvHud = TextView(this).apply { text = "Thời gian: 60s   ·   Điểm: 0"; textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary); gravity = Gravity.CENTER }
         tvTarget = TextView(this).apply {
-            text = "🔊 Chạm vào bong bóng đúng với từ vừa nghe!"
-            textSize = 17f; setTypeface(null, Typeface.BOLD); setTextColor(palette.accentStart); gravity = Gravity.CENTER; setPadding(0, dp(6), 0, dp(4))
+            text = "Chạm bong bóng đúng với từ vừa nghe!"
+            textSize = 17.5f; setTypeface(null, Typeface.BOLD); setTextColor(palette.accentEnd); gravity = Gravity.CENTER; setPadding(0, dp(6), 0, dp(8))
         }
-        val btnReplay = TextView(this).apply {
-            text = "🔊 Nghe lại từ cần tìm  ·  🐢 Chậm"
-            textSize = 13.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
-            background = GlassThemeEngine.accentButton(palette, density, 12f); setPadding(dp(12), dp(8), dp(12), dp(8))
-            setOnClickListener { targetWord?.let { speech.speakSlowTurtle(it.en) } }
-        }
-        hudCard.addView(tvHud); hudCard.addView(tvTarget); hudCard.addView(btnReplay)
+
+        val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        btnRow.addView(makeActionBtn("speaker", "Nghe lại", GlassThemeEngine.accentButton(palette, density, 14f)) { targetWord?.let { speech.speakEnglish(it.en) } })
+        btnRow.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(10), 1) })
+        btnRow.addView(makeActionBtn("turtle", "Rùa chậm 0.6x", GlassThemeEngine.greenButton(density, 14f)) { targetWord?.let { speech.speakSlowTurtle(it.en) } })
+        hudCard.addView(tvHud); hudCard.addView(tvTarget); hudCard.addView(btnRow)
         container.addView(hudCard)
 
         canvasView = BubbleCanvasView(this, vocabPool, palette.isDark) { tapped ->
@@ -109,35 +102,39 @@ class BubblePopActivity : AppCompatActivity() {
                 targetWord?.let { speech.speakSlowTurtle(it.en) }
             }
         }.apply {
-            background = GlassThemeEngine.glassCard(palette, density, 22f)
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(420))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(450))
         }
         container.addView(canvasView)
+    }
+
+    private fun makeActionBtn(icon: String, label: String, bg: android.graphics.drawable.Drawable, onClick: () -> Unit) = LinearLayout(this).apply {
+        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; background = bg; setPadding(dp(10), dp(10), dp(12), dp(12))
+        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        GlassTouchHelper.attachSpring(this)
+        addView(KidsUiIconView(this@BubblePopActivity).apply { layoutParams = LinearLayout.LayoutParams(dp(22), dp(22)).apply { marginEnd = dp(6) }; setIcon(icon, Color.TRANSPARENT, Color.WHITE, false) })
+        addView(TextView(this@BubblePopActivity).apply { text = label; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE) })
+        setOnClickListener { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); onClick() }
     }
 
     private fun pickNextTarget() {
         targetWord = vocabPool.random()
         val w = targetWord ?: return
-        tvTarget?.text = "🔎 Tìm bong bóng: “${w.en}” (${w.vi})"
+        tvTarget?.text = "Tìm bong bóng: “${w.en}” (${w.vi})"
         speech.speakEnglish(w.en)
     }
 
     private fun startGameTimer() {
         timer?.cancel()
         timer = object : CountDownTimer(60_000L, 1000L) {
-            override fun onTick(ms: Long) {
-                tvHud?.text = "⏱ ${ms / 1000L}s   ·   🎯 Điểm: $score"
-            }
+            override fun onTick(ms: Long) { tvHud?.text = "Thời gian: ${ms / 1000L}s   ·   Điểm: $score" }
             override fun onFinish() {
-                gameActive = false
-                canvasView?.stopLoop()
+                gameActive = false; canvasView?.stopLoop()
                 val stars = (score / 4).coerceIn(1, 5)
                 val p = ProfileManager.getActiveProfile()
-                p.starsBank += stars
-                ProfileManager.addXp(score * 4 + 10)
+                p.starsBank += stars; ProfileManager.addXp(score * 4 + 10); ProfileManager.markDailyQuestStep(1)
                 GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
-                tvHud?.text = "🎉 HẾT GIỜ! Bé làm vỡ $score bong bóng! (+$stars ⭐)"
-                tvTarget?.text = "Chạm nút Quay lại ở trên hoặc chơi tiếp ở màn hình chính!"
+                tvHud?.text = "HẾT GIỜ! Bé làm vỡ $score bong bóng! (+$stars ⭐)"
+                tvTarget?.text = "Giỏi quá bé ơi! Bấm nút Quay lại để chơi tiếp nhé!"
             }
         }.start()
     }
@@ -149,11 +146,18 @@ class BubblePopActivity : AppCompatActivity() {
         private val onPop: (VocabItem) -> Unit
     ) : View(context) {
 
-        private data class Bubble(var x: Float, var y: Float, val r: Float, val vy: Float, var item: VocabItem)
+        private data class Bubble(var x: Float, var y: Float, val r: Float, val vy: Float, val rimColor: Int, var item: VocabItem)
         private val bubbles = mutableListOf<Bubble>()
+        private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
         private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-        private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 3.5f }
-        private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = Typeface.DEFAULT_BOLD }
+        private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+        private val clipPath = Path()
+        private val dstRect = RectF()
+        private val rimColors = listOf(
+            Color.parseColor("#38BDF8"), Color.parseColor("#34D399"),
+            Color.parseColor("#F59E0B"), Color.parseColor("#F472B6"),
+            Color.parseColor("#A78BFA")
+        )
         private var running = true
         private val tick = object : Runnable {
             override fun run() {
@@ -168,11 +172,11 @@ class BubblePopActivity : AppCompatActivity() {
         private fun ensureBubbles() {
             if (bubbles.isNotEmpty() || width <= 0 || height <= 0 || pool.isEmpty()) return
             val d = resources.displayMetrics.density
-            val rad = 38f * d
+            val rad = 46f * d
             pool.forEachIndexed { idx, item ->
                 val bx = rad + ((width - rad * 2f) * (idx + 0.5f) / pool.size)
-                val by = height + idx * 72f * d
-                bubbles.add(Bubble(bx, by, rad, (1.4f + Random.nextFloat() * 1.1f) * d, item))
+                val by = height * 0.25f + (idx % 3) * (height * 0.26f)
+                bubbles.add(Bubble(bx, by, rad, (1.15f + Random.nextFloat() * 0.85f) * d, rimColors[idx % rimColors.size], item))
             }
         }
 
@@ -190,7 +194,7 @@ class BubblePopActivity : AppCompatActivity() {
         override fun onTouchEvent(event: MotionEvent): Boolean {
             if (event.action == MotionEvent.ACTION_DOWN) {
                 for (b in bubbles) {
-                    if (hypot(event.x - b.x, event.y - b.y) <= b.r * 1.25f) {
+                    if (hypot(event.x - b.x, event.y - b.y) <= b.r * 1.20f) {
                         val hit = b.item
                         b.y = height + b.r
                         b.x = b.r + Random.nextFloat() * (width - b.r * 2f).coerceAtLeast(10f)
@@ -204,21 +208,59 @@ class BubblePopActivity : AppCompatActivity() {
 
         override fun onDraw(canvas: Canvas) {
             super.onDraw(canvas)
+            val w = width.toFloat(); val h = height.toFloat(); if (w <= 0f || h <= 0f) return
+            val d = resources.displayMetrics.density
+            val corner = 24f * d
+
+            // Cheerful soft pastel sky/bubble ocean backdrop so every bubble pops vividly!
+            bgPaint.shader = LinearGradient(
+                0f, 0f, 0f, h,
+                if (darkMode) Color.parseColor("#1D2E5E") else Color.parseColor("#D8F1FF"),
+                if (darkMode) Color.parseColor("#121D3D") else Color.parseColor("#EEF9FF"),
+                Shader.TileMode.CLAMP
+            )
+            dstRect.set(0f, 0f, w, h)
+            clipPath.reset(); clipPath.addRoundRect(dstRect, corner, corner, Path.Direction.CW)
+            canvas.save(); canvas.clipPath(clipPath)
+            canvas.drawRect(dstRect, bgPaint)
+
             ensureBubbles()
             for (b in bubbles) {
-                fillPaint.color = if (darkMode) Color.argb(135, 96, 165, 250) else Color.argb(190, 255, 255, 255)
+                // Soft drop shadow
+                fillPaint.color = Color.argb(42, 15, 23, 42)
+                canvas.drawCircle(b.x, b.y + 4f * d, b.r, fillPaint)
+
+                // Crisp white bubble base
+                fillPaint.color = Color.WHITE
                 canvas.drawCircle(b.x, b.y, b.r, fillPaint)
-                rimPaint.color = Color.argb(230, 255, 255, 255)
-                canvas.drawCircle(b.x, b.y, b.r, rimPaint)
-                // Glossy bubble highlight
-                fillPaint.color = Color.argb(170, 255, 255, 255)
-                canvas.drawCircle(b.x - b.r * 0.32f, b.y - b.r * 0.34f, b.r * 0.18f, fillPaint)
-                // Visual cue inside bubble
-                textPaint.textSize = b.r * 0.95f
-                textPaint.color = if (darkMode) Color.WHITE else Color.parseColor("#12224A")
-                val fm = textPaint.fontMetrics
-                canvas.drawText(b.item.emoji, b.x, b.y - (fm.ascent + fm.descent) / 2f, textPaint)
+
+                // Real 2.5D Storybook WebP / Cached Vector clipped inside circle!
+                val artKey = b.item.visualSpec.removePrefix("ART:").substringBefore(":").ifBlank { b.item.en.lowercase() }
+                val bmp = ArtBitmapCache.getWebpBitmap(context, artKey)
+                    ?: ArtBitmapCache.getOrRenderVectorBitmap(artKey, (b.r * 1.8f).toInt().coerceAtLeast(96))
+                if (bmp != null) {
+                    val innerR = b.r - 4f * d
+                    val cPath = Path().apply { addCircle(b.x, b.y, innerR, Path.Direction.CW) }
+                    canvas.save(); canvas.clipPath(cPath)
+                    dstRect.set(b.x - innerR, b.y - innerR, b.x + innerR, b.y + innerR)
+                    canvas.drawBitmap(bmp, null, dstRect, null)
+                    canvas.restore()
+                }
+
+                // Vivid colorful candy bubble ring + glossy white shine dot
+                rimPaint.strokeWidth = 4.5f * d
+                rimPaint.color = b.rimColor
+                canvas.drawCircle(b.x, b.y, b.r - 2f * d, rimPaint)
+
+                fillPaint.color = Color.argb(175, 255, 255, 255)
+                canvas.drawOval(b.x - b.r * 0.56f, b.y - b.r * 0.68f, b.x - b.r * 0.14f, b.y - b.r * 0.36f, fillPaint)
             }
+            canvas.restore()
+
+            rimPaint.strokeWidth = 2f * d
+            rimPaint.color = if (darkMode) Color.parseColor("#3C528E") else Color.parseColor("#BAE6FD")
+            dstRect.set(1f, 1f, w - 1f, h - 1f)
+            canvas.drawRoundRect(dstRect, corner, corner, rimPaint)
         }
     }
 }
