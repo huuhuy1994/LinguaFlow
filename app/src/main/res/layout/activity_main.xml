@@ -6,7 +6,7 @@
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
-    <!-- Minimal Distraction-Free Top Bar -->
+    <!-- Lively Kid-Friendly Top Bar (Avatar · Streak 🔥 · Stars ⭐ · Parent Lock 🔒) -->
     <LinearLayout
         android:id="@+id/top_bar"
         android:layout_width="match_parent"
@@ -30,33 +30,46 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:text="🐣 Bé 4–6 tuổi"
-            android:textSize="16sp"
+            android:textSize="15.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tv_streak_pill"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="6dp"
+            android:paddingStart="9dp"
+            android:paddingTop="5dp"
+            android:paddingEnd="9dp"
+            android:paddingBottom="6dp"
+            android:text="🔥 1"
+            android:textSize="14sp"
             android:textStyle="bold" />
 
         <LinearLayout
             android:id="@+id/stars_pill_box"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="10dp"
+            android:layout_marginEnd="8dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="9dp"
+            android:paddingStart="8dp"
             android:paddingTop="5dp"
-            android:paddingEnd="11dp"
+            android:paddingEnd="10dp"
             android:paddingBottom="6dp">
 
             <com.linguaflow.app.ui.visual.KidsUiIconView
                 android:id="@+id/iv_star_badge"
-                android:layout_width="22dp"
-                android:layout_height="22dp"
-                android:layout_marginEnd="5dp" />
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_marginEnd="4dp" />
 
             <TextView
                 android:id="@+id/tv_stars_pill"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="20"
-                android:textSize="15sp"
+                android:textSize="14.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
 

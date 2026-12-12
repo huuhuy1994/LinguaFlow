@@ -217,7 +217,8 @@ class SmartVisualCardView @JvmOverloads constructor(
         fillPaint.shader = null
         fillPaint.color = if (darkMode) Color.argb(48, 96, 165, 250) else Color.argb(40, 59, 130, 246)
         canvas.drawCircle(cx, cy, size * 0.44f, fillPaint)
-        val sym = visualSpec.removePrefix("DIRECT:").ifBlank { fallbackEmoji }
+        val rawSym = visualSpec.removePrefix("DIRECT:").ifBlank { fallbackEmoji }
+        val sym = if (rawSym.contains(":")) fallbackEmoji else rawSym
         textPaint.color = if (darkMode) Color.WHITE else Color.parseColor("#12224A")
         textPaint.textSize = size * 0.66f
         val fm = textPaint.fontMetrics
@@ -383,6 +384,29 @@ class SmartVisualCardView @JvmOverloads constructor(
     }
 
     private fun drawWeather(canvas: Canvas, cx: Float, cy: Float, size: Float, kind: String) {
+        val webpKey = when (kind.uppercase()) {
+            "RAINY" -> "rain"
+            "SUNNY" -> "sunny"
+            "CLOUDY" -> "cloudy"
+            "WINDY" -> "windy"
+            "SNOWY" -> "snowy"
+            "RAINBOW" -> "rainbow"
+            "EARTHQUAKE" -> "earthquake"
+            "FLOOD" -> "flood"
+            "DROUGHT" -> "drought"
+            "HURRICANE" -> "hurricane"
+            "TSUNAMI" -> "tsunami"
+            else -> kind.lowercase()
+        }
+        val bmp = ArtBitmapCache.getWebpBitmap(context, webpKey)
+        if (bmp != null) {
+            val r = min(width.toFloat(), height.toFloat()) * 0.20f
+            val clip = Path().apply { addRoundRect(rect, r, r, Path.Direction.CW) }
+            canvas.save(); canvas.clipPath(clip)
+            canvas.drawBitmap(bmp, null, rect, null)
+            canvas.restore()
+            return
+        }
         fillPaint.shader = null
         when (kind) {
             "RAINBOW" -> KidsArtRenderer.draw(canvas, "rainbow", cx, cy, size)

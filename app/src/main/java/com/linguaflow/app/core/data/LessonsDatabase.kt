@@ -21,7 +21,7 @@ data class LessonSummary(
 
 object LessonsDatabase {
     private const val ASSET_GZ = "linguaflow_lessons_1000.db.gz"
-    private const val DB_NAME = "linguaflow_lessons_1000_v52.db"
+    private const val DB_NAME = "linguaflow_lessons_1050_v70.db"
     private var db: SQLiteDatabase? = null
     @Volatile var isReady: Boolean = false
         private set
@@ -32,7 +32,7 @@ object LessonsDatabase {
         return try {
             val appCtx = context.applicationContext
             // Clean up legacy v3 unpacked DB so updated 1,000-lesson artwork & android_metadata are active
-            try { appCtx.getDatabasePath("linguaflow_lessons_1000_v3.db").delete() } catch (_: Throwable) {}
+            try { appCtx.getDatabasePath("linguaflow_lessons_1000_v3.db").delete(); appCtx.getDatabasePath("linguaflow_lessons_1000_v52.db").delete() } catch (_: Throwable) {}
 
             val dbFile = appCtx.getDatabasePath(DB_NAME)
             if (!dbFile.exists() || dbFile.length() < 32_768L) {

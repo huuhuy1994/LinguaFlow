@@ -24,6 +24,7 @@ import com.linguaflow.app.core.audio.GlassSoundSynth
 import com.linguaflow.app.core.audio.NativeSpeechEngine
 import com.linguaflow.app.core.data.CurriculumRepository
 import com.linguaflow.app.core.data.ExerciseBankRepository
+import com.linguaflow.app.core.data.KidsTopicCatalog
 import com.linguaflow.app.core.data.LessonsDatabase
 import com.linguaflow.app.core.engine.ExerciseEngine
 import com.linguaflow.app.core.profile.ProfileManager
@@ -59,6 +60,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnProfilePill: TextView
     private lateinit var starsPillBox: LinearLayout
     private lateinit var ivStarBadge: KidsUiIconView
+    private lateinit var tvStreakPill: TextView
     private lateinit var tvStarsPill: TextView
     private lateinit var btnParentLock: KidsUiIconView
 
@@ -121,6 +123,7 @@ class MainActivity : AppCompatActivity() {
         btnProfilePill = findViewById(R.id.btn_profile_pill)
         starsPillBox = findViewById(R.id.stars_pill_box)
         ivStarBadge = findViewById(R.id.iv_star_badge)
+        tvStreakPill = findViewById(R.id.tv_streak_pill)
         tvStarsPill = findViewById(R.id.tv_stars_pill)
         btnParentLock = findViewById(R.id.btn_parent_lock)
 
@@ -220,6 +223,11 @@ class MainActivity : AppCompatActivity() {
 
         btnProfilePill.text = "${p.avatarEmoji} ${p.name}"
         btnProfilePill.setTextColor(palette.textPrimary)
+
+        val streak = ProfileManager.getStreak(p).coerceAtLeast(1)
+        tvStreakPill.text = "🔥 $streak"
+        tvStreakPill.background = GlassThemeEngine.candyCard(6, palette, density, 16f)
+        tvStreakPill.setTextColor(GlassThemeEngine.candyPalette(6, palette.isDark).titleInk)
 
         starsPillBox.background = GlassThemeEngine.candyCard(2, palette, density, 16f)
         ivStarBadge.setIcon("star", Color.parseColor("#F59E0B"), Color.WHITE, showBadge = true)
@@ -399,84 +407,50 @@ class MainActivity : AppCompatActivity() {
         chestCard.addView(qRow)
         contentContainer.addView(chestCard)
 
-        // 3. Clean Stepping-Stone Path of ONLY 5 Islands in the Current World
-        val worlds = LessonsDatabase.getWorldsForStage(this, selectedStage)
-        val curWorld = worlds.firstOrNull { w ->
-            LessonsDatabase.getLessonsInWorld(this, w.id).any { it.id == nextLesson.id }
-        } ?: worlds.firstOrNull()
-
-        val pathTitle = if (curWorld != null) "Chặng ${curWorld.worldNo} · ${curWorld.titleVi}" else "Con đường bài học"
-        contentContainer.addView(makeTitle(pathTitle, palette, 17f).apply {
+        // 3. Exciting 6 Colorful 2.5D Topic World Cards (28 Curated Topics · 160 Core Lessons!)
+        contentContainer.addView(makeTitle("Khám phá 28 Chủ đề cho Bé 🌟", palette, 17.5f).apply {
             gravity = Gravity.CENTER; setPadding(0, dp(4), 0, dp(10))
         })
 
-        val worldLessons = if (curWorld != null) LessonsDatabase.getLessonsInWorld(this, curWorld.id) else emptyList()
-        val activePos = worldLessons.indexOfFirst { it.id == nextLesson.id }.coerceAtLeast(0)
-        val windowStart = (activePos / 5) * 5
-        val fiveIslands = worldLessons.drop(windowStart).take(5)
-
-        fiveIslands.forEachIndexed { idx, summary ->
-            val isDone = p.completedLessons.contains(summary.id)
-            val isNext = summary.id == nextLesson.id
-            val fullL = LessonsDatabase.getLessonById(this, summary.id)
-            val previewVocab = fullL?.vocab?.firstOrNull()
-            val candyIdx = (idx) % 5
-            val candy = GlassThemeEngine.candyPalette(candyIdx, palette.isDark)
-
-            val islandCard = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                background = if (isNext) GlassThemeEngine.candyCard(1, palette, density, 22f)
-                else if (isDone) GlassThemeEngine.candyCard(2, palette, density, 22f)
-                else GlassThemeEngine.glassCard(palette, density, 22f)
-                alpha = if (isNext || isDone || !p.kidsUiEnabled || p.ageGroup == "7-10") 1f else 0.72f
-                setPadding(dp(12), dp(12), dp(14), dp(14))
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
-                GlassTouchHelper.attachSpring(this)
-                setOnClickListener {
-                    if (!tapGuard.allow()) return@setOnClickListener
-                    idleHint.cancel()
-                    GlassSoundSynth.play(GlassSoundSynth.Kind.TICK)
-                    openLesson(summary.id)
-                }
+        KidsTopicCatalog.clusters.chunked(2).forEach { pair ->
+            val row = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
             }
-
-            if (previewVocab != null) {
-                islandCard.addView(SmartVisualCardView(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(dp(64), dp(64)).apply { marginEnd = dp(12) }
-                    bind(previewVocab, palette.isDark)
-                })
-            } else {
-                islandCard.addView(KidsUiIconView(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(dp(56), dp(56)).apply { marginEnd = dp(12) }
-                    setIcon("book", candy.badgeBg, Color.WHITE, true)
-                })
-            }
-
-            val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
-            col.addView(TextView(this).apply {
-                text = "Bài ${summary.globalNo} · ${summary.title}"
-                textSize = 16.5f; setTypeface(null, Typeface.BOLD)
-                setTextColor(if (isNext) GlassThemeEngine.candyPalette(1, palette.isDark).titleInk else palette.textPrimary)
-            })
-            col.addView(TextView(this).apply {
-                text = summary.vi
-                textSize = 13.5f; setTextColor(palette.textSecondary); setPadding(0, dp(2), 0, 0)
-            })
-            islandCard.addView(col)
-
-            val stars = p.lessonStars[summary.id] ?: 0
-            islandCard.addView(TextView(this).apply {
-                text = when {
-                    isNext -> "▶"
-                    isDone && stars > 0 -> "★".repeat(stars)
-                    isDone -> "✓"
-                    else -> "○"
+            pair.forEachIndexed { idx, cl ->
+                val candy = GlassThemeEngine.candyPalette(cl.colorIndex, palette.isDark)
+                val doneInCluster = cl.lessonIds.count { p.completedLessons.contains(it) }
+                val tile = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+                    background = GlassThemeEngine.candyCard(cl.colorIndex, palette, density, 22f)
+                    setPadding(dp(10), dp(12), dp(10), dp(14))
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        if (idx == 0 && pair.size == 2) marginEnd = dp(10)
+                    }
+                    GlassTouchHelper.attachSpring(this)
+                    setOnClickListener {
+                        if (!tapGuard.allow()) return@setOnClickListener
+                        idleHint.cancel()
+                        GlassSoundSynth.play(GlassSoundSynth.Kind.POP)
+                        startActivity(Intent(this@MainActivity, TopicMapActivity::class.java).putExtra("cluster_id", cl.id))
+                    }
                 }
-                textSize = if (isNext) 20f else 17f; setTypeface(null, Typeface.BOLD)
-                setTextColor(if (isNext) Color.parseColor("#16A34A") else Color.parseColor("#F59E0B"))
-                setPadding(dp(8), 0, dp(4), 0)
-            })
-            contentContainer.addView(islandCard)
+                tile.addView(SmartVisualCardView(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(dp(92), dp(92)).apply { bottomMargin = dp(8) }
+                    bindSpec("ART:${cl.coverArtKey}", "🌟", palette.isDark)
+                })
+                tile.addView(TextView(this).apply {
+                    text = cl.titleVi; textSize = 14.5f; setTypeface(null, Typeface.BOLD)
+                    setTextColor(candy.titleInk); gravity = Gravity.CENTER; maxLines = 1
+                })
+                tile.addView(TextView(this).apply {
+                    text = "$doneInCluster/${cl.lessonIds.size} bài"
+                    textSize = 12f; setTypeface(null, Typeface.BOLD)
+                    setTextColor(candy.badgeBg); gravity = Gravity.CENTER; setPadding(0, dp(2), 0, 0)
+                })
+                row.addView(tile)
+            }
+            contentContainer.addView(row)
         }
     }
 
@@ -543,14 +517,32 @@ class MainActivity : AppCompatActivity() {
                     startActivity(Intent(this, SplitBattleActivity::class.java))
                 }
             )
-        } else {
-            // Subtle calm footnote reminding parents they can switch age group in Parent Hub
-            contentContainer.addView(TextView(this).apply {
-                text = "Chế độ 3–6 tuổi · Tập trung 4 trò cốt lõi"
-                textSize = 12.5f; setTextColor(palette.textSecondary); gravity = Gravity.CENTER
-                setPadding(dp(8), dp(6), dp(8), dp(6))
+        }
+
+        // Interactive Touch Mini-Labs Banner (Số & Pha màu · Cơ thể bé · Bầu trời & 12 Tháng)
+        val labCard = makeGlassCard(palette)
+        labCard.addView(makeTitle("Phòng Lab Chạm Tương Tác ✨", palette, 16f).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(8)) })
+        val labRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT) }
+        listOf(
+            Triple("count_color", "Đếm & Màu", 2),
+            Triple("body_touch", "Cơ thể bé", 1),
+            Triple("time_sky", "Thứ & Tháng", 4)
+        ).forEachIndexed { idx, (lid, lbl, cIdx) ->
+            val candy = GlassThemeEngine.candyPalette(cIdx, palette.isDark)
+            labRow.addView(TextView(this).apply {
+                text = lbl; textSize = 13f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(candy.titleInk)
+                background = GlassThemeEngine.candyCard(cIdx, palette, density, 14f); setPadding(dp(6), dp(12), dp(6), dp(14))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (idx < 2) marginEnd = dp(6) }
+                GlassTouchHelper.attachSpring(this)
+                setOnClickListener {
+                    if (!tapGuard.allow()) return@setOnClickListener
+                    GlassSoundSynth.play(GlassSoundSynth.Kind.POP)
+                    startActivity(Intent(this@MainActivity, InteractiveMiniLabActivity::class.java).putExtra("lab_id", lid))
+                }
             })
         }
+        labCard.addView(labRow)
+        contentContainer.addView(labCard)
     }
 
     private fun makeBigPlayTile(icon: String, colorIdx: Int, label: String, palette: GlassThemeEngine.Palette, onClick: () -> Unit): LinearLayout {

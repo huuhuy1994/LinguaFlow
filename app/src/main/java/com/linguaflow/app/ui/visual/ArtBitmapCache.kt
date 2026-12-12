@@ -10,18 +10,16 @@ import java.io.FileOutputStream
 import java.util.zip.ZipFile
 
 /**
- * 120Hz Offscreen Bitmap Cache for LinguaFlow Kids v6.1:
- * - Reads ALL 211 real 2.5D Storybook WebP illustrations EXCLUSIVELY from the single bundled
- *   asset pack `linguaflow_art_25d_v61.zip` (permanently immune to stale loose files in assets/art_25d/).
- * - Copies the 1.8 MB stored pack once to internal storage and uses O(1) ZipFile random-access lookup + LruCache.
- * - Resolves plural/synonym aliases and caches rasterized Vector 2.5D fallbacks for 120Hz scrolling.
+ * 120Hz Offscreen Bitmap Cache for LinguaFlow Kids v7.0:
+ * - Reads ALL 499 real 2.5D Storybook WebP illustrations EXCLUSIVELY from `linguaflow_art_25d_v70.zip`.
+ * - Single-file pack completely prevents partial/stale uploads and guarantees O(1) ZipFile random access + LruCache.
  */
 object ArtBitmapCache {
 
-    private const val PACK_ASSET = "linguaflow_art_25d_v61.zip"
-    private const val LOCAL_PACK_NAME = "art_25d_v61.zip"
+    private const val PACK_ASSET = "linguaflow_art_25d_v70.zip"
+    private const val LOCAL_PACK_NAME = "art_25d_v70.zip"
 
-    private val maxKb = ((Runtime.getRuntime().maxMemory() / 1024L) / 10L).toInt().coerceIn(4096, 18432)
+    private val maxKb = ((Runtime.getRuntime().maxMemory() / 1024L) / 8L).toInt().coerceIn(6144, 24576)
 
     private val cache = object : LruCache<String, Bitmap>(maxKb) {
         override fun sizeOf(key: String, value: Bitmap): Int = (value.byteCount / 1024).coerceAtLeast(1)
@@ -31,7 +29,7 @@ object ArtBitmapCache {
     private var packZip: ZipFile? = null
 
     private val webpAssets: Set<String> = hashSetOf(
-        "angry", "ant", "apple", "astronaut", "autumn", "baby", "backpack", "badminton", "bag", "ball", "balloon", "banana", "bank", "basketball", "bathroom", "bathtub", "beaker", "bear", "bed", "bedroom", "bee", "bench", "bike", "bird", "boat", "book", "boots", "box", "bread", "brother", "bus", "butterfly", "cabbage", "cake", "camera", "campfire", "candle", "car", "carrot", "castle", "cat", "caterpillar", "chair", "chef", "chocolate", "christmas", "cinema", "classroom", "clock", "cloud", "clown", "coconut", "computer", "cooking", "cow", "crab", "crown", "cucumber", "dad", "dinosaur", "doctor", "dog", "dolphin", "dragon", "dress", "drum", "duck", "ear", "earth", "egg", "elephant", "experiment", "eye", "firefighter", "fireworks", "fish", "flashlight", "flower", "football", "forest", "friend", "frog", "garden", "gift", "giraffe", "goat", "goodbye", "grape", "grass", "guitar", "hand", "happy", "hat", "hello", "hen", "hi", "horse", "house", "hug", "ice_cream", "island", "juice", "keyboard", "kitchen", "kite", "ladybug", "lake", "lamp", "lantern", "lemon", "library", "lion", "luggage", "magnet", "mango", "milk", "mom", "monkey", "moon", "mountain", "mouth", "nose", "nurse", "onion", "orange", "painting", "palette", "pan", "park", "parrot", "party", "passport", "pencil", "pharmacy", "phone", "piano", "picnic", "pig", "pilot", "pineapple", "pirate", "pizza", "plane", "planet", "pot", "potato", "prince", "princess", "puddle", "rabbit", "rain", "rainbow", "raincoat", "reading", "robot", "rocket", "sad", "sandcastle", "scared", "screen", "shampoo", "share", "shark", "sheep", "ship", "shirt", "shoes", "singer", "sister", "sleepy", "slide", "snowman", "soap", "socks", "sofa", "sorry", "soup", "spoon", "spring", "star", "strawberry", "summer", "sun", "sunflower", "supermarket", "swimming", "table", "teacher", "team", "television", "tennis", "tent", "tet", "thank_you", "ticket", "tomato", "toothbrush", "towel", "train", "treasure", "tree", "turtle", "umbrella", "violin", "volcano", "volleyball", "water", "watermelon", "whale", "winter", "zebra"
+        "acid", "acrobat", "afternoon", "age", "air", "alarm_clock", "ambulance", "ancient", "angry", "ant", "applause", "apple", "arm", "artist", "astronaut", "athlete", "audience", "aunt", "author", "autumn", "baby", "back", "backpack", "badminton", "bag", "baker", "ball", "balloon", "banana", "bandage", "banh_chung", "bank", "barber", "basket", "basketball", "bathroom", "bathtub", "beaker", "bear", "bed", "bedroom", "bedtime", "bee", "bench", "big", "bike", "bill", "bird", "blocks", "boat", "book", "boots", "borrow", "bouquet", "box", "bread", "bridge", "brother", "builder", "bus", "bus_stop", "butterfly", "cabbage", "cake", "calendar", "camera", "campfire", "candle", "canvas", "cape", "car", "carriage", "carrot", "cart", "cash", "castle", "cat", "caterpillar", "chair", "charity", "cheap", "cheek", "chef", "chess", "chin", "chocolate", "christmas", "cinema", "circuit", "clap", "classroom", "clean", "climb", "clock", "cloud", "cloudy", "clown", "coconut", "code", "cold", "competition", "computer", "cooking", "costume", "country", "cousin", "cow", "crab", "crayon", "crosswalk", "crown", "crystal_ball", "cucumber", "dad", "dance", "dancer", "debug", "deliver", "dentist", "dinosaur", "dirty", "discount", "discover", "doctor", "dog", "doll", "dolphin", "donate", "dragon", "dragonfly", "dream", "dress", "drink", "driver", "drought", "drum", "duck", "ear", "earth", "earthquake", "easter_eggs", "eat_breakfast", "egg", "elbow", "electricity", "elephant", "elevator", "elf", "energy", "eraser", "evening", "exercise", "exhibition", "expensive", "experiment", "eye", "eyebrow", "face", "fairy", "farmer", "fast", "festival", "finger", "fire", "fire_truck", "firefighter", "fireworks", "first_aid", "fish", "flashlight", "flat_tire", "flight", "flood", "flower", "fly", "foot", "football", "footprint", "forest", "fossil", "fountain", "fox", "friend", "frog", "frog_prince", "garden", "gardener", "gas_station", "giant", "gift", "giraffe", "glasses", "glue", "go_to_school", "goat", "goodbye", "grandma", "grandpa", "grape", "grass", "gravity", "greenhouse", "grow", "guitar", "hair", "haircut", "hand", "happy", "hat", "head", "healthy", "hear", "helicopter", "hello", "helmet", "help", "hen", "hero", "hi", "hide_and_seek", "hobby", "hopscotch", "horse", "hot", "hourglass", "house", "hug", "hurricane", "ice_cream", "ice_pack", "invention", "island", "jacket", "jellyfish", "journalist", "juggler", "juice", "jump", "jump_rope", "kangaroo", "key", "keyboard", "kick", "kindness", "king", "kitchen", "kite", "knee", "knight", "koala", "ladybug", "lake", "lamp", "lantern", "leg", "lemon", "librarian", "library", "lion", "lion_dance", "luggage", "machine", "magic_carpet", "magic_wand", "magician", "magnet", "mango", "map", "mask", "mechanic", "medicine", "menu", "mermaid", "message", "microphone", "midnight", "milk", "mixture", "mom", "monkey", "moon", "mooncake", "morning", "motor", "mountain", "mouth", "mummy", "nail", "name", "neck", "night", "noon", "nose", "nurse", "octopus", "olympics", "onion", "orange", "owl", "package", "painter", "painting", "palette", "pan", "panda", "pants", "parade", "park", "parrot", "party", "party_hat", "passport", "pencil", "penguin", "pharaoh", "pharmacy", "phone", "phone_call", "photographer", "piano", "picnic", "pig", "pilot", "pineapple", "pirate", "pizza", "plane", "planet", "platform", "police", "postman", "pot", "potato", "potion", "power", "price", "prince", "princess", "program", "puddle", "pumpkin_lantern", "puzzle", "pyramid", "queen", "rabbit", "race", "rain", "rainbow", "raincoat", "reaction", "reading", "receipt", "receptionist", "recycle", "reindeer", "rescue", "reservation", "return", "rhythm", "roar", "robot", "rocket", "ruler", "run", "sad", "sandcastle", "santa", "save", "scared", "scarf", "scientist", "scissors", "scooter", "screen", "sculpture", "seatbelt", "see", "seed", "sensor", "shampoo", "share", "shark", "sheep", "shelf", "shell", "ship", "shirt", "shoes", "shoulder", "sick", "sidewalk", "singer", "sister", "sit", "skirt", "sleep_bed", "sleepy", "slide", "slow", "small", "smell", "smile", "snowman", "snowy", "soap", "socks", "sofa", "soil", "solar_panel", "sorry", "soup", "souvenir", "speech", "spoon", "spring", "stamp", "stand", "star", "starfish", "statue", "strawberry", "stretch", "submarine", "subway", "summer", "sun", "sunflower", "sunny", "supermarket", "swimming", "swimsuit", "table", "tag", "tail", "tailor", "taste", "taxi", "teacher", "team", "television", "tennis", "tent", "tet", "thank_you", "ticket", "tiger", "tightrope", "timetable", "toe", "tomato", "tongue", "tooth", "toothbrush", "torch", "touch", "tow_truck", "towel", "tower", "tractor", "traffic_cone", "traffic_light", "train", "trash", "treadmill", "treasure", "treasure_map", "tree", "trumpet", "tsunami", "tummy", "tune", "tunnel", "turtle", "umbrella", "uncle", "unicorn", "vet", "violin", "volcano", "volleyball", "volunteer", "waiter", "wake_up", "walk", "wash_hands", "water", "watermelon", "wave", "weigh", "whale", "wheel", "wind_turbine", "windy", "winter", "witch", "wizard", "workout", "write", "zebra"
     )
 
     private val aliases: Map<String, String> = mapOf(
@@ -60,7 +58,7 @@ object ArtBitmapCache {
         "brush teeth" to "toothbrush",
         "music" to "piano",
         "song" to "singer",
-        "sleep" to "bed",
+        "sleep" to "sleep_bed",
         "storybook" to "book",
         "novel" to "book",
         "read" to "reading",
@@ -83,8 +81,6 @@ object ArtBitmapCache {
         "time" to "clock",
         "chest" to "treasure",
         "gold" to "treasure",
-        "king" to "crown",
-        "queen" to "crown",
         "beach" to "island",
         "sand" to "sandcastle",
         "volcanoes" to "volcano",
@@ -94,11 +90,26 @@ object ArtBitmapCache {
         "recipe" to "cooking",
         "celebrate" to "party",
         "holidays" to "christmas",
-        "breakfast" to "bread",
+        "breakfast" to "eat_breakfast",
         "cone" to "ice_cream",
         "scoop" to "ice_cream",
         "sprinkles" to "cake",
-        "flavor" to "ice_cream"
+        "flavor" to "ice_cream",
+        "police officer" to "police",
+        "school bus" to "bus",
+        "teddy bear" to "bear",
+        "birthday cake" to "cake",
+        "lucky money" to "tet",
+        "christmas tree" to "christmas",
+        "teeth" to "tooth",
+        "feet" to "foot",
+        "grandfather" to "grandpa",
+        "grandmother" to "grandma",
+        "motorbike" to "scooter",
+        "metro" to "subway",
+        "stomach" to "tummy",
+        "belly" to "tummy",
+        "clean energy" to "energy"
     )
 
     @Synchronized
@@ -107,8 +118,7 @@ object ArtBitmapCache {
         return try {
             val appCtx = context.applicationContext
             val outFile = File(appCtx.filesDir, LOCAL_PACK_NAME)
-            if (!outFile.exists() || outFile.length() < 500_000L) {
-                // Clean up any older pack versions
+            if (!outFile.exists() || outFile.length() < 1_000_000L) {
                 appCtx.filesDir.listFiles()?.forEach { f ->
                     if (f.name.startsWith("art_25d_v") && f.name != LOCAL_PACK_NAME) {
                         try { f.delete() } catch (_: Throwable) {}
@@ -131,7 +141,7 @@ object ArtBitmapCache {
     }
 
     fun normalizeKey(raw: String): String {
-        val cleaned = raw.trim().lowercase().removePrefix("art:").substringBefore(":")
+        val cleaned = raw.trim().lowercase().removePrefix("art:").removePrefix("weather:").substringBefore(":")
         val direct = cleaned.replace(Regex("[^a-z0-9]+"), "_").trim('_')
         if (direct in webpAssets) return direct
         val mapped = aliases[cleaned] ?: aliases[direct]

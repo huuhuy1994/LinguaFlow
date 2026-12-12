@@ -219,6 +219,15 @@ class ExerciseActivity : AppCompatActivity() {
         }
         pRow.addView(pb)
         pRow.addView(makeSub("  Câu ${qIndex + 1}/${questions.size}", palette, 13f))
+        if (combo >= 2) {
+            pRow.addView(TextView(this).apply {
+                text = "🔥 Combo x$combo!"
+                textSize = 12.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE)
+                background = GlassThemeEngine.warmButton(density, 14f)
+                setPadding(dp(10), dp(4), dp(10), dp(5))
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginStart = dp(8) }
+            })
+        }
         card.addView(pRow)
 
         if (mode == ExerciseEngine.Mode.SPEED && answered == null) {
@@ -266,7 +275,20 @@ class ExerciseActivity : AppCompatActivity() {
                 qIndex++; startQuestionState(); postRender()
             })
         }
-        container.addView(card)
+        if (answered == true) {
+            val wrap = FrameLayout(this).apply {
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            }
+            val miniBurst = ConfettiOverlayView(this).apply {
+                layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(320))
+            }
+            wrap.addView(card)
+            wrap.addView(miniBurst)
+            container.addView(wrap)
+            miniBurst.post { miniBurst.burst() }
+        } else {
+            container.addView(card)
+        }
 
         // Friendly Robot Lingua Cheer Footer (fills lower screen with warmth & joy for kids!)
         val p = ProfileManager.getActiveProfile()

@@ -78,6 +78,8 @@
         <activity android:name=".ui.exercise.ExerciseActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.srs.FlashcardSrsActivity" android:exported="false" />
         <activity android:name=".ui.kids.BubblePopActivity" android:exported="false" />
+        <activity android:name=".ui.kids.TopicMapActivity" android:exported="false" />
+        <activity android:name=".ui.kids.InteractiveMiniLabActivity" android:exported="false" />
         <activity android:name=".ui.kids.MemoryFlipActivity" android:exported="false" />
         <activity android:name=".ui.kids.StickerWardrobeActivity" android:exported="false" />
         <activity android:name=".ui.kids.LetterTracingActivity" android:exported="false" />
