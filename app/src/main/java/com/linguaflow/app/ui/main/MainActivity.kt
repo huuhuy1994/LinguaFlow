@@ -107,7 +107,7 @@ class MainActivity : AppCompatActivity() {
             if (currentTab == 0 && !isFinishing && !isDestroyed) {
                 homeMascotView?.bounceCheer()
                 tvHomeSpeechBubble?.text = "Bé chạm vào nút xanh để học nhé!"
-                if (ProfileManager.getActiveProfile().kidsUiEnabled && ProfileManager.kidVoicePromptsVi) {
+                if (ProfileManager.getActiveProfile().kidsUiEnabled && ProfileManager.kidVoiceGuideEnabled) {
                     speech.speakKidPromptVi("Bé chạm vào nút xanh để học tiếp nhé!")
                 }
             }
