@@ -114,8 +114,10 @@ def build_database(assets_dir: pathlib.Path, fetch_online: bool):
     c = conn.cursor()
     c.executescript("""
     PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;
+    CREATE TABLE android_metadata (locale TEXT);
+    INSERT INTO android_metadata VALUES ('en_US');
     CREATE TABLE entries (id INTEGER PRIMARY KEY AUTOINCREMENT, en TEXT NOT NULL, en_fold TEXT NOT NULL, ipa TEXT NOT NULL, vi TEXT NOT NULL, vi_fold TEXT NOT NULL, pos TEXT NOT NULL, emoji TEXT NOT NULL, topic TEXT NOT NULL, example_en TEXT NOT NULL, example_vi TEXT NOT NULL, lesson_id TEXT NOT NULL, antonym TEXT NOT NULL, visual_type TEXT NOT NULL, visual_spec TEXT NOT NULL, tier INTEGER NOT NULL);
-    CREATE VIRTUAL TABLE entries_fts USING fts5(en_fold, vi_fold, content='entries', content_rowid='id', tokenize='unicode61');
+    CREATE VIRTUAL TABLE entries_fts USING fts4(content='entries', en_fold, vi_fold, tokenize=unicode61);
     """)
     existing_lower, rows = set(), []
     for d in curated:
@@ -134,6 +136,7 @@ def build_database(assets_dir: pathlib.Path, fetch_online: bool):
             rows.append((en, fold_vi(en), ipa, vi, fold_vi(vi), pos, emo, topic, ex_en, ex_vi, lid, anto, vt, vs, tier))
     c.executemany("INSERT INTO entries(en,en_fold,ipa,vi,vi_fold,pos,emoji,topic,example_en,example_vi,lesson_id,antonym,visual_type,visual_spec,tier) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
     c.execute("CREATE INDEX idx_entries_en_fold ON entries(en_fold)")
+    c.execute("CREATE INDEX idx_entries_vi_fold ON entries(vi_fold)")
     c.execute("CREATE INDEX idx_entries_tier_topic ON entries(tier, topic)")
     c.execute("INSERT INTO entries_fts(entries_fts) VALUES('rebuild')")
     conn.commit()
