@@ -68,7 +68,7 @@ class LessonActivity : AppCompatActivity() {
 
         idleHint = IdleVoiceHintController(5200L) {
             if (!isFinishing && !isDestroyed && !showDialogueMode) {
-                if (ProfileManager.getActiveProfile().kidsUiEnabled && ProfileManager.kidVoicePromptsVi) {
+                if (ProfileManager.getActiveProfile().kidsUiEnabled && ProfileManager.kidVoiceGuideEnabled) {
                     speech.speakKidPromptVi("Bé chạm vào tranh để nghe, hoặc bấm nút xanh để tiếp tục nhé!")
                 }
             }
