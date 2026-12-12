@@ -30,14 +30,42 @@ object GlassThemeEngine {
         val navBarBg: Int
     )
 
-    val presetNames = listOf("Aurora Crystal", "Porcelain Ice", "Glacier Blue", "Obsidian Smoke", "Aurora Lavender")
+    data class CandyTilePalette(
+        val fillTop: Int,
+        val fillBottom: Int,
+        val lip: Int,
+        val border: Int,
+        val badgeBg: Int,
+        val titleInk: Int,
+        val subInk: Int
+    )
 
+    val presetNames = listOf(
+        "Kids Storybook Sáng (Mặc định)",
+        "Porcelain Ice Sáng",
+        "Glacier Sky Xanh",
+        "Obsidian Night (Tối)",
+        "Aurora Lavender"
+    )
+
+    /**
+     * Kids-first theme rule:
+     * When active profile is in Kids Mode and themeMode == 0 (Auto), ALWAYS use bright,
+     * joyful Storybook Daylight so the app never looks gloomy/corporate on Dark-Mode phones.
+     * Parents/adults can still explicitly pick Dark Mode (themeMode = 2) or Obsidian preset (3).
+     */
     fun isDarkEffective(context: Context): Boolean {
         if (ProfileManager.glassPreset == 3) return true
         return when (ProfileManager.themeMode) {
             1 -> false
             2 -> true
-            else -> (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+            else -> {
+                if (ProfileManager.getActiveProfile().kidsUiEnabled) {
+                    false
+                } else {
+                    (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+                }
+            }
         }
     }
 
@@ -48,79 +76,153 @@ object GlassThemeEngine {
     fun buildPalette(context: Context): Palette {
         val dark = isDarkEffective(context)
         val acrylic = isPowerSaveAcrylic(context)
-        val opacityScale = ProfileManager.glassOpacityPct.coerceIn(45, 96) / 100f
-        val effectiveAlpha = if (acrylic) (opacityScale + 0.16f).coerceAtMost(0.95f) else opacityScale
-        val rimGlow = ProfileManager.borderGlowPct.coerceIn(25, 100) / 100f
-
-        val alphaTop = (effectiveAlpha * 255).toInt().coerceIn(90, 245)
-        val alphaBot = ((effectiveAlpha - 0.14f).coerceAtLeast(0.32f) * 255).toInt().coerceIn(70, 230)
 
         return if (dark) {
-            val (bg1, bg2, bg3, acc1, acc2) = when (ProfileManager.glassPreset) {
-                3 -> Quint(Color.parseColor("#080B14"), Color.parseColor("#111726"), Color.parseColor("#0B101D"), Color.parseColor("#3B82F6"), Color.parseColor("#1D4ED8"))
-                4 -> Quint(Color.parseColor("#130E2C"), Color.parseColor("#1E1647"), Color.parseColor("#0F1738"), Color.parseColor("#8B5CF6"), Color.parseColor("#4F46E5"))
-                else -> Quint(Color.parseColor("#0A122E"), Color.parseColor("#121E4A"), Color.parseColor("#0A1D3D"), Color.parseColor("#3B82F6"), Color.parseColor("#2563EB"))
-            }
             Palette(
-                true, acrylic, bg1, bg2, bg3,
-                Color.argb(alphaTop, 36, 52, 108), Color.argb(alphaBot, 20, 30, 72),
-                Color.argb((120 * rimGlow).toInt().coerceIn(30, 170), 255, 255, 255),
-                Color.argb((28 * rimGlow).toInt().coerceIn(10, 60), 170, 200, 255),
-                Color.parseColor("#F1F5FF"), Color.parseColor("#A7B6DB"), acc1, acc2,
-                Color.parseColor("#22C55E"), Color.parseColor("#F87171"), Color.parseColor("#FBBF24"),
-                Color.argb(230, 17, 26, 58)
+                isDark = true,
+                isAcrylicFallback = acrylic,
+                bgStart = Color.parseColor("#131B36"),
+                bgMid = Color.parseColor("#1A2447"),
+                bgEnd = Color.parseColor("#141F3D"),
+                cardTop = Color.parseColor("#24325E"),
+                cardBottom = Color.parseColor("#1D284D"),
+                rimTopLeft = Color.parseColor("#3E5494"),
+                rimBottomRight = Color.parseColor("#151E3B"),
+                textPrimary = Color.parseColor("#F8FAFF"),
+                textSecondary = Color.parseColor("#BDD0F7"),
+                accentStart = Color.parseColor("#38BDF8"),
+                accentEnd = Color.parseColor("#2563EB"),
+                successColor = Color.parseColor("#22C55E"),
+                dangerColor = Color.parseColor("#FB7185"),
+                warnColor = Color.parseColor("#FBBF24"),
+                navBarBg = Color.parseColor("#1A2342")
             )
         } else {
             val (bg1, bg2, bg3, acc1, acc2) = when (ProfileManager.glassPreset) {
-                1 -> Quint(Color.parseColor("#F1F5FB"), Color.parseColor("#E6EFFA"), Color.parseColor("#EDF4FC"), Color.parseColor("#2563EB"), Color.parseColor("#1D4ED8"))
-                2 -> Quint(Color.parseColor("#D8ECFF"), Color.parseColor("#E7F4FF"), Color.parseColor("#D4F2F0"), Color.parseColor("#0EA5E9"), Color.parseColor("#0284C7"))
-                4 -> Quint(Color.parseColor("#EFE8FF"), Color.parseColor("#E6EEFF"), Color.parseColor("#F4E7FA"), Color.parseColor("#7C3AED"), Color.parseColor("#4F46E5"))
-                else -> Quint(Color.parseColor("#DCEAFF"), Color.parseColor("#EEE8FF"), Color.parseColor("#D6F6FF"), Color.parseColor("#3B82F6"), Color.parseColor("#1D4ED8"))
+                1 -> Quint(Color.parseColor("#F7FAFF"), Color.parseColor("#EEF5FF"), Color.parseColor("#F4F8FF"), Color.parseColor("#3B82F6"), Color.parseColor("#2563EB"))
+                2 -> Quint(Color.parseColor("#E0F4FF"), Color.parseColor("#EDF9FF"), Color.parseColor("#E3FAF5"), Color.parseColor("#0EA5E9"), Color.parseColor("#0284C7"))
+                4 -> Quint(Color.parseColor("#F7EEFF"), Color.parseColor("#EFF4FF"), Color.parseColor("#FFF0FA"), Color.parseColor("#8B5CF6"), Color.parseColor("#6D28D9"))
+                else -> Quint(Color.parseColor("#FFFDF2"), Color.parseColor("#EAF6FF"), Color.parseColor("#F3EEFF"), Color.parseColor("#38BDF8"), Color.parseColor("#2563EB"))
             }
             Palette(
-                false, acrylic, bg1, bg2, bg3,
-                Color.argb(alphaTop, 255, 255, 255), Color.argb(alphaBot, 240, 247, 255),
-                Color.argb((235 * rimGlow).toInt().coerceIn(80, 255), 255, 255, 255),
-                Color.argb((95 * rimGlow).toInt().coerceIn(30, 140), 175, 200, 245),
-                Color.parseColor("#12224A"), Color.parseColor("#4E6089"), acc1, acc2,
-                Color.parseColor("#16A34A"), Color.parseColor("#DC2626"), Color.parseColor("#D97706"),
-                Color.argb(235, 248, 251, 255)
+                isDark = false,
+                isAcrylicFallback = acrylic,
+                bgStart = bg1, bgMid = bg2, bgEnd = bg3,
+                cardTop = Color.WHITE,
+                cardBottom = Color.parseColor("#F8FBFF"),
+                rimTopLeft = Color.parseColor("#D5E5FA"),
+                rimBottomRight = Color.parseColor("#C5D9F5"),
+                textPrimary = Color.parseColor("#1B2B52"),
+                textSecondary = Color.parseColor("#546891"),
+                accentStart = acc1,
+                accentEnd = acc2,
+                successColor = Color.parseColor("#16A34A"),
+                dangerColor = Color.parseColor("#E11D48"),
+                warnColor = Color.parseColor("#EA580C"),
+                navBarBg = Color.WHITE
             )
         }
     }
 
+    fun candyPalette(index: Int, isDark: Boolean): CandyTilePalette {
+        val idx = ((index % 8) + 8) % 8
+        if (isDark) {
+            return when (idx) {
+                0 -> CandyTilePalette(Color.parseColor("#253966"), Color.parseColor("#1E2F54"), Color.parseColor("#14203B"), Color.parseColor("#3B82F6"), Color.parseColor("#38BDF8"), Color.WHITE, Color.parseColor("#CBD5E1"))
+                1 -> CandyTilePalette(Color.parseColor("#1D4438"), Color.parseColor("#17362D"), Color.parseColor("#0F261F"), Color.parseColor("#22C55E"), Color.parseColor("#34D399"), Color.WHITE, Color.parseColor("#BBF7D0"))
+                2 -> CandyTilePalette(Color.parseColor("#4A3519"), Color.parseColor("#3B2A14"), Color.parseColor("#291C0D"), Color.parseColor("#F59E0B"), Color.parseColor("#FBBF24"), Color.WHITE, Color.parseColor("#FDE68A"))
+                3 -> CandyTilePalette(Color.parseColor("#4C2335"), Color.parseColor("#3D1B2A"), Color.parseColor("#29111C"), Color.parseColor("#EC4899"), Color.parseColor("#F472B6"), Color.WHITE, Color.parseColor("#FBCFE8"))
+                4 -> CandyTilePalette(Color.parseColor("#332559"), Color.parseColor("#291E47"), Color.parseColor("#1C1433"), Color.parseColor("#8B5CF6"), Color.parseColor("#A78BFA"), Color.WHITE, Color.parseColor("#DDD6FE"))
+                5 -> CandyTilePalette(Color.parseColor("#183E4C"), Color.parseColor("#13323D"), Color.parseColor("#0C222A"), Color.parseColor("#06B6D4"), Color.parseColor("#22D3EE"), Color.WHITE, Color.parseColor("#A5F3FC"))
+                6 -> CandyTilePalette(Color.parseColor("#4D2B1F"), Color.parseColor("#3D2218"), Color.parseColor("#2A1710"), Color.parseColor("#F97316"), Color.parseColor("#FB923C"), Color.WHITE, Color.parseColor("#FED7AA"))
+                else -> CandyTilePalette(Color.parseColor("#283459"), Color.parseColor("#202A47"), Color.parseColor("#151C33"), Color.parseColor("#6366F1"), Color.parseColor("#818CF8"), Color.WHITE, Color.parseColor("#C7D2FE"))
+            }
+        }
+        return when (idx) {
+            0 -> CandyTilePalette(Color.parseColor("#FFFFFF"), Color.parseColor("#ECF6FF"), Color.parseColor("#93C5FD"), Color.parseColor("#BFDBFE"), Color.parseColor("#3B82F6"), Color.parseColor("#153168"), Color.parseColor("#3B5D95")) // Sky
+            1 -> CandyTilePalette(Color.parseColor("#FFFFFF"), Color.parseColor("#ECFEF4"), Color.parseColor("#6EE7B7"), Color.parseColor("#A7F3D0"), Color.parseColor("#10B981"), Color.parseColor("#0E4A34"), Color.parseColor("#2E7358")) // Mint
+            2 -> CandyTilePalette(Color.parseColor("#FFFFFF"), Color.parseColor("#FFFBEB"), Color.parseColor("#FCD34D"), Color.parseColor("#FDE68A"), Color.parseColor("#F59E0B"), Color.parseColor("#663C08"), Color.parseColor("#91621F")) // Sunny
+            3 -> CandyTilePalette(Color.parseColor("#FFFFFF"), Color.parseColor("#FFF1F7"), Color.parseColor("#F9A8D4"), Color.parseColor("#FBCFE8"), Color.parseColor("#EC4899"), Color.parseColor("#6D1543"), Color.parseColor("#9C386A")) // Berry
+            4 -> CandyTilePalette(Color.parseColor("#FFFFFF"), Color.parseColor("#F5F0FF"), Color.parseColor("#C4B5FD"), Color.parseColor("#DDD6FE"), Color.parseColor("#8B5CF6"), Color.parseColor("#3B1B7A"), Color.parseColor("#62459E")) // Lavender
+            5 -> CandyTilePalette(Color.parseColor("#FFFFFF"), Color.parseColor("#ECFEFF"), Color.parseColor("#67E8F9"), Color.parseColor("#A5F3FC"), Color.parseColor("#06B6D4"), Color.parseColor("#0E4B5A"), Color.parseColor("#2D7485")) // Aqua
+            6 -> CandyTilePalette(Color.parseColor("#FFFFFF"), Color.parseColor("#FFF4ED"), Color.parseColor("#FDBA74"), Color.parseColor("#FED7AA"), Color.parseColor("#F97316"), Color.parseColor("#732D09"), Color.parseColor("#9E5327")) // Peach Coral
+            else -> CandyTilePalette(Color.parseColor("#FFFFFF"), Color.parseColor("#EEF2FF"), Color.parseColor("#A5B4FC"), Color.parseColor("#C7D2FE"), Color.parseColor("#6366F1"), Color.parseColor("#252878"), Color.parseColor("#4F529E")) // Indigo
+        }
+    }
+
     fun auroraBackground(palette: Palette): Drawable = GradientDrawable(
-        GradientDrawable.Orientation.TL_BR, intArrayOf(palette.bgStart, palette.bgMid, palette.bgEnd)
+        GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(palette.bgStart, palette.bgMid, palette.bgEnd)
     )
 
-    fun glassCard(palette: Palette, density: Float, cornerDp: Float = 20f): Drawable = FrostedGlassDrawable(
-        palette.cardTop, palette.cardBottom, palette.rimTopLeft, palette.rimBottomRight,
-        cornerDp * density, (1.3f * density).coerceAtLeast(1.5f)
+    fun glassCard(palette: Palette, density: Float, cornerDp: Float = 22f): Drawable {
+        val lip = if (palette.isDark) Color.parseColor("#111936") else Color.parseColor("#C8DCF7")
+        val border = if (palette.isDark) Color.parseColor("#3C528E") else Color.parseColor("#DCE9FA")
+        return ToyCardDrawable(
+            faceTop = palette.cardTop,
+            faceBottom = palette.cardBottom,
+            lipColor = lip,
+            borderColor = border,
+            cornerRadiusPx = cornerDp * density,
+            depthPx = 4f * density,
+            strokePx = 1.5f * density
+        )
+    }
+
+    fun candyCard(index: Int, palette: Palette, density: Float, cornerDp: Float = 20f): Drawable {
+        val c = candyPalette(index, palette.isDark)
+        return ToyCardDrawable(
+            faceTop = c.fillTop,
+            faceBottom = c.fillBottom,
+            lipColor = c.lip,
+            borderColor = c.border,
+            cornerRadiusPx = cornerDp * density,
+            depthPx = 4.5f * density,
+            strokePx = 1.6f * density
+        )
+    }
+
+    fun accentButton(palette: Palette, density: Float, cornerDp: Float = 16f): Drawable = ToyCardDrawable(
+        faceTop = Color.parseColor("#38BDF8"),
+        faceBottom = Color.parseColor("#2563EB"),
+        lipColor = Color.parseColor("#1D4ED8"),
+        borderColor = Color.parseColor("#60A5FA"),
+        cornerRadiusPx = cornerDp * density,
+        depthPx = 4.5f * density,
+        strokePx = 1.4f * density
     )
 
-    fun accentButton(palette: Palette, density: Float, cornerDp: Float = 14f): Drawable = GradientDrawable(
-        GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(palette.accentStart, palette.accentEnd)
-    ).apply {
-        cornerRadius = cornerDp * density
-        setStroke((1f * density).toInt().coerceAtLeast(1), Color.argb(120, 255, 255, 255))
-    }
+    fun greenButton(density: Float, cornerDp: Float = 16f): Drawable = ToyCardDrawable(
+        faceTop = Color.parseColor("#4ADE80"),
+        faceBottom = Color.parseColor("#16A34A"),
+        lipColor = Color.parseColor("#15803D"),
+        borderColor = Color.parseColor("#86EFAC"),
+        cornerRadiusPx = cornerDp * density,
+        depthPx = 4.5f * density,
+        strokePx = 1.4f * density
+    )
 
-    fun greenButton(density: Float, cornerDp: Float = 14f): Drawable = GradientDrawable(
-        GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#34D399"), Color.parseColor("#16A34A"))
-    ).apply {
-        cornerRadius = cornerDp * density
-        setStroke((1f * density).toInt().coerceAtLeast(1), Color.argb(120, 255, 255, 255))
-    }
+    fun warmButton(density: Float, cornerDp: Float = 16f): Drawable = ToyCardDrawable(
+        faceTop = Color.parseColor("#FBBF24"),
+        faceBottom = Color.parseColor("#EA580C"),
+        lipColor = Color.parseColor("#C2410C"),
+        borderColor = Color.parseColor("#FDE68A"),
+        cornerRadiusPx = cornerDp * density,
+        depthPx = 4.5f * density,
+        strokePx = 1.4f * density
+    )
 
-    fun warmButton(density: Float, cornerDp: Float = 14f): Drawable = GradientDrawable(
-        GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(Color.parseColor("#FB923C"), Color.parseColor("#EA580C"))
-    ).apply {
-        cornerRadius = cornerDp * density
-        setStroke((1f * density).toInt().coerceAtLeast(1), Color.argb(120, 255, 255, 255))
-    }
+    fun pinkButton(density: Float, cornerDp: Float = 16f): Drawable = ToyCardDrawable(
+        faceTop = Color.parseColor("#F472B6"),
+        faceBottom = Color.parseColor("#DB2777"),
+        lipColor = Color.parseColor("#BE185D"),
+        borderColor = Color.parseColor("#FBCFE8"),
+        cornerRadiusPx = cornerDp * density,
+        depthPx = 4.5f * density,
+        strokePx = 1.4f * density
+    )
 
     fun chipBg(palette: Palette, selected: Boolean, density: Float): Drawable =
-        if (selected) accentButton(palette, density, 22f) else glassCard(palette, density, 22f)
+        if (selected) accentButton(palette, density, 18f) else glassCard(palette, density, 18f)
 
     private data class Quint(val a: Int, val b: Int, val c: Int, val d: Int, val e: Int)
 }

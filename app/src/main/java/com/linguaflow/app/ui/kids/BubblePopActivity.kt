@@ -18,6 +18,8 @@ import com.linguaflow.app.core.data.CurriculumRepository
 import com.linguaflow.app.core.model.VocabItem
 import com.linguaflow.app.core.profile.ProfileManager
 import com.linguaflow.app.ui.theme.GlassThemeEngine
+import com.linguaflow.app.ui.theme.GlassTouchHelper
+import com.linguaflow.app.ui.visual.KidsUiIconView
 import kotlin.math.hypot
 import kotlin.random.Random
 
@@ -51,7 +53,7 @@ class BubblePopActivity : AppCompatActivity() {
         setContentView(R.layout.activity_scroll_shell)
         rootLayout = findViewById(R.id.shell_root)
         container = findViewById(R.id.shell_container)
-        findViewById<TextView>(R.id.shell_btn_back).setOnClickListener { finish() }
+        findViewById<KidsUiIconView>(R.id.shell_btn_back).apply { GlassTouchHelper.attachSpring(this) }.setOnClickListener { finish() }
 
         buildGameUi(lesson.title)
         pickNextTarget()
@@ -73,7 +75,7 @@ class BubblePopActivity : AppCompatActivity() {
         }
         rootLayout.background = GlassThemeEngine.auroraBackground(palette)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 16f)
-        findViewById<TextView>(R.id.shell_btn_back).setTextColor(palette.textPrimary)
+        findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
         findViewById<TextView>(R.id.shell_title).apply { text = "🫧 Bubble Pop · $lessonTitle"; setTextColor(palette.textPrimary) }
 
         container.removeAllViews()

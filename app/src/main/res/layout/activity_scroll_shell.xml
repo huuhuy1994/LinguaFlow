@@ -17,19 +17,15 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="10dp"
-        android:paddingTop="10dp"
+        android:paddingTop="8dp"
         android:paddingEnd="12dp"
         android:paddingBottom="10dp">
 
-        <TextView
+        <com.linguaflow.app.ui.visual.KidsUiIconView
             android:id="@+id/shell_btn_back"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:paddingStart="6dp"
-            android:paddingEnd="12dp"
-            android:text="⬅"
-            android:textSize="20sp"
-            android:textStyle="bold" />
+            android:layout_width="38dp"
+            android:layout_height="38dp"
+            android:layout_marginEnd="10dp" />
 
         <TextView
             android:id="@+id/shell_title"
@@ -39,7 +35,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:text="LinguaFlow Kids"
-            android:textSize="16.5sp"
+            android:textSize="17sp"
             android:textStyle="bold" />
     </LinearLayout>
 

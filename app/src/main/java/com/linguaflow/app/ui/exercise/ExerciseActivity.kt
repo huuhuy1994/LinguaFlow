@@ -23,6 +23,9 @@ import com.linguaflow.app.core.engine.SpeechDiffEvaluator
 import com.linguaflow.app.core.model.Lesson
 import com.linguaflow.app.core.profile.ProfileManager
 import com.linguaflow.app.ui.theme.GlassThemeEngine
+import com.linguaflow.app.ui.theme.GlassTouchHelper
+import com.linguaflow.app.ui.visual.KidsUiIconView
+import com.linguaflow.app.ui.visual.RobotMascotView
 import com.linguaflow.app.ui.visual.SmartVisualCardView
 
 class ExerciseActivity : AppCompatActivity() {
@@ -66,7 +69,7 @@ class ExerciseActivity : AppCompatActivity() {
         setContentView(R.layout.activity_scroll_shell)
         rootLayout = findViewById(R.id.shell_root)
         container = findViewById(R.id.shell_container)
-        findViewById<TextView>(R.id.shell_btn_back).setOnClickListener { finish() }
+        findViewById<KidsUiIconView>(R.id.shell_btn_back).apply { GlassTouchHelper.attachSpring(this) }.setOnClickListener { finish() }
 
         val modeId = intent.getStringExtra("mode") ?: ExerciseEngine.Mode.MIX.id
         mode = ExerciseEngine.Mode.entries.firstOrNull { it.id == modeId } ?: ExerciseEngine.Mode.MIX
@@ -162,9 +165,9 @@ class ExerciseActivity : AppCompatActivity() {
         }
         rootLayout.background = GlassThemeEngine.auroraBackground(palette)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 16f)
-        findViewById<TextView>(R.id.shell_btn_back).setTextColor(palette.textPrimary)
+        findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
         findViewById<TextView>(R.id.shell_title).apply {
-            text = "${mode.emoji} ${mode.titleVi}"
+            text = mode.titleVi
             setTextColor(palette.textPrimary)
         }
 
@@ -239,6 +242,33 @@ class ExerciseActivity : AppCompatActivity() {
             })
         }
         container.addView(card)
+
+        // Friendly Robot Lingua Cheer Footer (fills lower screen with warmth & joy for kids!)
+        val p = ProfileManager.getActiveProfile()
+        val cheerCard = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            background = GlassThemeEngine.candyCard(2, palette, density, 20f)
+            setPadding(dp(14), dp(10), dp(14), dp(12))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        }
+        val bot = RobotMascotView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(62), dp(68))
+            setAccessory(p.equippedAccessory)
+        }
+        val cheerTxt = TextView(this).apply {
+            text = when {
+                answered == true -> "Robot Lingua: Tuyệt vời quá! Bé làm đúng rồi, bấm tiếp tục nào!"
+                answered == false -> "Robot Lingua: Không sao đâu bé ơi, thử lại là sẽ nhớ ngay!"
+                combo >= 2 -> "Robot Lingua: Siêu đỉnh! Bé đang đúng liên tiếp $combo câu rồi!"
+                else -> "Robot Lingua: Chạm vào hình bé nghĩ là đúng nhé, cố lên!"
+            }
+            textSize = 13.5f; setTypeface(null, Typeface.BOLD)
+            setTextColor(GlassThemeEngine.candyPalette(2, palette.isDark).titleInk)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(10) }
+        }
+        cheerCard.addView(bot); cheerCard.addView(cheerTxt)
+        cheerCard.setOnClickListener { bot.bounceCheer(); speech.speakEnglish("You can do it!") }
+        container.addView(cheerCard)
     }
 
     // ===== NEW v2.0: ILLUSTRATED MINI-STORY READER =====
@@ -605,37 +635,66 @@ class ExerciseActivity : AppCompatActivity() {
         }
     }
 
+    private fun makeIconActionBtn(icon: String, label: String, bg: android.graphics.drawable.Drawable, onClick: () -> Unit): LinearLayout {
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            background = bg; setPadding(dp(12), dp(11), dp(14), dp(13))
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            GlassTouchHelper.attachSpring(this)
+            addView(KidsUiIconView(this@ExerciseActivity).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(8) }
+                setIcon(icon, Color.TRANSPARENT, Color.WHITE, showBadge = false)
+            })
+            addView(TextView(this@ExerciseActivity).apply {
+                text = label; textSize = 14.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE)
+            })
+            setOnClickListener { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); onClick() }
+        }
+    }
+
     private fun renderListenQuestion(card: LinearLayout, q: ExerciseEngine.Question, palette: GlassThemeEngine.Palette) {
-        card.addView(makePrompt("🎧 Nghe và chọn đúng tranh vẽ!", palette))
+        card.addView(makePrompt("Nghe và chạm đúng bức tranh nhé!", palette))
         val audioRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8); bottomMargin = dp(12) }
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10); bottomMargin = dp(16) }
         }
-        audioRow.addView(makeSmallBtn("🔊 Nghe lại", palette) { speech.speakEnglish(q.target.en) })
-        audioRow.addView(LinearLayout(this).apply { layoutParams = LinearLayout.LayoutParams(dp(8), 1) })
-        audioRow.addView(makeSmallBtn("🐢 Rùa chậm 0.6x", palette) { speech.speakSlowTurtle(q.target.en) })
+        audioRow.addView(makeIconActionBtn("speaker", "Nghe lại", GlassThemeEngine.accentButton(palette, density, 16f)) { speech.speakEnglish(q.target.en) })
+        audioRow.addView(LinearLayout(this).apply { layoutParams = LinearLayout.LayoutParams(dp(10), 1) })
+        audioRow.addView(makeIconActionBtn("turtle", "Rùa chậm 0.6x", GlassThemeEngine.greenButton(density, 16f)) { speech.speakSlowTurtle(q.target.en) })
         card.addView(audioRow)
 
+        val cardTints = listOf(0, 1, 2, 4) // Sky, Mint, Sunny, Lavender
+        var cardIdx = 0
         q.options.chunked(2).forEach { pair ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
             }
             pair.forEachIndexed { idx, opt ->
+                val tintIdx = cardTints[cardIdx++ % cardTints.size]
+                val candy = GlassThemeEngine.candyPalette(tintIdx, palette.isDark)
                 val isOk = opt.en == q.target.en
                 val tile = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-                    background = if (answered != null && isOk) GlassThemeEngine.greenButton(density, 16f) else GlassThemeEngine.glassCard(palette, density, 16f)
-                    setPadding(dp(10), dp(10), dp(10), dp(10))
+                    background = if (answered != null && isOk) GlassThemeEngine.greenButton(density, 20f)
+                    else GlassThemeEngine.candyCard(tintIdx, palette, density, 20f)
+                    setPadding(dp(10), dp(14), dp(10), dp(16))
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    GlassTouchHelper.attachSpring(this)
                 }
-                tile.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(86), dp(86)); bind(opt, palette.isDark) })
-                tile.addView(makeSub(opt.vi, palette, 12.5f).apply { gravity = Gravity.CENTER; if (answered != null && isOk) setTextColor(Color.WHITE) })
+                tile.addView(SmartVisualCardView(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(dp(112), dp(112)).apply { bottomMargin = dp(8) }
+                    bind(opt, palette.isDark)
+                })
+                tile.addView(TextView(this).apply {
+                    text = opt.vi; textSize = 15.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+                    setTextColor(if (answered != null && isOk) Color.WHITE else candy.titleInk)
+                })
                 if (answered == null) {
-                    tile.setOnClickListener { judge(isOk, if (isOk) "Đôi tai vàng! 👂✨" else "Từ vừa đọc là: ${q.target.en} (${q.target.vi})") }
+                    tile.setOnClickListener { judge(isOk, if (isOk) "Giỏi quá bé ơi! Đúng là ${q.target.en}!" else "Từ vừa đọc là: ${q.target.en} (${q.target.vi})") }
                 }
                 row.addView(tile)
-                if (idx == 0 && pair.size == 2) row.addView(LinearLayout(this).apply { layoutParams = LinearLayout.LayoutParams(dp(10), 1) })
+                if (idx == 0 && pair.size == 2) row.addView(LinearLayout(this).apply { layoutParams = LinearLayout.LayoutParams(dp(12), 1) })
             }
             card.addView(row)
         }

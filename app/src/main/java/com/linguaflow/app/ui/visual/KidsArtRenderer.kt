@@ -30,7 +30,13 @@ object KidsArtRenderer {
         "sun","moon","cloud","rainbow","tree","flower","sunflower","mountain","volcano","island","forest","lake",
         "house","castle","tent","book","pencil","bag","backpack","ball","balloon","robot","kite","umbrella",
         "hat","shirt","shoes","crown","gift","present","guitar","piano","drum","lamp","bed","chair","sofa",
-        "eye","hand","happy","sad","angry","scared","sleepy","smile","star","heart"
+        "eye","hand","happy","sad","angry","scared","sleepy","smile","star","heart",
+        "hello","hi","goodbye","thank you","sorry",
+        "mom","dad","brother","sister","baby","teacher","friend",
+        "doctor","nurse","chef","pilot","firefighter","singer","astronaut",
+        "pirate","princess","prince","witch","clown","hero",
+        "hug","share","team","together","bear","juice","crab","shark",
+        "ladybug","ant","horse","hen","candle","ear","nose","mouth"
     )
 
     fun draw(canvas: Canvas, keyRaw: String, cx: Float, cy: Float, size: Float): Boolean {
@@ -132,20 +138,71 @@ object KidsArtRenderer {
             "sleepy" -> drawEmotion(canvas, cx, cy, r, "sleepy")
             "star" -> drawStar(canvas, cx, cy, r, Color.parseColor("#FACC15"))
             "heart" -> drawHeart(canvas, cx, cy, r, Color.parseColor("#EF4444"))
+            // ===== GREETINGS & POLITE EXPRESSIONS (Distinct Storybook Art!) =====
+            "hello" -> drawHelloWave(canvas, cx, cy, r)
+            "hi" -> drawHiFriends(canvas, cx, cy, r)
+            "goodbye" -> drawGoodbyeSunset(canvas, cx, cy, r)
+            "thank you" -> drawThankYouHeart(canvas, cx, cy, r)
+            "sorry" -> drawSorryBlush(canvas, cx, cy, r)
+            // ===== FAMILY & PEOPLE CHARACTERS =====
+            "mom" -> drawCharacter(canvas, cx, cy, r, "#92400E", "#EC4899", "bun")
+            "dad" -> drawCharacter(canvas, cx, cy, r, "#1E293B", "#2563EB", "short")
+            "brother" -> drawCharacter(canvas, cx, cy, r, "#78350F", "#38BDF8", "cap")
+            "sister" -> drawCharacter(canvas, cx, cy, r, "#92400E", "#F472B6", "pigtails")
+            "baby" -> drawBaby(canvas, cx, cy, r)
+            "teacher" -> drawCharacter(canvas, cx, cy, r, "#78350F", "#10B981", "glasses")
+            "friend" -> drawHiFriends(canvas, cx, cy, r)
+            "doctor" -> drawCharacter(canvas, cx, cy, r, "#1E293B", "#0EA5E9", "doctor")
+            "nurse" -> drawCharacter(canvas, cx, cy, r, "#92400E", "#F43F5E", "nurse")
+            "chef" -> drawCharacter(canvas, cx, cy, r, "#78350F", "#F97316", "chef")
+            "pilot" -> drawCharacter(canvas, cx, cy, r, "#1E293B", "#1D4ED8", "pilot")
+            "firefighter" -> drawCharacter(canvas, cx, cy, r, "#78350F", "#DC2626", "fire")
+            "singer" -> drawCharacter(canvas, cx, cy, r, "#7C3AED", "#EC4899", "singer")
+            "astronaut" -> drawAstronaut(canvas, cx, cy, r)
+            "pirate" -> drawCharacter(canvas, cx, cy, r, "#1E293B", "#B91C1C", "pirate")
+            "princess" -> drawCharacter(canvas, cx, cy, r, "#F59E0B", "#EC4899", "crown")
+            "prince" -> drawCharacter(canvas, cx, cy, r, "#78350F", "#3B82F6", "crown")
+            "witch" -> drawCharacter(canvas, cx, cy, r, "#4C1D95", "#7C3AED", "witch")
+            "clown" -> drawClown(canvas, cx, cy, r)
+            "hero" -> drawCharacter(canvas, cx, cy, r, "#1E293B", "#EF4444", "mask")
+            // ===== SOCIAL ACTIONS, ANIMALS & EVERYDAY KIDS ART (v4.1) =====
+            "hug" -> drawHug(canvas, cx, cy, r)
+            "share" -> drawShare(canvas, cx, cy, r)
+            "team", "together" -> drawTeamTogether(canvas, cx, cy, r)
+            "bear" -> drawTeddyBear(canvas, cx, cy, r)
+            "juice" -> drawJuiceBox(canvas, cx, cy, r)
+            "crab" -> drawCrab(canvas, cx, cy, r)
+            "shark" -> drawShark(canvas, cx, cy, r)
+            "ladybug" -> drawLadybug(canvas, cx, cy, r)
+            "ant" -> drawAnt(canvas, cx, cy, r)
+            "horse" -> drawHorse(canvas, cx, cy, r)
+            "hen" -> drawHen(canvas, cx, cy, r)
+            "candle" -> drawCandle(canvas, cx, cy, r)
+            "ear" -> drawEar(canvas, cx, cy, r)
+            "nose" -> drawNose(canvas, cx, cy, r)
+            "mouth" -> drawMouth(canvas, cx, cy, r)
             else -> return false
         }
         return true
     }
 
     private fun cuteEyesAndSmile(canvas: Canvas, cx: Float, cy: Float, r: Float, eyeColor: Int = Color.parseColor("#1E293B")) {
+        // Warm rosy picture-book cheeks
+        fill.color = Color.argb(120, 251, 113, 133)
+        canvas.drawOval(cx - r * 0.56f, cy + r * 0.04f, cx - r * 0.28f, cy + r * 0.22f, fill)
+        canvas.drawOval(cx + r * 0.28f, cy + r * 0.04f, cx + r * 0.56f, cy + r * 0.22f, fill)
+        // Bright expressive eyes with double catchlights
         fill.color = eyeColor
-        canvas.drawCircle(cx - r * 0.28f, cy - r * 0.08f, r * 0.11f, fill)
-        canvas.drawCircle(cx + r * 0.28f, cy - r * 0.08f, r * 0.11f, fill)
+        canvas.drawCircle(cx - r * 0.28f, cy - r * 0.10f, r * 0.125f, fill)
+        canvas.drawCircle(cx + r * 0.28f, cy - r * 0.10f, r * 0.125f, fill)
         fill.color = Color.WHITE
-        canvas.drawCircle(cx - r * 0.25f, cy - r * 0.11f, r * 0.04f, fill)
-        canvas.drawCircle(cx + r * 0.31f, cy - r * 0.11f, r * 0.04f, fill)
-        stroke.color = eyeColor; stroke.strokeWidth = r * 0.07f
-        canvas.drawArc(cx - r * 0.22f, cy + r * 0.05f, cx + r * 0.22f, cy + r * 0.35f, 15f, 150f, false, stroke)
+        canvas.drawCircle(cx - r * 0.24f, cy - r * 0.14f, r * 0.048f, fill)
+        canvas.drawCircle(cx + r * 0.32f, cy - r * 0.14f, r * 0.048f, fill)
+        canvas.drawCircle(cx - r * 0.31f, cy - r * 0.06f, r * 0.022f, fill)
+        canvas.drawCircle(cx + r * 0.25f, cy - r * 0.06f, r * 0.022f, fill)
+        // Happy smile
+        stroke.color = eyeColor; stroke.strokeWidth = r * 0.075f
+        canvas.drawArc(cx - r * 0.22f, cy + r * 0.04f, cx + r * 0.22f, cy + r * 0.34f, 15f, 150f, false, stroke)
     }
 
     private fun drawDog(canvas: Canvas, cx: Float, cy: Float, r: Float) {
@@ -946,5 +1003,397 @@ object KidsArtRenderer {
             cubicTo(cx + r * 0.80f, cy - r * 0.86f, cx + r * 1.15f, cy + r * 0.08f, cx, cy + r * 0.76f)
             close()
         }, fill)
+    }
+
+    // ===== GREETING & SOCIAL STORYBOOK ILLUSTRATIONS (v4.1 Crystal-Clear Semantics) =====
+    private fun drawHelloWave(canvas: Canvas, cx: Float, cy: Float, r: Float) {
+        // 1. Sunny park backdrop + warm wooden WELCOME archway
+        fill.color = Color.parseColor("#DBEAFE"); canvas.drawCircle(cx, cy, r * 0.94f, fill)
+        fill.color = Color.parseColor("#86EFAC")
+        canvas.drawArc(cx - r * 0.94f, cy + r * 0.16f, cx + r * 0.94f, cy + r * 1.12f, 180f, 180f, true, fill)
+        // Little sun top-left
+        fill.color = Color.parseColor("#FACC15"); canvas.drawCircle(cx - r * 0.62f, cy - r * 0.56f, r * 0.16f, fill)
+        // Wooden Welcome Archway behind child
+        stroke.color = Color.parseColor("#B45309"); stroke.strokeWidth = r * 0.12f
+        canvas.drawLine(cx - r * 0.58f, cy + r * 0.52f, cx - r * 0.58f, cy - r * 0.44f, stroke)
+        canvas.drawLine(cx + r * 0.46f, cy + r * 0.52f, cx + r * 0.46f, cy - r * 0.44f, stroke)
+        canvas.drawArc(cx - r * 0.62f, cy - r * 0.78f, cx + r * 0.50f, cy - r * 0.14f, 180f, 180f, false, stroke)
+        // Raised waving arm
+        stroke.color = Color.parseColor("#3B82F6"); stroke.strokeWidth = r * 0.20f
+        canvas.drawLine(cx + r * 0.22f, cy + r * 0.42f, cx + r * 0.58f, cy + r * 0.04f, stroke)
+        fill.color = Color.parseColor("#FFD7B5"); canvas.drawCircle(cx + r * 0.62f, cy - r * 0.04f, r * 0.15f, fill)
+        // Smiling child at doorway
+        fill.color = Color.parseColor("#3B82F6")
+        canvas.drawArc(cx - r * 0.46f, cy + r * 0.28f, cx + r * 0.34f, cy + r * 0.96f, 180f, 180f, true, fill)
+        fill.color = Color.parseColor("#FFD7B5"); canvas.drawCircle(cx - r * 0.06f, cy + r * 0.02f, r * 0.42f, fill)
+        fill.color = Color.parseColor("#78350F")
+        canvas.drawArc(cx - r * 0.48f, cy - r * 0.44f, cx + r * 0.36f, cy + r * 0.22f, 185f, 170f, true, fill)
+        cuteEyesAndSmile(canvas, cx - r * 0.06f, cy + r * 0.05f, r * 0.56f)
+        // Crisp white speech bubble "Hi!" on top-right
+        fill.color = Color.WHITE
+        canvas.drawOval(cx + r * 0.26f, cy - r * 0.72f, cx + r * 0.90f, cy - r * 0.26f, fill)
+        stroke.color = Color.parseColor("#3B82F6"); stroke.strokeWidth = r * 0.045f
+        canvas.drawOval(cx + r * 0.26f, cy - r * 0.72f, cx + r * 0.90f, cy - r * 0.26f, stroke)
+        val tp = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = Color.parseColor("#1D4ED8"); textAlign = Paint.Align.CENTER
+            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD); textSize = r * 0.24f
+        }
+        canvas.drawText("Hello!", cx + r * 0.58f, cy - r * 0.41f, tp)
+    }
+
+    private fun drawHiFriends(canvas: Canvas, cx: Float, cy: Float, r: Float) {
+        // Two cheerful friends giving a joyful HIGH-FIVE with golden spark stars!
+        fill.color = Color.parseColor("#FEF3C7"); canvas.drawCircle(cx, cy, r * 0.94f, fill)
+        // High-five raised arms meeting in center top!
+        stroke.color = Color.parseColor("#3B82F6"); stroke.strokeWidth = r * 0.16f
+        canvas.drawLine(cx - r * 0.24f, cy + r * 0.28f, cx - r * 0.04f, cy - r * 0.36f, stroke)
+        stroke.color = Color.parseColor("#EC4899"); stroke.strokeWidth = r * 0.16f
+        canvas.drawLine(cx + r * 0.24f, cy + r * 0.28f, cx + r * 0.04f, cy - r * 0.36f, stroke)
+        fill.color = Color.parseColor("#FFD7B5"); canvas.drawCircle(cx, cy - r * 0.42f, r * 0.14f, fill)
+        // Golden high-five spark burst above hands
+        drawStar(canvas, cx, cy - r * 0.70f, r * 0.20f, Color.parseColor("#F59E0B"))
+        stroke.color = Color.parseColor("#F59E0B"); stroke.strokeWidth = r * 0.06f
+        canvas.drawLine(cx - r * 0.32f, cy - r * 0.58f, cx - r * 0.18f, cy - r * 0.48f, stroke)
+        canvas.drawLine(cx + r * 0.32f, cy - r * 0.58f, cx + r * 0.18f, cy - r * 0.48f, stroke)
+        // Left kid (boy in blue)
+        fill.color = Color.parseColor("#3B82F6"); canvas.drawArc(cx - r * 0.80f, cy + r * 0.24f, cx - r * 0.08f, cy + r * 0.92f, 180f, 180f, true, fill)
+        fill.color = Color.parseColor("#FFD7B5"); canvas.drawCircle(cx - r * 0.44f, cy + r * 0.04f, r * 0.32f, fill)
+        fill.color = Color.parseColor("#78350F"); canvas.drawArc(cx - r * 0.78f, cy - r * 0.30f, cx - r * 0.10f, cy + r * 0.14f, 180f, 180f, true, fill)
+        cuteEyesAndSmile(canvas, cx - r * 0.44f, cy + r * 0.06f, r * 0.42f)
+        // Right kid (girl in pink with pigtails)
+        fill.color = Color.parseColor("#92400E")
+        canvas.drawCircle(cx + r * 0.74f, cy - r * 0.02f, r * 0.14f, fill)
+        fill.color = Color.parseColor("#EC4899"); canvas.drawArc(cx + r * 0.08f, cy + r * 0.24f, cx + r * 0.80f, cy + r * 0.92f, 180f, 180f, true, fill)
+        fill.color = Color.parseColor("#FFD7B5"); canvas.drawCircle(cx + r * 0.44f, cy + r * 0.04f, r * 0.32f, fill)
+        fill.color = Color.parseColor("#92400E"); canvas.drawArc(cx + r * 0.10f, cy - r * 0.30f, cx + r * 0.78f, cy + r * 0.14f, 180f, 180f, true, fill)
+        cuteEyesAndSmile(canvas, cx + r * 0.44f, cy + r * 0.06f, r * 0.42f)
+    }
+
+    private fun drawGoodbyeSunset(canvas: Canvas, cx: Float, cy: Float, r: Float) {
+        // Child with backpack walking toward yellow school bus & waving goodbye!
+        fill.color = Color.parseColor("#E0F2FE"); canvas.drawCircle(cx, cy, r * 0.94f, fill)
+        fill.color = Color.parseColor("#86EFAC")
+        canvas.drawArc(cx - r * 0.94f, cy + r * 0.14f, cx + r * 0.94f, cy + r * 1.12f, 180f, 180f, true, fill)
+        // Winding cream path
+        fill.color = Color.parseColor("#FEF3C7")
+        canvas.drawPath(Path().apply {
+            moveTo(cx - r * 0.42f, cy + r * 0.86f); quadTo(cx, cy + r * 0.44f, cx + r * 0.48f, cy + r * 0.26f)
+            lineTo(cx + r * 0.68f, cy + r * 0.36f); quadTo(cx + r * 0.18f, cy + r * 0.56f, cx + r * 0.06f, cy + r * 0.88f); close()
+        }, fill)
+        // Yellow school bus on right!
+        fill.color = Color.parseColor("#FACC15")
+        canvas.drawRoundRect(cx + r * 0.16f, cy - r * 0.22f, cx + r * 0.82f, cy + r * 0.28f, r * 0.12f, r * 0.12f, fill)
+        fill.color = Color.parseColor("#BAE6FD")
+        canvas.drawRoundRect(cx + r * 0.24f, cy - r * 0.14f, cx + r * 0.74f, cy + r * 0.06f, 6f, 6f, fill)
+        fill.color = Color.parseColor("#1E293B")
+        canvas.drawCircle(cx + r * 0.32f, cy + r * 0.28f, r * 0.10f, fill)
+        canvas.drawCircle(cx + r * 0.66f, cy + r * 0.28f, r * 0.10f, fill)
+        // Little kid with blue backpack on left, turning back to wave!
+        fill.color = Color.parseColor("#2563EB")
+        canvas.drawRoundRect(cx - r * 0.66f, cy + r * 0.18f, cx - r * 0.32f, cy + r * 0.62f, r * 0.12f, r * 0.12f, fill)
+        fill.color = Color.parseColor("#F97316")
+        canvas.drawRoundRect(cx - r * 0.44f, cy + r * 0.22f, cx - r * 0.10f, cy + r * 0.64f, r * 0.12f, r * 0.12f, fill)
+        // Waving arm raised
+        stroke.color = Color.parseColor("#F97316"); stroke.strokeWidth = r * 0.14f
+        canvas.drawLine(cx - r * 0.14f, cy + r * 0.32f, cx + r * 0.12f, cy + r * 0.02f, stroke)
+        fill.color = Color.parseColor("#FFD7B5"); canvas.drawCircle(cx + r * 0.14f, cy - r * 0.04f, r * 0.10f, fill)
+        // Kid head
+        fill.color = Color.parseColor("#FFD7B5"); canvas.drawCircle(cx - r * 0.28f, cy - r * 0.04f, r * 0.32f, fill)
+        fill.color = Color.parseColor("#78350F"); canvas.drawArc(cx - r * 0.62f, cy - r * 0.38f, cx + r * 0.06f, cy + r * 0.08f, 180f, 180f, true, fill)
+        cuteEyesAndSmile(canvas, cx - r * 0.28f, cy - r * 0.02f, r * 0.42f)
+    }
+
+    private fun drawThankYouHeart(canvas: Canvas, cx: Float, cy: Float, r: Float) {
+        // Two smiling kids exchanging a wrapped GIFT BOX with bow + floating pink heart!
+        fill.color = Color.parseColor("#FCE7F3"); canvas.drawCircle(cx, cy, r * 0.94f, fill)
+        // Floating pink heart on top center
+        drawHeart(canvas, cx, cy - r * 0.56f, r * 0.26f, Color.parseColor("#F43F5E"))
+        // Left friend (girl smiling gratefully)
+        fill.color = Color.parseColor("#EC4899"); canvas.drawArc(cx - r * 0.84f, cy + r * 0.20f, cx - r * 0.12f, cy + r * 0.92f, 180f, 180f, true, fill)
+        fill.color = Color.parseColor("#FFD7B5"); canvas.drawCircle(cx - r * 0.48f, cy - r * 0.02f, r * 0.31f, fill)
+        fill.color = Color.parseColor("#92400E"); canvas.drawArc(cx - r * 0.80f, cy - r * 0.36f, cx - r * 0.16f, cy + r * 0.08f, 180f, 180f, true, fill)
+        cuteEyesAndSmile(canvas, cx - r * 0.48f, cy, r * 0.40f)
+        // Right friend (boy giving gift)
+        fill.color = Color.parseColor("#F97316"); canvas.drawArc(cx + r * 0.12f, cy + r * 0.20f, cx + r * 0.84f, cy + r * 0.92f, 180f, 180f, true, fill)
+        fill.color = Color.parseColor("#FFD7B5"); canvas.drawCircle(cx + r * 0.48f, cy - r * 0.02f, r * 0.31f, fill)
+        fill.color = Color.parseColor("#78350F"); canvas.drawArc(cx + r * 0.16f, cy - r * 0.36f, cx + r * 0.80f, cy + r * 0.08f, 180f, 180f, true, fill)
+        cuteEyesAndSmile(canvas, cx + r * 0.48f, cy, r * 0.40f)
+        // Wrapped Gift Box held right between them!
+        fill.color = Color.parseColor("#38BDF8")
+        canvas.drawRoundRect(cx - r * 0.28f, cy + r * 0.18f, cx + r * 0.28f, cy + r * 0.72f, r * 0.10f, r * 0.10f, fill)
+        fill.color = Color.parseColor("#F43F5E")
+        canvas.drawRect(cx - r * 0.06f, cy + r * 0.18f, cx + r * 0.06f, cy + r * 0.72f, fill)
+        canvas.drawRect(cx - r * 0.28f, cy + r * 0.39f, cx + r * 0.28f, cy + r * 0.51f, fill)
+        // Gift bow loops
+        canvas.drawCircle(cx - r * 0.10f, cy + r * 0.14f, r * 0.10f, fill)
+        canvas.drawCircle(cx + r * 0.10f, cy + r * 0.14f, r * 0.10f, fill)
+    }
+
+    private fun drawSorryBlush(canvas: Canvas, cx: Float, cy: Float, r: Float) {
+        // Apologetic child bowing with palms pressed together next to a SPILLED JUICE CUP!
+        fill.color = Color.parseColor("#FEF9C3"); canvas.drawCircle(cx, cy, r * 0.94f, fill)
+        // Spilled orange juice puddle + tipped cup on bottom-right!
+        fill.color = Color.parseColor("#FB923C")
+        canvas.drawOval(cx + r * 0.04f, cy + r * 0.58f, cx + r * 0.76f, cy + r * 0.82f, fill)
+        fill.color = Color.parseColor("#BAE6FD")
+        canvas.save(); canvas.rotate(62f, cx + r * 0.42f, cy + r * 0.50f)
+        canvas.drawRoundRect(cx + r * 0.28f, cy + r * 0.30f, cx + r * 0.56f, cy + r * 0.66f, 8f, 8f, fill)
+        stroke.color = Color.parseColor("#0284C7"); stroke.strokeWidth = r * 0.045f
+        canvas.drawRoundRect(cx + r * 0.28f, cy + r * 0.30f, cx + r * 0.56f, cy + r * 0.66f, 8f, 8f, stroke)
+        canvas.restore()
+        // Apologetic child on left bowing slightly with palms together
+        fill.color = Color.parseColor("#FDE047")
+        canvas.drawRoundRect(cx - r * 0.56f, cy + r * 0.16f, cx + r * 0.04f, cy + r * 0.68f, r * 0.18f, r * 0.18f, fill)
+        // Palms pressed together in front of chest (clear apology gesture!)
+        fill.color = Color.parseColor("#FFD7B5")
+        canvas.drawOval(cx - r * 0.36f, cy + r * 0.20f, cx - r * 0.14f, cy + r * 0.50f, fill)
+        stroke.color = Color.parseColor("#D97706"); stroke.strokeWidth = r * 0.04f
+        canvas.drawLine(cx - r * 0.25f, cy + r * 0.22f, cx - r * 0.25f, cy + r * 0.48f, stroke)
+        // Head bowed slightly down
+        fill.color = Color.parseColor("#FFD7B5"); canvas.drawCircle(cx - r * 0.24f, cy - r * 0.14f, r * 0.38f, fill)
+        fill.color = Color.parseColor("#78350F"); canvas.drawArc(cx - r * 0.64f, cy - r * 0.56f, cx + r * 0.16f, cy + r * 0.02f, 180f, 180f, true, fill)
+        // Worried apologetic brows + closed sad eyes + tiny sad mouth + blue sweat drop
+        val ink = Color.parseColor("#1E293B")
+        stroke.color = ink; stroke.strokeWidth = r * 0.055f
+        canvas.drawArc(cx - r * 0.42f, cy - r * 0.18f, cx - r * 0.26f, cy - r * 0.04f, 0f, 180f, false, stroke)
+        canvas.drawArc(cx - r * 0.20f, cy - r * 0.18f, cx - r * 0.04f, cy - r * 0.04f, 0f, 180f, false, stroke)
+        canvas.drawArc(cx - r * 0.34f, cy + r * 0.02f, cx - r * 0.12f, cy + r * 0.16f, 200f, 140f, false, stroke)
+        fill.color = Color.parseColor("#38BDF8")
+        canvas.drawOval(cx - r * 0.72f, cy - r * 0.22f, cx - r * 0.58f, cy - r * 0.02f, fill)
+    }
+
+    private fun drawCharacter(canvas: Canvas, cx: Float, cy: Float, r: Float, hairHex: String, shirtHex: String, trait: String) {
+        fill.color = Color.parseColor("#EFF6FF"); canvas.drawCircle(cx, cy, r * 0.90f, fill)
+        // Shoulders
+        fill.color = Color.parseColor(shirtHex)
+        canvas.drawArc(cx - r * 0.62f, cy + r * 0.24f, cx + r * 0.62f, cy + r * 1.02f, 180f, 180f, true, fill)
+        // Extra hair behind for mom/sister
+        if (trait == "bun") {
+            fill.color = Color.parseColor(hairHex); canvas.drawCircle(cx, cy - r * 0.68f, r * 0.24f, fill)
+        } else if (trait == "pigtails") {
+            fill.color = Color.parseColor(hairHex)
+            canvas.drawCircle(cx - r * 0.60f, cy - r * 0.06f, r * 0.22f, fill)
+            canvas.drawCircle(cx + r * 0.60f, cy - r * 0.06f, r * 0.22f, fill)
+        }
+        // Head
+        fill.color = Color.parseColor("#FFD7B5"); canvas.drawCircle(cx, cy - r * 0.06f, r * 0.50f, fill)
+        // Hair fringe
+        fill.color = Color.parseColor(hairHex)
+        canvas.drawArc(cx - r * 0.52f, cy - r * 0.60f, cx + r * 0.52f, cy + r * 0.16f, 185f, 170f, true, fill)
+        cuteEyesAndSmile(canvas, cx, cy - r * 0.02f, r * 0.68f)
+
+        when (trait) {
+            "glasses" -> {
+                stroke.color = Color.parseColor("#1E293B"); stroke.strokeWidth = r * 0.06f
+                canvas.drawCircle(cx - r * 0.20f, cy - r * 0.08f, r * 0.16f, stroke)
+                canvas.drawCircle(cx + r * 0.20f, cy - r * 0.08f, r * 0.16f, stroke)
+                canvas.drawLine(cx - r * 0.04f, cy - r * 0.08f, cx + r * 0.04f, cy - r * 0.08f, stroke)
+            }
+            "cap" -> {
+                fill.color = Color.parseColor("#2563EB")
+                canvas.drawArc(cx - r * 0.54f, cy - r * 0.64f, cx + r * 0.54f, cy - r * 0.10f, 180f, 180f, true, fill)
+                canvas.drawRoundRect(cx - r * 0.66f, cy - r * 0.42f, cx + r * 0.66f, cy - r * 0.26f, 8f, 8f, fill)
+            }
+            "chef" -> {
+                fill.color = Color.WHITE
+                canvas.drawCircle(cx - r * 0.24f, cy - r * 0.68f, r * 0.24f, fill)
+                canvas.drawCircle(cx, cy - r * 0.76f, r * 0.26f, fill)
+                canvas.drawCircle(cx + r * 0.24f, cy - r * 0.68f, r * 0.24f, fill)
+                canvas.drawRect(cx - r * 0.40f, cy - r * 0.64f, cx + r * 0.40f, cy - r * 0.42f, fill)
+            }
+            "nurse", "doctor" -> {
+                fill.color = Color.WHITE; canvas.drawRoundRect(cx - r * 0.36f, cy - r * 0.74f, cx + r * 0.36f, cy - r * 0.42f, 8f, 8f, fill)
+                fill.color = Color.parseColor("#EF4444")
+                canvas.drawRect(cx - r * 0.06f, cy - r * 0.68f, cx + r * 0.06f, cy - r * 0.48f, fill)
+                canvas.drawRect(cx - r * 0.16f, cy - r * 0.62f, cx + r * 0.16f, cy - r * 0.54f, fill)
+            }
+            "crown" -> drawCrown(canvas, cx, cy - r * 0.64f, r * 0.42f)
+            "witch" -> {
+                fill.color = Color.parseColor("#6D28D9")
+                canvas.drawPath(Path().apply { moveTo(cx - r * 0.58f, cy - r * 0.42f); lineTo(cx + r * 0.58f, cy - r * 0.42f); lineTo(cx, cy - r * 0.96f); close() }, fill)
+            }
+            "pirate" -> {
+                fill.color = Color.parseColor("#1E293B"); canvas.drawCircle(cx - r * 0.20f, cy - r * 0.08f, r * 0.15f, fill)
+                stroke.color = Color.parseColor("#1E293B"); stroke.strokeWidth = r * 0.06f
+                canvas.drawLine(cx - r * 0.48f, cy - r * 0.24f, cx + r * 0.46f, cy + r * 0.04f, stroke)
+            }
+            "mask" -> {
+                fill.color = Color.parseColor("#EF4444")
+                canvas.drawRoundRect(cx - r * 0.46f, cy - r * 0.22f, cx + r * 0.46f, cy + r * 0.04f, r * 0.12f, r * 0.12f, fill)
+                fill.color = Color.WHITE
+                canvas.drawCircle(cx - r * 0.20f, cy - r * 0.09f, r * 0.09f, fill)
+                canvas.drawCircle(cx + r * 0.20f, cy - r * 0.09f, r * 0.09f, fill)
+            }
+            "fire", "pilot" -> {
+                fill.color = Color.parseColor(shirtHex)
+                canvas.drawArc(cx - r * 0.56f, cy - r * 0.72f, cx + r * 0.56f, cy - r * 0.16f, 180f, 180f, true, fill)
+                fill.color = Color.parseColor("#FACC15"); canvas.drawCircle(cx, cy - r * 0.56f, r * 0.12f, fill)
+            }
+            "singer" -> {
+                fill.color = Color.parseColor("#1E293B"); canvas.drawCircle(cx + r * 0.52f, cy + r * 0.26f, r * 0.16f, fill)
+                stroke.color = Color.parseColor("#475569"); stroke.strokeWidth = r * 0.08f
+                canvas.drawLine(cx + r * 0.52f, cy + r * 0.36f, cx + r * 0.38f, cy + r * 0.76f, stroke)
+            }
+        }
+    }
+
+    private fun drawBaby(canvas: Canvas, cx: Float, cy: Float, r: Float) {
+        fill.color = Color.parseColor("#FEF3C7"); canvas.drawCircle(cx, cy, r * 0.90f, fill)
+        fill.color = Color.parseColor("#FFD7B5"); canvas.drawCircle(cx, cy + r * 0.04f, r * 0.62f, fill)
+        // Little curly hair swirl on top
+        stroke.color = Color.parseColor("#92400E"); stroke.strokeWidth = r * 0.09f
+        canvas.drawArc(cx - r * 0.18f, cy - r * 0.74f, cx + r * 0.18f, cy - r * 0.38f, 180f, 240f, false, stroke)
+        cuteEyesAndSmile(canvas, cx, cy + r * 0.04f, r * 0.80f)
+        // Cute blue pacifier
+        fill.color = Color.parseColor("#38BDF8"); canvas.drawCircle(cx, cy + r * 0.32f, r * 0.16f, fill)
+    }
+
+    private fun drawAstronaut(canvas: Canvas, cx: Float, cy: Float, r: Float) {
+        fill.color = Color.parseColor("#1E1B4B"); canvas.drawCircle(cx, cy, r * 0.92f, fill)
+        fill.color = Color.WHITE; canvas.drawCircle(cx, cy, r * 0.66f, fill)
+        fill.color = Color.parseColor("#0EA5E9"); canvas.drawRoundRect(cx - r * 0.46f, cy - r * 0.36f, cx + r * 0.46f, cy + r * 0.30f, r * 0.28f, r * 0.28f, fill)
+        fill.color = Color.argb(140, 255, 255, 255); canvas.drawOval(cx - r * 0.34f, cy - r * 0.28f, cx - r * 0.02f, cy - r * 0.06f, fill)
+    }
+
+    private fun drawClown(canvas: Canvas, cx: Float, cy: Float, r: Float) {
+        fill.color = Color.parseColor("#F97316")
+        canvas.drawCircle(cx - r * 0.60f, cy - r * 0.16f, r * 0.28f, fill)
+        canvas.drawCircle(cx + r * 0.60f, cy - r * 0.16f, r * 0.28f, fill)
+        fill.color = Color.WHITE; canvas.drawCircle(cx, cy + r * 0.04f, r * 0.60f, fill)
+        cuteEyesAndSmile(canvas, cx, cy + r * 0.02f, r * 0.78f)
+        fill.color = Color.parseColor("#EF4444"); canvas.drawCircle(cx, cy + r * 0.06f, r * 0.16f, fill)
+    }
+
+    // ===== EXTRA v4.1 KIDS STORYBOOK ART =====
+    private fun drawHug(canvas: Canvas, cx: Float, cy: Float, r: Float) {
+        fill.color = Color.parseColor("#FCE7F3"); canvas.drawCircle(cx, cy, r * 0.92f, fill)
+        drawHeart(canvas, cx, cy - r * 0.58f, r * 0.26f, Color.parseColor("#EC4899"))
+        fill.color = Color.parseColor("#3B82F6"); canvas.drawArc(cx - r * 0.68f, cy + r * 0.16f, cx + r * 0.16f, cy + r * 0.92f, 180f, 180f, true, fill)
+        fill.color = Color.parseColor("#F472B6"); canvas.drawArc(cx - r * 0.16f, cy + r * 0.16f, cx + r * 0.68f, cy + r * 0.92f, 180f, 180f, true, fill)
+        fill.color = Color.parseColor("#FFD7B5")
+        canvas.drawCircle(cx - r * 0.26f, cy - r * 0.04f, r * 0.32f, fill)
+        canvas.drawCircle(cx + r * 0.26f, cy - r * 0.04f, r * 0.32f, fill)
+        cuteEyesAndSmile(canvas, cx - r * 0.26f, cy - r * 0.02f, r * 0.38f)
+        cuteEyesAndSmile(canvas, cx + r * 0.26f, cy - r * 0.02f, r * 0.38f)
+    }
+
+    private fun drawShare(canvas: Canvas, cx: Float, cy: Float, r: Float) {
+        fill.color = Color.parseColor("#ECFDF5"); canvas.drawCircle(cx, cy, r * 0.92f, fill)
+        fill.color = Color.parseColor("#3B82F6"); canvas.drawArc(cx - r * 0.82f, cy + r * 0.24f, cx - r * 0.18f, cy + r * 0.90f, 180f, 180f, true, fill)
+        fill.color = Color.parseColor("#10B981"); canvas.drawArc(cx + r * 0.18f, cy + r * 0.24f, cx + r * 0.82f, cy + r * 0.90f, 180f, 180f, true, fill)
+        fill.color = Color.parseColor("#FFD7B5")
+        canvas.drawCircle(cx - r * 0.50f, cy - r * 0.02f, r * 0.28f, fill)
+        canvas.drawCircle(cx + r * 0.50f, cy - r * 0.02f, r * 0.28f, fill)
+        cuteEyesAndSmile(canvas, cx - r * 0.50f, cy, r * 0.34f)
+        cuteEyesAndSmile(canvas, cx + r * 0.50f, cy, r * 0.34f)
+        drawApple(canvas, cx, cy + r * 0.36f, r * 0.34f)
+    }
+
+    private fun drawTeamTogether(canvas: Canvas, cx: Float, cy: Float, r: Float) {
+        fill.color = Color.parseColor("#EFF6FF"); canvas.drawCircle(cx, cy, r * 0.92f, fill)
+        val cols = listOf("#3B82F6", "#10B981", "#F59E0B")
+        val xs = listOf(cx - r * 0.48f, cx, cx + r * 0.48f)
+        for (i in 0..2) {
+            fill.color = Color.parseColor(cols[i])
+            canvas.drawArc(xs[i] - r * 0.28f, cy + r * 0.18f, xs[i] + r * 0.28f, cy + r * 0.84f, 180f, 180f, true, fill)
+            fill.color = Color.parseColor("#FFD7B5"); canvas.drawCircle(xs[i], cy - r * 0.04f, r * 0.24f, fill)
+            cuteEyesAndSmile(canvas, xs[i], cy - r * 0.02f, r * 0.30f)
+        }
+    }
+
+    private fun drawTeddyBear(canvas: Canvas, cx: Float, cy: Float, r: Float) {
+        fill.color = Color.parseColor("#B45309")
+        canvas.drawCircle(cx - r * 0.48f, cy - r * 0.50f, r * 0.24f, fill)
+        canvas.drawCircle(cx + r * 0.48f, cy - r * 0.50f, r * 0.24f, fill)
+        canvas.drawCircle(cx, cy + r * 0.06f, r * 0.68f, fill)
+        fill.color = Color.parseColor("#FDE68A")
+        canvas.drawCircle(cx - r * 0.48f, cy - r * 0.50f, r * 0.12f, fill)
+        canvas.drawCircle(cx + r * 0.48f, cy - r * 0.50f, r * 0.12f, fill)
+        canvas.drawOval(cx - r * 0.34f, cy + r * 0.02f, cx + r * 0.34f, cy + r * 0.50f, fill)
+        cuteEyesAndSmile(canvas, cx, cy, r * 0.80f)
+        fill.color = Color.parseColor("#451A03"); canvas.drawOval(cx - r * 0.14f, cy + r * 0.04f, cx + r * 0.14f, cy + r * 0.22f, fill)
+    }
+
+    private fun drawJuiceBox(canvas: Canvas, cx: Float, cy: Float, r: Float) {
+        stroke.color = Color.parseColor("#EF4444"); stroke.strokeWidth = r * 0.09f
+        canvas.drawLine(cx + r * 0.14f, cy - r * 0.46f, cx + r * 0.14f, cy - r * 0.78f, stroke)
+        canvas.drawLine(cx + r * 0.14f, cy - r * 0.78f, cx + r * 0.44f, cy - r * 0.86f, stroke)
+        fill.color = Color.parseColor("#FB923C")
+        canvas.drawRoundRect(cx - r * 0.46f, cy - r * 0.46f, cx + r * 0.46f, cy + r * 0.76f, r * 0.16f, r * 0.16f, fill)
+        fill.color = Color.parseColor("#FEF08A")
+        canvas.drawCircle(cx, cy + r * 0.14f, r * 0.28f, fill)
+    }
+
+    private fun drawCrab(canvas: Canvas, cx: Float, cy: Float, r: Float) {
+        fill.color = Color.parseColor("#EF4444")
+        canvas.drawCircle(cx - r * 0.68f, cy - r * 0.38f, r * 0.24f, fill)
+        canvas.drawCircle(cx + r * 0.68f, cy - r * 0.38f, r * 0.24f, fill)
+        canvas.drawOval(cx - r * 0.68f, cy - r * 0.18f, cx + r * 0.68f, cy + r * 0.64f, fill)
+        cuteEyesAndSmile(canvas, cx, cy + r * 0.22f, r * 0.68f)
+    }
+
+    private fun drawShark(canvas: Canvas, cx: Float, cy: Float, r: Float) {
+        fill.color = Color.parseColor("#3B82F6")
+        canvas.drawPath(Path().apply { moveTo(cx - r * 0.10f, cy - r * 0.34f); lineTo(cx + r * 0.14f, cy - r * 0.82f); lineTo(cx + r * 0.28f, cy - r * 0.26f); close() }, fill)
+        canvas.drawOval(cx - r * 0.82f, cy - r * 0.36f, cx + r * 0.72f, cy + r * 0.56f, fill)
+        fill.color = Color.WHITE; canvas.drawArc(cx - r * 0.68f, cy + r * 0.04f, cx + r * 0.58f, cy + r * 0.56f, 0f, 180f, true, fill)
+        cuteEyesAndSmile(canvas, cx - r * 0.14f, cy + r * 0.02f, r * 0.62f)
+    }
+
+    private fun drawLadybug(canvas: Canvas, cx: Float, cy: Float, r: Float) {
+        fill.color = Color.parseColor("#1E293B"); canvas.drawCircle(cx, cy - r * 0.44f, r * 0.30f, fill)
+        fill.color = Color.parseColor("#EF4444"); canvas.drawCircle(cx, cy + r * 0.10f, r * 0.62f, fill)
+        stroke.color = Color.parseColor("#1E293B"); stroke.strokeWidth = r * 0.07f
+        canvas.drawLine(cx, cy - r * 0.50f, cx, cy + r * 0.72f, stroke)
+        fill.color = Color.parseColor("#1E293B")
+        canvas.drawCircle(cx - r * 0.28f, cy - r * 0.04f, r * 0.11f, fill); canvas.drawCircle(cx + r * 0.28f, cy - r * 0.04f, r * 0.11f, fill)
+        canvas.drawCircle(cx - r * 0.24f, cy + r * 0.34f, r * 0.10f, fill); canvas.drawCircle(cx + r * 0.24f, cy + r * 0.34f, r * 0.10f, fill)
+    }
+
+    private fun drawAnt(canvas: Canvas, cx: Float, cy: Float, r: Float) {
+        fill.color = Color.parseColor("#92400E")
+        canvas.drawCircle(cx - r * 0.46f, cy + r * 0.16f, r * 0.28f, fill)
+        canvas.drawCircle(cx, cy + r * 0.12f, r * 0.24f, fill)
+        canvas.drawCircle(cx + r * 0.44f, cy, r * 0.30f, fill)
+        cuteEyesAndSmile(canvas, cx + r * 0.44f, cy, r * 0.34f)
+    }
+
+    private fun drawHorse(canvas: Canvas, cx: Float, cy: Float, r: Float) {
+        fill.color = Color.parseColor("#92400E")
+        canvas.drawOval(cx - r * 0.56f, cy - r * 0.58f, cx + r * 0.56f, cy + r * 0.74f, fill)
+        fill.color = Color.parseColor("#FDE68A"); canvas.drawOval(cx - r * 0.38f, cy + r * 0.14f, cx + r * 0.38f, cy + r * 0.70f, fill)
+        cuteEyesAndSmile(canvas, cx, cy - r * 0.04f, r * 0.72f)
+    }
+
+    private fun drawHen(canvas: Canvas, cx: Float, cy: Float, r: Float) {
+        fill.color = Color.parseColor("#EF4444"); canvas.drawCircle(cx, cy - r * 0.62f, r * 0.18f, fill)
+        fill.color = Color.parseColor("#FEF3C7"); canvas.drawCircle(cx, cy + r * 0.08f, r * 0.62f, fill)
+        cuteEyesAndSmile(canvas, cx, cy + r * 0.02f, r * 0.74f)
+        fill.color = Color.parseColor("#F97316")
+        canvas.drawPath(Path().apply { moveTo(cx - r * 0.16f, cy + r * 0.08f); lineTo(cx + r * 0.16f, cy + r * 0.08f); lineTo(cx, cy + r * 0.32f); close() }, fill)
+    }
+
+    private fun drawCandle(canvas: Canvas, cx: Float, cy: Float, r: Float) {
+        fill.color = Color.parseColor("#F59E0B"); canvas.drawOval(cx - r * 0.18f, cy - r * 0.86f, cx + r * 0.18f, cy - r * 0.36f, fill)
+        fill.color = Color.parseColor("#FEF08A"); canvas.drawOval(cx - r * 0.09f, cy - r * 0.72f, cx + r * 0.09f, cy - r * 0.42f, fill)
+        fill.color = Color.parseColor("#F472B6"); canvas.drawRoundRect(cx - r * 0.26f, cy - r * 0.34f, cx + r * 0.26f, cy + r * 0.78f, r * 0.10f, r * 0.10f, fill)
+    }
+
+    private fun drawEar(canvas: Canvas, cx: Float, cy: Float, r: Float) {
+        fill.color = Color.parseColor("#FFD7B5"); canvas.drawOval(cx - r * 0.44f, cy - r * 0.66f, cx + r * 0.44f, cy + r * 0.66f, fill)
+        stroke.color = Color.parseColor("#D97706"); stroke.strokeWidth = r * 0.08f
+        canvas.drawArc(cx - r * 0.26f, cy - r * 0.42f, cx + r * 0.24f, cy + r * 0.40f, -90f, 210f, false, stroke)
+    }
+
+    private fun drawNose(canvas: Canvas, cx: Float, cy: Float, r: Float) {
+        fill.color = Color.parseColor("#FFD7B5"); canvas.drawCircle(cx, cy + r * 0.10f, r * 0.44f, fill)
+        stroke.color = Color.parseColor("#D97706"); stroke.strokeWidth = r * 0.08f
+        canvas.drawPath(Path().apply { moveTo(cx, cy - r * 0.56f); lineTo(cx + r * 0.26f, cy + r * 0.24f); quadTo(cx, cy + r * 0.44f, cx - r * 0.24f, cy + r * 0.24f) }, stroke)
+    }
+
+    private fun drawMouth(canvas: Canvas, cx: Float, cy: Float, r: Float) {
+        fill.color = Color.parseColor("#F43F5E"); canvas.drawArc(cx - r * 0.68f, cy - r * 0.32f, cx + r * 0.68f, cy + r * 0.68f, 0f, 180f, true, fill)
+        fill.color = Color.WHITE; canvas.drawRect(cx - r * 0.46f, cy + r * 0.16f, cx + r * 0.46f, cy + r * 0.32f, fill)
+        fill.color = Color.parseColor("#FB7185"); canvas.drawOval(cx - r * 0.30f, cy + r * 0.42f, cx + r * 0.30f, cy + r * 0.64f, fill)
     }
 }

@@ -15,6 +15,7 @@ import com.linguaflow.app.core.audio.NativeSpeechEngine
 import com.linguaflow.app.core.data.ExerciseBankRepository
 import com.linguaflow.app.core.profile.ProfileManager
 import com.linguaflow.app.ui.theme.GlassThemeEngine
+import com.linguaflow.app.ui.visual.KidsUiIconView
 import com.linguaflow.app.ui.theme.GlassTouchHelper
 import com.linguaflow.app.ui.visual.ConfettiOverlayView
 import com.linguaflow.app.ui.visual.SmartVisualCardView
@@ -34,7 +35,7 @@ class CvcBlendingActivity : AppCompatActivity() {
         words = ExerciseBankRepository.getAllCvcWords().shuffled()
         setContentView(R.layout.activity_scroll_shell)
         rootLayout = findViewById(R.id.shell_root); container = findViewById(R.id.shell_container)
-        findViewById<TextView>(R.id.shell_btn_back).setOnClickListener { finish() }
+        findViewById<KidsUiIconView>(R.id.shell_btn_back).apply { GlassTouchHelper.attachSpring(this) }.setOnClickListener { finish() }
         render()
     }
 
@@ -46,7 +47,7 @@ class CvcBlendingActivity : AppCompatActivity() {
         WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = !palette.isDark; isAppearanceLightNavigationBars = !palette.isDark }
         rootLayout.background = GlassThemeEngine.auroraBackground(palette)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 16f)
-        findViewById<TextView>(R.id.shell_btn_back).setTextColor(palette.textPrimary)
+        findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
         findViewById<TextView>(R.id.shell_title).apply { text = "🧲 Phòng Ghép Vần CVC"; setTextColor(palette.textPrimary) }
 
         container.removeAllViews()

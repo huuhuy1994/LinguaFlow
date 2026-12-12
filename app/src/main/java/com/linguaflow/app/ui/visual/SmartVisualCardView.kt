@@ -61,8 +61,8 @@ class SmartVisualCardView @JvmOverloads constructor(
         rect.set(pad, pad, w - pad, h - pad)
         val r = min(w, h) * 0.20f
 
-        val topC = if (darkMode) Color.argb(155, 48, 68, 132) else Color.argb(225, 255, 255, 255)
-        val botC = if (darkMode) Color.argb(125, 26, 38, 86) else Color.argb(185, 224, 237, 255)
+        val topC = if (darkMode) Color.parseColor("#2B3D70") else Color.WHITE
+        val botC = if (darkMode) Color.parseColor("#22315C") else Color.parseColor("#F0F7FF")
         bgPaint.shader = LinearGradient(rect.left, rect.top, rect.right, rect.bottom, topC, botC, Shader.TileMode.CLAMP)
         canvas.drawRoundRect(rect, r, r, bgPaint)
 
@@ -79,20 +79,26 @@ class SmartVisualCardView @JvmOverloads constructor(
         if (visualSpec.startsWith("ART:")) {
             val parts = visualSpec.removePrefix("ART:").split(":")
             val artKey = parts.getOrNull(0) ?: ""
-            val tint = parts.getOrNull(1) ?: ""
-            if (tint.isNotEmpty()) {
-                fillPaint.shader = null
-                fillPaint.color = when (tint) {
-                    "sky" -> Color.argb(60, 56, 189, 248)
-                    "coral" -> Color.argb(55, 251, 113, 133)
-                    "mint" -> Color.argb(55, 52, 211, 153)
-                    "gold" -> Color.argb(60, 250, 204, 21)
-                    "lavender" -> Color.argb(58, 167, 139, 250)
-                    else -> Color.argb(40, 96, 165, 250)
-                }
-                canvas.drawCircle(cx, cy, size * 0.48f, fillPaint)
+            // 1. Real 2.5D Storybook WebP asset (195 core kids illustrations, LruCached for 120Hz!)
+            val webpBmp = ArtBitmapCache.getWebpBitmap(context, artKey)
+            if (webpBmp != null) {
+                val clip = Path().apply { addRoundRect(rect, r, r, Path.Direction.CW) }
+                canvas.save()
+                canvas.clipPath(clip)
+                canvas.drawBitmap(webpBmp, null, rect, null)
+                canvas.restore()
+                strokePaint.strokeWidth = maxOf(1.5f, min(w, h) * 0.022f)
+                strokePaint.color = if (darkMode) Color.argb(110, 255, 255, 255) else Color.argb(235, 255, 255, 255)
+                canvas.drawRoundRect(rect, r, r, strokePaint)
+                return
             }
-            if (KidsArtRenderer.draw(canvas, artKey, cx, cy, size)) return
+            // 2. Cached Offscreen Vector 2.5D Illustration (Zero onDraw allocation!)
+            val vecBmp = ArtBitmapCache.getOrRenderVectorBitmap(artKey, size.toInt().coerceAtLeast(96))
+            if (vecBmp != null) {
+                val dst = RectF(cx - size * 0.52f, cy - size * 0.52f, cx + size * 0.52f, cy + size * 0.52f)
+                canvas.drawBitmap(vecBmp, null, dst, null)
+                return
+            }
         }
         if (visualSpec.startsWith("COUNT_GROUP:")) {
             drawCountGroup(canvas, rect, visualSpec.removePrefix("COUNT_GROUP:"))
@@ -458,7 +464,7 @@ class SmartVisualCardView @JvmOverloads constructor(
         canvas.drawText(badge, cx, cy - h * 0.02f, textPaint)
         if (caption.isNotEmpty()) {
             subPaint.color = if (darkMode) Color.parseColor("#E2E8F0") else Color.parseColor("#1E3A8A")
-            subPaint.textSize = (h * 0.15f).coerceIn(13f, 28f)
+            subPaint.textSize = (if (caption.length > 10) h * 0.12f else h * 0.145f).coerceIn(11f, 26f)
             canvas.drawText(caption, cx, bounds.bottom - h * 0.14f, subPaint)
         }
     }

@@ -14,6 +14,7 @@ class NativeSpeechEngine(private val context: Context) : TextToSpeech.OnInitList
 
     private var tts: TextToSpeech? = null
     private var ttsReady = false
+    private var lastSpeakMs = 0L
     private var pendingText: Pair<String, Float>? = null
     private var recognizer: SpeechRecognizer? = null
 

@@ -33,6 +33,8 @@ import com.linguaflow.app.ui.kids.BubblePopActivity
 import com.linguaflow.app.ui.kids.MemoryFlipActivity
 import com.linguaflow.app.ui.theme.GlassThemeEngine
 import com.linguaflow.app.ui.visual.SceneIllustrationView
+import com.linguaflow.app.ui.theme.GlassTouchHelper
+import com.linguaflow.app.ui.visual.KidsUiIconView
 import com.linguaflow.app.ui.visual.SmartVisualCardView
 
 class LessonActivity : AppCompatActivity() {
@@ -61,7 +63,7 @@ class LessonActivity : AppCompatActivity() {
         setContentView(R.layout.activity_scroll_shell)
         rootLayout = findViewById(R.id.shell_root)
         container = findViewById(R.id.shell_container)
-        findViewById<TextView>(R.id.shell_btn_back).setOnClickListener { finish() }
+        findViewById<KidsUiIconView>(R.id.shell_btn_back).apply { GlassTouchHelper.attachSpring(this) }.setOnClickListener { finish() }
         render()
     }
 
@@ -78,7 +80,7 @@ class LessonActivity : AppCompatActivity() {
         }
         rootLayout.background = GlassThemeEngine.auroraBackground(palette)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 16f)
-        findViewById<TextView>(R.id.shell_btn_back).setTextColor(palette.textPrimary)
+        findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
         findViewById<TextView>(R.id.shell_title).apply {
             text = "Bài ${lesson.no} · ${lesson.title} (${lesson.vi})"; setTextColor(palette.textPrimary)
         }
@@ -101,20 +103,32 @@ class LessonActivity : AppCompatActivity() {
         // 2. Smart Visual Vocab Cards + Turtle Slow 0.6x
         val vocabCard = makeCard(palette)
         vocabCard.addView(makeTitle("📘 Từ vựng chính (${lesson.vocab.size} từ)", palette, 16.5f))
-        vocabCard.addView(makeSub("Chạm 🔊 nghe chuẩn · Chạm 🐢 Rùa chậm 0.6x để bé nghe rõ âm cuối.", palette, 12.5f))
-        for (v in lesson.vocab) {
+        vocabCard.addView(makeSub("Chạm loa Xanh để nghe chuẩn · Chạm Rùa Xanh lá để nghe chậm 0.6x.", palette, 13f))
+        lesson.vocab.forEachIndexed { vIdx, v ->
+            val candy = GlassThemeEngine.candyPalette(vIdx, palette.isDark)
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                background = GlassThemeEngine.glassCard(palette, density, 16f); setPadding(dp(10), dp(8), dp(10), dp(8))
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }
+                background = GlassThemeEngine.candyCard(vIdx, palette, density, 18f); setPadding(dp(10), dp(10), dp(10), dp(12))
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(9) }
+                GlassTouchHelper.attachSpring(this)
             }
-            row.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(64), dp(64)); bind(v, palette.isDark) })
+            row.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(72), dp(72)); bind(v, palette.isDark) })
             val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(12) } }
-            col.addView(makeTitle(v.en, palette, 17f))
-            col.addView(makeSub("${v.ipa}  ·  ${v.vi}", palette, 13.5f))
+            col.addView(TextView(this).apply { text = v.en; textSize = 19f; setTypeface(null, Typeface.BOLD); setTextColor(candy.titleInk) })
+            col.addView(TextView(this).apply { text = "${v.ipa} · ${v.vi}"; textSize = 13.5f; setTextColor(candy.subInk); setPadding(0, dp(2), 0, 0) })
             row.addView(col)
-            row.addView(TextView(this).apply { text = "🔊"; textSize = 21f; setPadding(dp(8), dp(6), dp(8), dp(6)); setOnClickListener { speech.speakEnglish(v.en) } })
-            row.addView(TextView(this).apply { text = "🐢"; textSize = 21f; setPadding(dp(8), dp(6), dp(4), dp(6)); setOnClickListener { speech.speakSlowTurtle(v.en) } })
+            row.addView(KidsUiIconView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginEnd = dp(8) }
+                setIcon("speaker", Color.parseColor("#2563EB"), Color.WHITE, showBadge = true)
+                GlassTouchHelper.attachSpring(this)
+                setOnClickListener { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); speech.speakEnglish(v.en) }
+            })
+            row.addView(KidsUiIconView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(42), dp(42))
+                setIcon("turtle", Color.parseColor("#16A34A"), Color.WHITE, showBadge = true)
+                GlassTouchHelper.attachSpring(this)
+                setOnClickListener { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); speech.speakSlowTurtle(v.en) }
+            })
             row.setOnClickListener { speech.speakEnglish(v.en) }
             vocabCard.addView(row)
         }
@@ -159,8 +173,10 @@ class LessonActivity : AppCompatActivity() {
             col.addView(makeTitle(line.en, palette, 15f))
             col.addView(makeSub(line.vi, palette, 12.5f))
             lineRow.addView(col)
-            lineRow.addView(TextView(this).apply {
-                text = if (isUserTurn) "🎤" else "🔊"; textSize = 20f; setPadding(dp(8), dp(6), dp(4), dp(6))
+            lineRow.addView(KidsUiIconView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))
+                setIcon(if (isUserTurn) "mic" else "speaker", if (isUserTurn) Color.parseColor("#16A34A") else Color.parseColor("#2563EB"), Color.WHITE, showBadge = true)
+                GlassTouchHelper.attachSpring(this)
                 setOnClickListener { if (isUserTurn) startPronunciationMic(line.en, true) else speech.speakEnglish(line.en) }
             })
             dlgCard.addView(lineRow)

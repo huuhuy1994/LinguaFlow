@@ -19,6 +19,8 @@ import com.linguaflow.app.core.engine.SrsSm2Engine
 import com.linguaflow.app.core.model.SrsCard
 import com.linguaflow.app.core.profile.ProfileManager
 import com.linguaflow.app.ui.theme.GlassThemeEngine
+import com.linguaflow.app.ui.theme.GlassTouchHelper
+import com.linguaflow.app.ui.visual.KidsUiIconView
 import com.linguaflow.app.ui.visual.SmartVisualCardView
 
 class FlashcardSrsActivity : AppCompatActivity() {
@@ -42,7 +44,7 @@ class FlashcardSrsActivity : AppCompatActivity() {
         setContentView(R.layout.activity_scroll_shell)
         rootLayout = findViewById(R.id.shell_root)
         container = findViewById(R.id.shell_container)
-        findViewById<TextView>(R.id.shell_btn_back).setOnClickListener { finish() }
+        findViewById<KidsUiIconView>(R.id.shell_btn_back).apply { GlassTouchHelper.attachSpring(this) }.setOnClickListener { finish() }
 
         val p = ProfileManager.getActiveProfile()
         if (p.srsDeck.isEmpty()) {
@@ -65,7 +67,7 @@ class FlashcardSrsActivity : AppCompatActivity() {
         }
         rootLayout.background = GlassThemeEngine.auroraBackground(palette)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 16f)
-        findViewById<TextView>(R.id.shell_btn_back).setTextColor(palette.textPrimary)
+        findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
         findViewById<TextView>(R.id.shell_title).apply { text = "🧠 Flashcard 3D · Ôn tập SRS"; setTextColor(palette.textPrimary) }
 
         container.removeAllViews()
