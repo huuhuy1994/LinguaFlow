@@ -546,7 +546,7 @@ class MainActivity : AppCompatActivity() {
             background = GlassThemeEngine.pinkButton(density, 18f); setPadding(dp(16), dp(14), dp(16), dp(16))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(14) }
             GlassTouchHelper.attachSpring(this)
-            setOnClickListener { startActivity(Intent(this, ExerciseActivity::class.java).putExtra("mode", ExerciseEngine.Mode.MEGA_MIX.id).putExtra("group", p.ageGroup)) }
+            setOnClickListener { startActivity(Intent(this@MainActivity, ExerciseActivity::class.java).putExtra("mode", ExerciseEngine.Mode.MEGA_MIX.id).putExtra("group", p.ageGroup)) }
         })
 
         // SHELF 2: Interactive Picture & Phonics Labs
