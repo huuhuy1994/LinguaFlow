@@ -11,8 +11,8 @@ android {
         applicationId = "com.linguaflow.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 60000
-        versionName = "6.0.0"
+        versionCode = 61000
+        versionName = "6.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -41,7 +41,7 @@ android {
     }
 
     androidResources {
-        noCompress += listOf("gz", "webp")
+        noCompress += listOf("gz", "webp", "zip")
     }
 
     compileOptions {
