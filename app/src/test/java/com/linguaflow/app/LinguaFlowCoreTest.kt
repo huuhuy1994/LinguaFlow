@@ -105,7 +105,24 @@ class LinguaFlowCoreTest {
         assertEquals(100, exact.accuracyPercent)
         assertTrue(exact.passed)
 
-        assertEquals(30000, InAppUpdateManager.parseVersionCodeFromTag("v3.0.0"))
+        assertEquals(50000, InAppUpdateManager.parseVersionCodeFromTag("v5.0.0"))
+        val helloLesson = CurriculumRepository.getLesson("hello")!!
+        assertFalse("Hello lesson should now have full picture art", helloLesson.isAbstractLesson)
+        assertEquals("ART:hello", helloLesson.vocab.first { it.en == "hello" }.visualSpec)
         assertNotNull(CurriculumRepository.findDictWord("butterfly"))
+    }
+
+    @Test
+    fun semanticArtGuardV5Ensures195WebpAssetsAndZeroRawEmojisInCoreLessons() {
+        val artDir = File(assetsDir, "art_25d")
+        assertTrue("assets/art_25d must exist", artDir.exists() && artDir.isDirectory)
+        val webps = artDir.listFiles { f -> f.name.endsWith(".webp") }?.toList().orEmpty()
+        assertEquals("Must bundle all 195 2.5D Storybook WebP illustrations", 195, webps.size)
+
+        // Verify ZERO raw DIRECT:<emoji> left in all 110 core lessons!
+        val rawEmojiSpecs = CurriculumRepository.getAllLessons().flatMap { l ->
+            l.vocab.filter { it.visualType == VisualType.DIRECT && !it.visualSpec.startsWith("ART:") }
+        }
+        assertEquals("Core 110 lessons must have 0 raw emoji fallback specs", 0, rawEmojiSpecs.size)
     }
 }
