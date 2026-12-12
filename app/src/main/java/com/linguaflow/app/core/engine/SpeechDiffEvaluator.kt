@@ -30,10 +30,10 @@ object SpeechDiffEvaluator {
             .replace("what's", "what is")
             .replace("don't", "do not")
             .replace("let's", "let us")
-            .replace(Regex("[^a-z0-9\s]"), " ")
+            .replace(Regex("[^a-z0-9\\s]"), " ")
             .trim()
         if (cleaned.isEmpty()) return emptyList()
-        return cleaned.split(Regex("\s+")).map { digitMap[it] ?: it }
+        return cleaned.split(Regex("\\s+")).map { digitMap[it] ?: it }
     }
 
     fun evaluate(
