@@ -11,7 +11,7 @@ import java.util.zip.GZIPInputStream
 
 object DictionaryDatabase {
     private const val ASSET_GZ = "linguaflow_dict_100k.db.gz"
-    private const val DB_NAME = "linguaflow_dict_100k_v70.db"
+    private const val DB_NAME = "linguaflow_dict_100k_v71.db"
     private var db: SQLiteDatabase? = null
     @Volatile private var cachedCount: Int = -1
     @Volatile var isReady: Boolean = false
@@ -22,7 +22,7 @@ object DictionaryDatabase {
         db?.let { if (it.isOpen) { isReady = true; return it } }
         return try {
             val appCtx = context.applicationContext
-            try { appCtx.getDatabasePath("linguaflow_dict_100k_v3.db").delete(); appCtx.getDatabasePath("linguaflow_dict_100k_v52.db").delete() } catch (_: Throwable) {}
+            try { appCtx.getDatabasePath("linguaflow_dict_100k_v3.db").delete(); appCtx.getDatabasePath("linguaflow_dict_100k_v52.db").delete(); appCtx.getDatabasePath("linguaflow_dict_100k_v70.db").delete() } catch (_: Throwable) {}
 
             val dbFile = appCtx.getDatabasePath(DB_NAME)
             if (!dbFile.exists() || dbFile.length() < 65_536L) {

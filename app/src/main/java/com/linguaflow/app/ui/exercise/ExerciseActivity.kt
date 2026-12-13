@@ -332,7 +332,7 @@ class ExerciseActivity : AppCompatActivity() {
         }
         story.artKeys.take(3).forEachIndexed { idx, key ->
             artRow.addView(SmartVisualCardView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(92), dp(92)).apply { if (idx < 2) marginEnd = dp(8) }
+                layoutParams = LinearLayout.LayoutParams(dp(102), dp(102)).apply { if (idx < 2) marginEnd = dp(8) }
                 bindSpec("ART:$key", "📖", palette.isDark)
                 setOnClickListener { speech.speakEnglish(key); GlassSoundSynth.play(GlassSoundSynth.Kind.POP) }
             })
@@ -525,7 +525,7 @@ class ExerciseActivity : AppCompatActivity() {
                     setPadding(dp(10), dp(10), dp(10), dp(10))
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (idx == 0 && pair.size == 2) marginEnd = dp(10) }
                 }
-                tile.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(86), dp(86)); bind(opt, palette.isDark) })
+                tile.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(108), dp(108)); bind(opt, palette.isDark) })
                 tile.addView(makeTitle(opt.en, palette, 15f).apply {
                     gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0)
                     if (answered != null && isOdd) setTextColor(Color.WHITE)
@@ -640,7 +640,7 @@ class ExerciseActivity : AppCompatActivity() {
                     } else postRender()
                 }
             }
-            tile.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(76), dp(76)); bindSpec(spec, "🎞️", palette.isDark) })
+            tile.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(96), dp(96)); bindSpec(spec, "🎞️", palette.isDark) })
             tile.addView(TextView(this).apply { text = if (pickedPos >= 0) "#${pickedPos + 1} $cap" else cap; textSize = 11.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(if (pickedPos >= 0) Color.WHITE else palette.textPrimary); setPadding(0, dp(4), 0, 0) })
             row.addView(tile)
         }
@@ -743,7 +743,7 @@ class ExerciseActivity : AppCompatActivity() {
                     if (!dismissed) GlassTouchHelper.attachSpring(this)
                 }
                 tile.addView(SmartVisualCardView(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(dp(116), dp(116)).apply { bottomMargin = dp(6) }
+                    layoutParams = LinearLayout.LayoutParams(dp(128), dp(128)).apply { bottomMargin = dp(6) }
                     bind(opt, palette.isDark)
                 })
                 // Hide cramped labels on clean 2x2 tiles for very young kids once answered or show concise label
@@ -907,7 +907,7 @@ class ExerciseActivity : AppCompatActivity() {
         val leftCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.88f).apply { marginEnd = dp(6) } }
         val rightCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.12f).apply { marginStart = dp(6) } }
 
-        val rowHeight = dp(68)
+        val rowHeight = dp(80)
         q.matchLeft.forEachIndexed { idx, w ->
             val done = matchDoneSet.contains(w.en); val sel = matchSelectedLeft == idx
             leftCol.addView(TextView(this).apply {
@@ -948,7 +948,7 @@ class ExerciseActivity : AppCompatActivity() {
             }
             if (!q.matchByMeaning) {
                 rightTile.addView(SmartVisualCardView(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(dp(46), dp(46)).apply { marginEnd = dp(8) }
+                    layoutParams = LinearLayout.LayoutParams(dp(64), dp(64)).apply { marginEnd = dp(8) }
                     bind(w, palette.isDark)
                 })
             }
@@ -1038,6 +1038,8 @@ class ExerciseActivity : AppCompatActivity() {
             if (ratio >= 0.6) {
                 ProfileManager.setLessonGoal(l.id, 1, true)
                 p.completedLessons.add(l.id)
+                p.unlockedStickers.add(l.id)
+                ProfileManager.save()
             }
         }
         ProfileManager.addXp(xpGain)

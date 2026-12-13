@@ -181,7 +181,7 @@ object GlassThemeEngine {
         )
     }
 
-    fun accentButton(palette: Palette, density: Float, cornerDp: Float = 16f): Drawable = ToyCardDrawable(
+    fun accentButton(@Suppress("UNUSED_PARAMETER") palette: Palette, density: Float, cornerDp: Float = 16f): Drawable = ToyCardDrawable(
         faceTop = Color.parseColor("#38BDF8"),
         faceBottom = Color.parseColor("#2563EB"),
         lipColor = Color.parseColor("#1D4ED8"),

@@ -77,7 +77,7 @@ class AiTalkActivity : AppCompatActivity() {
         val topic = topics[topicIdx]
 
         val chipRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) } }
-        topics.forEachIndexed { idx, t ->
+        topics.forEachIndexed { idx, _ ->
             val sel = idx == topicIdx
             chipRow.addView(TextView(this).apply {
                 text = when (idx) { 0 -> "Thú cưng"; 1 -> "Đồ ăn"; 2 -> "Vũ trụ"; else -> "Trường học" }; textSize = 11.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
@@ -126,7 +126,7 @@ class AiTalkActivity : AppCompatActivity() {
                     GlassTouchHelper.attachSpring(this)
                     setOnClickListener { handleKidReply(hint.en, topic) }
                 }
-                tile.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(64), dp(64)); bindSpec(hint.visualSpec, "💬", palette.isDark) })
+                tile.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(82), dp(82)); bindSpec(hint.visualSpec, "💬", palette.isDark) })
                 tile.addView(TextView(this).apply { text = hint.en; textSize = 12f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary); gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
                 tile.addView(TextView(this).apply { text = hint.vi; textSize = 10.5f; setTextColor(palette.textSecondary); gravity = Gravity.CENTER })
                 hintRow.addView(tile)

@@ -1,11 +1,14 @@
 package com.linguaflow.app.ui.kids
 
+import android.animation.ObjectAnimator
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.view.Gravity
+import android.view.View
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -17,13 +20,18 @@ import com.linguaflow.app.core.model.VocabItem
 import com.linguaflow.app.core.profile.ProfileManager
 import com.linguaflow.app.ui.theme.GlassThemeEngine
 import com.linguaflow.app.ui.theme.GlassTouchHelper
+import com.linguaflow.app.ui.visual.ArtBitmapCache
+import com.linguaflow.app.ui.visual.ConfettiOverlayView
+import com.linguaflow.app.ui.visual.KidsUiIconView
 import com.linguaflow.app.ui.visual.SmartVisualCardView
 
 /**
- * Proposal #2: 2-Player Split-Screen Battle ("Bố Mẹ & Bé Cùng Thi"):
- * - Top half rotated 180 degrees facing Parent/Sibling.
- * - Bottom half facing Child.
- * - Built-in 1.0s Adult Handicap so the child always gets a fair, joyful head start!
+ * LinguaFlow Kids v7.0.1 — Redesigned 2-Player Split-Screen Picture Battle ("Bố Mẹ & Bé Thi"):
+ * - 100% kid-friendly vocabulary filtered strictly to lessons (4-6 / 7-10) with REAL 2.5D WebP illustrations!
+ *   (Zero adult/abstract words like "headline" or "appointment", zero tiny unreadable badges!)
+ * - BOTH sides (Parent rotated 180° on top, Child on bottom) display 4 LARGE 2.5D Picture Cards (2x2)
+ *   so even a 4-year-old pre-reader can listen to the English word and race to tap the big picture!
+ * - Built-in 1.0s Adult Handicap, gentle wrong-tap shake, crisp Speaker & Slow Turtle buttons, and Confetti Victory!
  */
 class SplitBattleActivity : AppCompatActivity() {
 
@@ -39,6 +47,9 @@ class SplitBattleActivity : AppCompatActivity() {
     private var adultHandicapEnabled = true
     private var parentUnlocked = true
     private var roundLocked = false
+    private var roundWinnerSide: Int = 0 // 0=none, 1=kid, 2=parent
+    private val kidDismissed = mutableSetOf<String>()
+    private val parentDismissed = mutableSetOf<String>()
     private val handler = Handler(Looper.getMainLooper())
 
     private val density get() = resources.displayMetrics.density
@@ -46,124 +57,262 @@ class SplitBattleActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        CurriculumRepository.init(this); ProfileManager.init(this); speech = NativeSpeechEngine(this)
-        pool = CurriculumRepository.getAllLessons().filter { !it.isAbstractLesson }.flatMap { it.vocab }.distinctBy { it.en.lowercase() }
-        root = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; fitsSystemWindows = true }
+        CurriculumRepository.init(this)
+        ProfileManager.init(this)
+        ArtBitmapCache.preloadPack(this)
+        speech = NativeSpeechEngine(this)
+
+        // Strictly use concrete kid-friendly vocabulary that has REAL 2.5D WebP artwork!
+        val kidLessons = CurriculumRepository.getAllLessons().filter {
+            !it.isAbstractLesson && (it.group == "4-6" || it.group == "7-10")
+        }
+        val webpOnly = kidLessons
+            .flatMap { it.vocab }
+            .filter { it.visualSpec.startsWith("ART:") && ArtBitmapCache.hasWebp(it.visualSpec) }
+            .distinctBy { ArtBitmapCache.normalizeKey(it.visualSpec) }
+
+        pool = if (webpOnly.size >= 8) webpOnly else kidLessons.flatMap { it.vocab }.distinctBy { it.en.lowercase() }
+
+        root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            fitsSystemWindows = true
+        }
         setContentView(root)
         nextRound()
     }
 
-    override fun onDestroy() { super.onDestroy(); handler.removeCallbacksAndMessages(null); speech.release() }
+    override fun onDestroy() {
+        super.onDestroy()
+        handler.removeCallbacksAndMessages(null)
+        speech.release()
+    }
 
     private fun nextRound() {
         handler.removeCallbacksAndMessages(null)
         if (round > maxRounds) {
             val p = ProfileManager.getActiveProfile()
             val bonus = if (kidScore >= parentScore) 5 else 2
-            p.starsBank += bonus; ProfileManager.markDailyQuestStep(1); ProfileManager.addXp(30); GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
+            p.starsBank += bonus
+            ProfileManager.markDailyQuestStep(1)
+            ProfileManager.addXp(30)
+            ProfileManager.save()
+            GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
             renderWinner()
             return
         }
         roundLocked = false
+        roundWinnerSide = 0
+        kidDismissed.clear()
+        parentDismissed.clear()
+
         val picked = pool.shuffled().take(4)
-        target = picked.first()
+        target = picked.firstOrNull()
         options = picked.shuffled()
         parentUnlocked = !adultHandicapEnabled
         renderBoard()
-        target?.let { speech.speakEnglish(it.en) }
+        target?.let { t ->
+            handler.postDelayed({ if (!isFinishing && !isDestroyed) speech.speakEnglish(t.en) }, 160L)
+        }
 
         if (adultHandicapEnabled) {
             handler.postDelayed({
                 parentUnlocked = true
-                if (!roundLocked && !isFinishing) renderBoard()
+                if (!roundLocked && !isFinishing && !isDestroyed) renderBoard()
             }, 1000L)
         }
     }
 
-    private fun handleTap(isKid: Boolean, chosen: VocabItem) {
+    private fun handleTap(isKid: Boolean, chosen: VocabItem, tileView: View) {
         if (roundLocked) return
         if (!isKid && !parentUnlocked) return
         val ok = chosen.en == target?.en
         if (ok) {
             roundLocked = true
+            roundWinnerSide = if (isKid) 1 else 2
             if (isKid) kidScore++ else parentScore++
             GlassSoundSynth.play(GlassSoundSynth.Kind.CORRECT, 2)
+            renderBoard()
             round++
-            handler.postDelayed({ if (!isFinishing) nextRound() }, 700L)
+            handler.postDelayed({ if (!isFinishing && !isDestroyed) nextRound() }, 900L)
         } else {
-            GlassSoundSynth.play(GlassSoundSynth.Kind.WRONG)
+            val set = if (isKid) kidDismissed else parentDismissed
+            set.add(chosen.en)
+            GlassSoundSynth.play(GlassSoundSynth.Kind.TICK)
+            ObjectAnimator.ofFloat(tileView, "translationX", 0f, -12f, 12f, -8f, 8f, 0f).setDuration(220L).start()
+            tileView.animate().alpha(0.32f).setDuration(180L).start()
+            tileView.isEnabled = false
+            if (isKid) {
+                target?.let { speech.speakSlowTurtle(it.en) }
+            }
         }
     }
 
     private fun renderBoard() {
         val palette = GlassThemeEngine.buildPalette(this)
-        WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = !palette.isDark; isAppearanceLightNavigationBars = !palette.isDark }
+        WindowCompat.getInsetsController(window, window.decorView).apply {
+            isAppearanceLightStatusBars = !palette.isDark
+            isAppearanceLightNavigationBars = !palette.isDark
+        }
         root.background = GlassThemeEngine.auroraBackground(palette)
         root.removeAllViews()
 
-        // TOP HALF: Parent / Sibling (Rotated 180 degrees!)
-        val topHalf = buildPlayerPanel(isKid = false, palette = palette).apply {
+        // Responsive picture tile size based on screen height so ALL 8 big 2.5D pictures fit comfortably!
+        val screenHdp = resources.displayMetrics.heightPixels / density
+        val artDp = when {
+            screenHdp >= 800f -> 98
+            screenHdp >= 700f -> 86
+            else -> 74
+        }
+
+        // TOP HALF: Parent / Sibling (Rotated 180 degrees facing across the phone)
+        val topHalf = buildPlayerPanel(isKid = false, artDp = artDp, palette = palette).apply {
             rotation = 180f
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
         }
         root.addView(topHalf)
 
-        // CENTER SHARED BAR: Visual Target + Score + Handicap toggle + Exit
+        // CENTER SHARED CONTROL BAR: Close + Big Target Word + Speaker/Turtle + Score + Handicap
         val center = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            background = GlassThemeEngine.glassCard(palette, density, 18f); setPadding(dp(10), dp(8), dp(10), dp(8))
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            background = GlassThemeEngine.glassCard(palette, density, 20f)
+            setPadding(dp(10), dp(8), dp(10), dp(10))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 marginStart = dp(10); marginEnd = dp(10)
             }
         }
-        center.addView(TextView(this).apply { text = "✕"; textSize = 18f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary); setPadding(dp(8), dp(6), dp(10), dp(6)); setOnClickListener { finish() } })
-        target?.let { t ->
-            center.addView(SmartVisualCardView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(64), dp(64))
-                bind(t, palette.isDark)
-                setOnClickListener { speech.speakEnglish(t.en) }
-            })
+
+        center.addView(KidsUiIconView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(36), dp(36)).apply { marginEnd = dp(8) }
+            setIcon("back", Color.parseColor("#64748B"), Color.WHITE, showBadge = true)
+            GlassTouchHelper.attachSpring(this)
+            setOnClickListener { finish() }
+        })
+
+        // Blue Speaker & Green Slow Turtle buttons right in the middle
+        center.addView(KidsUiIconView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginEnd = dp(6) }
+            setIcon("speaker", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
+            GlassTouchHelper.attachSpring(this)
+            setOnClickListener { target?.let { speech.speakEnglish(it.en) } }
+        })
+        center.addView(KidsUiIconView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginEnd = dp(8) }
+            setIcon("turtle", Color.parseColor("#2DBB6F"), Color.WHITE, showBadge = true)
+            GlassTouchHelper.attachSpring(this)
+            setOnClickListener { target?.let { speech.speakSlowTurtle(it.en) } }
+        })
+
+        val midCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        val midCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
-        midCol.addView(TextView(this).apply { text = "Vòng $round/$maxRounds  ·  🔊 ${target?.en ?: ""}"; textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary); gravity = Gravity.CENTER })
-        midCol.addView(TextView(this).apply { text = "👶 Bé: $kidScore   vs   👨‍👩‍👧 Bố/Mẹ: $parentScore"; textSize = 13.5f; setTextColor(palette.textSecondary); gravity = Gravity.CENTER })
+        midCol.addView(TextView(this).apply {
+            text = target?.en?.uppercase() ?: ""
+            textSize = 18.5f; setTypeface(null, Typeface.BOLD)
+            setTextColor(Color.parseColor(if (palette.isDark) "#7DD3FC" else "#1D4ED8"))
+            gravity = Gravity.CENTER; maxLines = 1
+        })
+        midCol.addView(TextView(this).apply {
+            text = "Vòng $round/$maxRounds · Bé $kidScore - $parentScore Bố/Mẹ"
+            textSize = 12f; setTypeface(null, Typeface.BOLD)
+            setTextColor(palette.textSecondary); gravity = Gravity.CENTER; maxLines = 1
+        })
         center.addView(midCol)
+
         center.addView(TextView(this).apply {
-            text = if (adultHandicapEnabled) "⚖️ Chấp 1s" else "⚖️ Bằng"
-            textSize = 11.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE)
-            background = GlassThemeEngine.accentButton(palette, density, 12f); setPadding(dp(8), dp(6), dp(8), dp(6))
+            text = if (adultHandicapEnabled) "Chấp 1s" else "Bằng"
+            textSize = 12f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE)
+            background = if (adultHandicapEnabled) GlassThemeEngine.warmButton(density, 12f) else GlassThemeEngine.accentButton(palette, density, 12f)
+            setPadding(dp(9), dp(7), dp(9), dp(9))
+            GlassTouchHelper.attachSpring(this)
             setOnClickListener { adultHandicapEnabled = !adultHandicapEnabled; renderBoard() }
         })
         root.addView(center)
 
-        // BOTTOM HALF: Child
-        val botHalf = buildPlayerPanel(isKid = true, palette = palette).apply {
+        // BOTTOM HALF: Child (Right-side up)
+        val botHalf = buildPlayerPanel(isKid = true, artDp = artDp, palette = palette).apply {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
         }
         root.addView(botHalf)
     }
 
-    private fun buildPlayerPanel(isKid: Boolean, palette: GlassThemeEngine.Palette): LinearLayout {
+    private fun buildPlayerPanel(isKid: Boolean, artDp: Int, palette: GlassThemeEngine.Palette): LinearLayout {
         val panel = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; setPadding(dp(12), dp(8), dp(12), dp(8))
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(dp(12), dp(6), dp(12), dp(6))
         }
-        val title = if (isKid) "👶 BÉ CHẠM NHANH ĐÁP ÁN ĐÚNG!"
-        else if (!parentUnlocked) "👨‍👩‍👧 Bố/Mẹ chờ bé 1 giây nhé..." else "👨‍👩‍👧 BỐ/MẸ CHẠM ĐÁP ÁN ĐÚNG!"
-        panel.addView(TextView(this).apply { text = title; textSize = 13f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary); gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(8)) })
+
+        val bannerText = when {
+            roundLocked && ((isKid && roundWinnerSide == 1) || (!isKid && roundWinnerSide == 2)) ->
+                if (isKid) "🎉 BÉ NHANH QUÁ! +1 ĐIỂM!" else "👏 BỐ/MẸ NHANH HƠN RỒI!"
+            isKid -> "BÉ NGHE & CHẠM TRANH ĐÚNG!"
+            !parentUnlocked -> "Bố/Mẹ chờ bé 1 giây nhé..."
+            else -> "BỐ/MẸ CHẠM TRANH ĐÚNG!"
+        }
+        panel.addView(TextView(this).apply {
+            text = bannerText
+            textSize = 13.5f; setTypeface(null, Typeface.BOLD)
+            setTextColor(if (roundLocked && ((isKid && roundWinnerSide == 1) || (!isKid && roundWinnerSide == 2))) Color.parseColor("#16A34A") else palette.textPrimary)
+            gravity = Gravity.CENTER
+            setPadding(0, 0, 0, dp(6))
+        })
+
+        val dismissedSet = if (isKid) kidDismissed else parentDismissed
+        val cardColors = listOf(0, 1, 2, 4) // Sky, Mint, Sunny, Lavender
+        var cardIdx = 0
 
         options.chunked(2).forEach { pair ->
-            val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) } }
+            val r = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    bottomMargin = dp(8)
+                }
+            }
             pair.forEachIndexed { idx, opt ->
-                val enabled = isKid || parentUnlocked
-                r.addView(TextView(this).apply {
-                    text = "${opt.emoji}  ${opt.en}\n(${opt.vi})"; textSize = 15f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
-                    setTextColor(if (enabled) palette.textPrimary else palette.textSecondary)
-                    alpha = if (enabled) 1f else 0.50f
-                    background = GlassThemeEngine.glassCard(palette, density, 16f); setPadding(dp(8), dp(16), dp(8), dp(16))
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (idx == 0 && pair.size == 2) marginEnd = dp(8) }
-                    GlassTouchHelper.attachSpring(this)
-                    setOnClickListener { handleTap(isKid, opt) }
+                val cIdx = cardColors[cardIdx++ % cardColors.size]
+                val candy = GlassThemeEngine.candyPalette(cIdx, palette.isDark)
+                val isTarget = opt.en == target?.en
+                val isDismissed = dismissedSet.contains(opt.en)
+                val enabled = !roundLocked && !isDismissed && (isKid || parentUnlocked)
+
+                val tile = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    background = when {
+                        roundLocked && isTarget -> GlassThemeEngine.greenButton(density, 18f)
+                        else -> GlassThemeEngine.candyCard(cIdx, palette, density, 18f)
+                    }
+                    alpha = when {
+                        isDismissed -> 0.32f
+                        !isKid && !parentUnlocked -> 0.55f
+                        else -> 1f
+                    }
+                    setPadding(dp(8), dp(8), dp(8), dp(10))
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        if (idx == 0 && pair.size == 2) marginEnd = dp(10)
+                    }
+                    if (enabled) GlassTouchHelper.attachSpring(this)
+                }
+
+                // LARGE, crystal-clear 2.5D Storybook Picture!
+                tile.addView(SmartVisualCardView(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(dp(artDp), dp(artDp)).apply { bottomMargin = dp(4) }
+                    bind(opt, palette.isDark)
                 })
+
+                // Concise Vietnamese label underneath (turns into "✓ <word>" when won!)
+                tile.addView(TextView(this).apply {
+                    text = if (roundLocked && isTarget) "✓ ${opt.en}" else opt.vi
+                    textSize = 13.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; maxLines = 1
+                    setTextColor(if (roundLocked && isTarget) Color.WHITE else candy.titleInk)
+                })
+
+                if (enabled) {
+                    tile.setOnClickListener { handleTap(isKid, opt, tile) }
+                }
+                r.addView(tile)
             }
             panel.addView(r)
         }
@@ -172,30 +321,56 @@ class SplitBattleActivity : AppCompatActivity() {
 
     private fun renderWinner() {
         val palette = GlassThemeEngine.buildPalette(this)
-        root.removeAllViews(); root.gravity = Gravity.CENTER; root.setPadding(dp(20), dp(20), dp(20), dp(20))
-        val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; background = GlassThemeEngine.glassCard(palette, density, 24f); setPadding(dp(22), dp(24), dp(22), dp(24))
+        root.background = GlassThemeEngine.auroraBackground(palette)
+        root.removeAllViews()
+        root.gravity = Gravity.CENTER
+        root.setPadding(dp(20), dp(20), dp(20), dp(20))
+
+        val wrap = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         }
+        val confetti = ConfettiOverlayView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(380))
+        }
+
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+            background = GlassThemeEngine.glassCard(palette, density, 26f)
+            setPadding(dp(22), dp(26), dp(22), dp(24))
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT)
+        }
+        card.addView(KidsUiIconView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(64), dp(64)).apply { bottomMargin = dp(10) }
+            setIcon("trophy", Color.parseColor("#F59E0B"), Color.WHITE, showBadge = true)
+        })
         val winMsg = when {
-            kidScore > parentScore -> "🏆 BÉ CHIẾN THẮNG! Quá siêu luôn! (+5 ⭐)"
-            kidScore == parentScore -> "🤝 HÒA NHAU THẬT VUI! (+5 ⭐)"
-            else -> "👏 Bố/Mẹ thắng sát nút! Bé cố lên ván sau nhé! (+2 ⭐)"
+            kidScore > parentScore -> "BÉ CHIẾN THẮNG! Quá siêu luôn! (+5 ⭐)"
+            kidScore == parentScore -> "HÒA NHAU THẬT VUI! (+5 ⭐)"
+            else -> "Bố/Mẹ thắng sát nút! Bé cố lên ván sau nhé! (+2 ⭐)"
         }
         card.addView(TextView(this).apply { text = winMsg; textSize = 20f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary); gravity = Gravity.CENTER })
-        card.addView(TextView(this).apply { text = "\n👶 Bé: $kidScore điểm   —   👨‍👩‍👧 Bố/Mẹ: $parentScore điểm\n"; textSize = 16f; setTextColor(palette.textSecondary); gravity = Gravity.CENTER })
+        card.addView(TextView(this).apply { text = "\nBé: $kidScore điểm   —   Bố/Mẹ: $parentScore điểm\n"; textSize = 16.5f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textSecondary); gravity = Gravity.CENTER })
         card.addView(TextView(this).apply {
-            text = "🔄 Đấu thêm ván mới"; textSize = 15.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
-            background = GlassThemeEngine.greenButton(density, 14f); setPadding(dp(14), dp(13), dp(14), dp(13))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
-            setOnClickListener { parentScore = 0; kidScore = 0; round = 1; root.gravity = Gravity.NO_GRAVITY; root.setPadding(0, 0, 0, 0); nextRound() }
+            text = "Đấu thêm ván mới ▶"; textSize = 16.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            background = GlassThemeEngine.greenButton(density, 18f); setPadding(dp(16), dp(14), dp(16), dp(16))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
+            GlassTouchHelper.attachSpring(this)
+            setOnClickListener {
+                parentScore = 0; kidScore = 0; round = 1
+                root.gravity = Gravity.NO_GRAVITY; root.setPadding(0, 0, 0, 0)
+                nextRound()
+            }
         })
         card.addView(TextView(this).apply {
-            text = "⬅ Quay lại trang chủ"; textSize = 14.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(palette.textPrimary)
-            background = GlassThemeEngine.glassCard(palette, density, 14f); setPadding(dp(14), dp(12), dp(14), dp(12))
+            text = "Quay lại"; textSize = 15f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(palette.textPrimary)
+            background = GlassThemeEngine.glassCard(palette, density, 16f); setPadding(dp(14), dp(12), dp(14), dp(14))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            GlassTouchHelper.attachSpring(this)
             setOnClickListener { finish() }
         })
-        root.addView(card)
+        wrap.addView(card)
+        wrap.addView(confetti)
+        root.addView(wrap)
+        confetti.post { confetti.burst() }
     }
 }

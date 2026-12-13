@@ -1,9 +1,13 @@
 package com.linguaflow.app.ui.kids
 
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
+import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
@@ -12,12 +16,18 @@ import androidx.core.view.WindowCompat
 import com.linguaflow.app.R
 import com.linguaflow.app.core.audio.GlassSoundSynth
 import com.linguaflow.app.core.data.CurriculumRepository
+import com.linguaflow.app.core.data.KidsTopicCatalog
 import com.linguaflow.app.core.profile.ProfileManager
 import com.linguaflow.app.ui.theme.GlassThemeEngine
 import com.linguaflow.app.ui.theme.GlassTouchHelper
+import com.linguaflow.app.ui.visual.ConfettiOverlayView
 import com.linguaflow.app.ui.visual.KidsUiIconView
 import com.linguaflow.app.ui.visual.RobotMascotView
+import com.linguaflow.app.ui.visual.SmartVisualCardView
 
+/**
+ * LinguaFlow Kids v7.1 — Sunny Pet Garden, Robot Wardrobe & Real 2.5D Sticker Album (Matching Sketch 2!)
+ */
 class StickerWardrobeActivity : AppCompatActivity() {
 
     private lateinit var rootLayout: LinearLayout
@@ -47,60 +57,151 @@ class StickerWardrobeActivity : AppCompatActivity() {
             isAppearanceLightNavigationBars = !palette.isDark
         }
         rootLayout.background = GlassThemeEngine.auroraBackground(palette)
-        findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 16f)
+        findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 18f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
-        findViewById<TextView>(R.id.shell_title).apply { text = "🤖 Tủ đồ Robot & Sổ Sticker"; setTextColor(palette.textPrimary) }
+        findViewById<TextView>(R.id.shell_title).apply { text = "Vườn Thú Cưng & Sticker"; setTextColor(palette.textPrimary) }
 
         container.removeAllViews()
 
-        // 1. Live Robot Showcase
-        val previewCard = makeCard(palette).apply { gravity = Gravity.CENTER_HORIZONTAL }
+        val pets = listOf(
+            Triple("cloud_cat", "Mèo Mây", "ART:cat"),
+            Triple("moon_rabbit", "Thỏ Trăng", "ART:rabbit"),
+            Triple("green_dino", "Khủng Long", "ART:dinosaur")
+        )
+        val curPet = pets.firstOrNull { it.first == p.selectedPetId } ?: pets.first()
+
+        // 1. Sunny Pastel Pet Garden Hero (Robot Lingua + Active 2.5D Pet Side-by-Side!)
+        val gardenWrap = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
+        }
+        val confetti = ConfettiOverlayView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(240))
+        }
+        val gardenCard = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+            background = GlassThemeEngine.candyCard(1, palette, density, 24f)
+            setPadding(dp(16), dp(14), dp(16), dp(16))
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT)
+        }
+
+        val stageRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
+        }
         val robot = RobotMascotView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(136), dp(148))
+            layoutParams = LinearLayout.LayoutParams(dp(112), dp(120)).apply { marginEnd = dp(16) }
             setAccessory(p.equippedAccessory)
         }
+        val petArt = SmartVisualCardView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(112), dp(112))
+            bindSpec(curPet.third, "🐱", palette.isDark)
+        }
         robot.setOnClickListener { robot.bounceCheer(); GlassSoundSynth.play(GlassSoundSynth.Kind.POP) }
-        previewCard.addView(robot)
-        previewCard.addView(makeTitle("⭐ Kho sao của bé: ${p.starsBank} sao vàng", palette, 18f).apply { gravity = Gravity.CENTER; setPadding(0, dp(6), 0, dp(2)) })
-        previewCard.addView(makeSub("Hoàn thành bài học & trò chơi để nhận thêm sao mở đồ cho Robot Lingua nhé!", palette, 13f).apply { gravity = Gravity.CENTER })
-        container.addView(previewCard)
+        petArt.setOnClickListener { bounce(petArt); GlassSoundSynth.play(GlassSoundSynth.Kind.POP) }
+        stageRow.addView(robot); stageRow.addView(petArt)
+        gardenCard.addView(stageRow)
 
-        val petCard = makeCard(palette)
-        val pets = listOf(Triple("cloud_cat", "☁️🐱 Mèo Mây", "Thích nghe bé đọc từ"), Triple("moon_rabbit", "🌙🐰 Thỏ Trăng", "Mê nhất Bubble Pop"), Triple("green_dino", "🌿🦖 Khủng Long Xanh", "Chinh phục 1.000 bài"))
-        val curPet = pets.firstOrNull { it.first == p.selectedPetId } ?: pets.first()
-        petCard.addView(makeTitle("🐾 Thú cưng đồng hành: ${curPet.second}", palette, 16.5f))
-        petCard.addView(makeSub("Trạng thái: ${ProfileManager.petEvolutionStage(p.petXp)} · Kinh nghiệm: ${p.petXp} XP", palette, 13.5f))
-        val petRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) } }
+        val gardenCandy = GlassThemeEngine.candyPalette(1, palette.isDark)
+        gardenCard.addView(TextView(this).apply {
+            text = "${curPet.second} · ${ProfileManager.petEvolutionStage(p.petXp)}"
+            textSize = 17.5f; setTypeface(null, Typeface.BOLD); setTextColor(gardenCandy.titleInk); gravity = Gravity.CENTER
+        })
+        gardenCard.addView(TextView(this).apply {
+            text = "⭐ ${p.starsBank} sao vàng   ·   ${p.petXp} XP"
+            textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#D97706")); gravity = Gravity.CENTER
+            setPadding(0, dp(2), 0, dp(10))
+        })
+
+        // Pet Switcher Chips (Unclipped Vietnamese names!)
+        val petRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
+        }
         pets.forEachIndexed { idx, (pid, pname, _) ->
             val sel = p.selectedPetId == pid
             petRow.addView(TextView(this).apply {
-                text = pname.substringBefore(" ") + "\n" + pname.substringAfter(" ").take(9); textSize = 12f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
-                setTextColor(if (sel) Color.WHITE else palette.textPrimary); background = GlassThemeEngine.chipBg(palette, sel, density); setPadding(dp(6), dp(8), dp(6), dp(8))
+                text = pname; textSize = 13f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+                setTextColor(if (sel) Color.WHITE else palette.textPrimary)
+                background = GlassThemeEngine.chipBg(palette, sel, density)
+                setPadding(dp(6), dp(9), dp(6), dp(11))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (idx < 2) marginEnd = dp(6) }
-                setOnClickListener { p.selectedPetId = pid; ProfileManager.save(); postRender() }
+                GlassTouchHelper.attachSpring(this)
+                setOnClickListener { p.selectedPetId = pid; ProfileManager.save(); GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); postRender() }
             })
         }
-        petCard.addView(petRow)
-        petCard.addView(TextView(this).apply {
-            text = "🍎 Cho thú cưng ăn & tiến hóa (-3 ⭐ → +20 XP)"; textSize = 14f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
-            background = GlassThemeEngine.greenButton(density, 14f); setPadding(dp(12), dp(11), dp(12), dp(11))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) }
-            setOnClickListener { val (ok, msg) = ProfileManager.feedVirtualPet(3); GlassSoundSynth.play(if (ok) GlassSoundSynth.Kind.FANFARE else GlassSoundSynth.Kind.WRONG); Toast.makeText(this@StickerWardrobeActivity, msg, Toast.LENGTH_SHORT).show(); postRender() }
-        })
-        container.addView(petCard)
+        gardenCard.addView(petRow)
 
-        // 2. Wardrobe Accessories
+        // 3 Vibrant Food & Toy Reward Cards (Matching Sketch 2: Sữa 5⭐ · Bánh cá 8⭐ · Vương miện 15⭐!)
+        val treatRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        }
+        data class Treat(val art: String, val label: String, val cost: Int, val xp: Int, val cIdx: Int, val unlockCrown: Boolean = false)
+        val treats = listOf(
+            Treat("ART:milk", "Sữa tươi", 5, 25, 0),
+            Treat("ART:fish", "Bánh cá", 8, 45, 2),
+            Treat("ART:crown", "Vương miện", 15, 100, 3, unlockCrown = true)
+        )
+        treats.forEachIndexed { idx, tr ->
+            val tc = GlassThemeEngine.candyPalette(tr.cIdx, palette.isDark)
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+                background = GlassThemeEngine.candyCard(tr.cIdx, palette, density, 18f)
+                setPadding(dp(6), dp(10), dp(6), dp(10))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (idx < 2) marginEnd = dp(8) }
+                GlassTouchHelper.attachSpring(this)
+                setOnClickListener {
+                    if (p.starsBank < tr.cost) {
+                        GlassSoundSynth.play(GlassSoundSynth.Kind.WRONG)
+                        Toast.makeText(this@StickerWardrobeActivity, "Bé cần ${tr.cost} ⭐ (hiện có ${p.starsBank} ⭐). Học thêm 1 bài để nhận sao nhé!", Toast.LENGTH_SHORT).show()
+                        return@setOnClickListener
+                    }
+                    p.starsBank -= tr.cost
+                    p.petXp += tr.xp
+                    if (tr.unlockCrown) {
+                        p.unlockedAccessories.add("crown")
+                        p.equippedAccessory = "crown"
+                    }
+                    ProfileManager.save()
+                    confetti.burst()
+                    GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
+                    Toast.makeText(this@StickerWardrobeActivity, "🎉 ${curPet.second} thích mê ${tr.label}! +${tr.xp} XP!", Toast.LENGTH_SHORT).show()
+                    postRender()
+                }
+            }
+            card.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(58), dp(58)); bindSpec(tr.art, "⭐", palette.isDark) })
+            card.addView(TextView(this).apply { text = tr.label; textSize = 12.5f; setTypeface(null, Typeface.BOLD); setTextColor(tc.titleInk); gravity = Gravity.CENTER; setPadding(0, dp(4), 0, dp(4)) })
+            card.addView(TextView(this).apply {
+                text = "${tr.cost} ⭐"; textSize = 12.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE); gravity = Gravity.CENTER
+                background = GlassThemeEngine.greenButton(density, 10f); setPadding(dp(10), dp(4), dp(10), dp(5))
+            })
+            treatRow.addView(card)
+        }
+        gardenCard.addView(treatRow)
+
+        gardenWrap.addView(gardenCard)
+        gardenWrap.addView(confetti)
+        container.addView(gardenWrap)
+
+        // 2. Wardrobe Accessories for Robot Lingua
         val wardCard = makeCard(palette)
-        wardCard.addView(makeTitle("👒 Tủ phụ kiện cho Robot Lingua", palette, 16.5f))
+        wardCard.addView(makeTitle("Tủ phụ kiện cho Robot Lingua", palette, 16.5f))
         CurriculumRepository.accessories.forEach { acc ->
             val unlocked = p.unlockedAccessories.contains(acc.id)
             val equipped = p.equippedAccessory == acc.id
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-                background = GlassThemeEngine.glassCard(palette, density, 14f); setPadding(dp(12), dp(10), dp(12), dp(10))
+                background = GlassThemeEngine.glassCard(palette, density, 16f); setPadding(dp(12), dp(10), dp(12), dp(12))
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }
             }
-            row.addView(TextView(this).apply { text = acc.emoji; textSize = 28f; setPadding(0, 0, dp(10), 0) })
+            val accArt = when (acc.id) {
+                "crown" -> "ART:crown"
+                "glasses" -> "ART:glasses"
+                "hat" -> "ART:hat"
+                "cape" -> "ART:cape"
+                else -> "ART:star"
+            }
+            row.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginEnd = dp(10) }; bindSpec(accArt, acc.emoji, palette.isDark) })
             val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
             col.addView(makeTitle(acc.nameVi, palette, 15f))
             col.addView(makeSub(acc.description, palette, 12.5f))
@@ -109,7 +210,7 @@ class StickerWardrobeActivity : AppCompatActivity() {
                 text = when {
                     equipped -> "✓ Đang mặc"
                     unlocked -> "Mặc ngay"
-                    else -> "Mở (${acc.starCost} ⭐)"
+                    else -> "${acc.starCost} ⭐"
                 }
                 textSize = 12.5f; setTypeface(null, Typeface.BOLD)
                 setTextColor(if (equipped || !unlocked) Color.WHITE else palette.textPrimary)
@@ -118,7 +219,8 @@ class StickerWardrobeActivity : AppCompatActivity() {
                     unlocked -> GlassThemeEngine.glassCard(palette, density, 12f)
                     else -> GlassThemeEngine.accentButton(palette, density, 12f)
                 }
-                setPadding(dp(12), dp(8), dp(12), dp(8))
+                setPadding(dp(12), dp(8), dp(12), dp(10))
+                GlassTouchHelper.attachSpring(this)
                 setOnClickListener {
                     val (ok, msg) = ProfileManager.unlockOrEquipAccessory(acc.id)
                     GlassSoundSynth.play(if (ok) GlassSoundSynth.Kind.BADGE else GlassSoundSynth.Kind.WRONG)
@@ -130,35 +232,58 @@ class StickerWardrobeActivity : AppCompatActivity() {
         }
         container.addView(wardCard)
 
-        // 3. 110-Lesson Sticker Album
+        // 3. Real 2.5D Storybook Sticker Album (120 Kids Lessons!)
         val albumCard = makeCard(palette)
-        val allLessons = CurriculumRepository.getAllLessons()
-        albumCard.addView(makeTitle("🏷️ Sổ Dán Hình của bé (${p.unlockedStickers.size}/${allLessons.size})", palette, 16.5f))
-        albumCard.addView(makeSub("Hoàn thành đủ 4 mục tiêu mỗi bài học để mở khóa nhãn dán sáng màu!", palette, 12.5f))
+        val kidLessons = KidsTopicCatalog.clusters.flatMap { it.lessonIds }.distinct().mapNotNull { CurriculumRepository.getLesson(it) }
+        val unlockedCount = kidLessons.count { p.unlockedStickers.contains(it.id) || p.completedLessons.contains(it.id) }
+        albumCard.addView(makeTitle("Bộ sưu tập Sticker 2.5D ($unlockedCount/${kidLessons.size})", palette, 16.5f))
+        albumCard.addView(makeSub("Hoàn thành mỗi bài học để mở khóa nhãn dán tranh 2.5D lấp lánh!", palette, 12.5f))
 
-        allLessons.chunked(5).forEach { rowItems ->
+        kidLessons.chunked(4).forEach { rowItems ->
             val r = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }
             }
-            rowItems.forEach { l ->
-                val got = p.unlockedStickers.contains(l.id)
-                r.addView(TextView(this).apply {
-                    text = if (got) "${l.emoji}\n${l.title.take(6)}" else "🔒\n#${l.no}"
-                    textSize = if (got) 13f else 11.5f; gravity = Gravity.CENTER; setTypeface(null, Typeface.BOLD)
+            rowItems.forEachIndexed { cIdx, l ->
+                val got = p.unlockedStickers.contains(l.id) || p.completedLessons.contains(l.id)
+                val firstV = l.vocab.firstOrNull()
+                val slot = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+                    background = if (got) GlassThemeEngine.candyCard(2, palette, density, 14f) else GlassThemeEngine.glassCard(palette, density, 14f)
+                    alpha = if (got) 1f else 0.48f
+                    setPadding(dp(4), dp(8), dp(4), dp(8))
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (cIdx < 3) marginEnd = dp(6) }
+                }
+                if (got && firstV != null) {
+                    slot.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(54), dp(54)); bind(firstV, palette.isDark) })
+                } else {
+                    slot.addView(KidsUiIconView(this).apply {
+                        layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply { topMargin = dp(6); bottomMargin = dp(6) }
+                        setIcon("lock", Color.parseColor("#CBD5E1"), Color.parseColor("#64748B"), true)
+                    })
+                }
+                slot.addView(TextView(this).apply {
+                    text = l.vi.take(10); textSize = 11f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; maxLines = 1
                     setTextColor(if (got) palette.textPrimary else palette.textSecondary)
-                    alpha = if (got) 1f else 0.45f
-                    background = GlassThemeEngine.glassCard(palette, density, 12f); setPadding(dp(4), dp(8), dp(4), dp(8))
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(4) }
+                    setPadding(0, dp(3), 0, 0)
                 })
+                r.addView(slot)
             }
+            // Pad incomplete final row
+            repeat(4 - rowItems.size) { r.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) }) }
             albumCard.addView(r)
         }
         container.addView(albumCard)
     }
 
+    private fun bounce(v: View) {
+        val sx = ObjectAnimator.ofFloat(v, "scaleX", 1f, 1.12f, 1f).setDuration(240L)
+        val sy = ObjectAnimator.ofFloat(v, "scaleY", 1f, 1.12f, 1f).setDuration(240L)
+        AnimatorSet().apply { playTogether(sx, sy); start() }
+    }
+
     private fun makeCard(p: GlassThemeEngine.Palette) = LinearLayout(this).apply {
-        orientation = LinearLayout.VERTICAL; background = GlassThemeEngine.glassCard(p, density, 20f); setPadding(dp(16), dp(14), dp(16), dp(14))
+        orientation = LinearLayout.VERTICAL; background = GlassThemeEngine.glassCard(p, density, 22f); setPadding(dp(16), dp(14), dp(16), dp(16))
         layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
     }
     private fun makeTitle(t: String, p: GlassThemeEngine.Palette, sp: Float) = TextView(this).apply { text = t; textSize = sp; setTypeface(null, Typeface.BOLD); setTextColor(p.textPrimary) }

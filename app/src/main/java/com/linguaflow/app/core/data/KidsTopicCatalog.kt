@@ -1,5 +1,7 @@
 package com.linguaflow.app.core.data
 
+import com.linguaflow.app.core.model.Lesson
+
 /**
  * Organizes all 160 curated base lessons into 6 Vibrant Storybook Topic Clusters (28 Topics)
  * so kids can jump straight into Numbers 0-100, Colors & Shapes, Body Parts, Professions,
@@ -108,4 +110,17 @@ object KidsTopicCatalog {
     )
 
     fun findCluster(id: String): TopicCluster = clusters.firstOrNull { it.id == id } ?: clusters.first()
+
+    /**
+     * Returns the next uncompleted kid-safe curated lesson from our 6 Storybook Topic Clusters
+     * (guaranteed 100% 2.5D WebP / Parametric illustrated, ZERO university/adult words!).
+     */
+    fun nextUncompletedLesson(completed: Set<String>, preferredGroup: String = "4-6"): Lesson? {
+        val orderedIds = clusters.flatMap { it.lessonIds }.distinct()
+        val curated = orderedIds.mapNotNull { CurriculumRepository.getLesson(it) }
+        val groupMatched = curated.firstOrNull { it.group == preferredGroup && !completed.contains(it.id) }
+        return groupMatched
+            ?: curated.firstOrNull { !completed.contains(it.id) }
+            ?: curated.firstOrNull()
+    }
 }

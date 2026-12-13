@@ -135,7 +135,7 @@ object KidsVectorFallbackRenderer {
         canvas.drawCircle(cx + r * 0.18f, cy - r * 0.78f, r * 0.08f, fill)
     }
 
-    private fun drawLightningGear(canvas: Canvas, cx: Float, cy: Float, r: Float, k: String) {
+    private fun drawLightningGear(canvas: Canvas, cx: Float, cy: Float, r: Float, @Suppress("UNUSED_PARAMETER") k: String) {
         drawPastelBackdrop(canvas, cx, cy, r, "#FEF9C3", "#FFEDD5")
         if (k in listOf("electricity", "power")) {
             val bolt = Path().apply {
@@ -155,7 +155,7 @@ object KidsVectorFallbackRenderer {
         }
     }
 
-    private fun drawCodeGlobe(canvas: Canvas, cx: Float, cy: Float, r: Float, k: String) {
+    private fun drawCodeGlobe(canvas: Canvas, cx: Float, cy: Float, r: Float, @Suppress("UNUSED_PARAMETER") k: String) {
         drawPastelBackdrop(canvas, cx, cy, r, "#DBEAFE", "#E0E7FF")
         if (k == "internet") {
             fill.color = Color.parseColor("#38BDF8"); canvas.drawCircle(cx, cy, r * 0.66f, fill); canvas.drawCircle(cx, cy, r * 0.66f, stroke)
@@ -168,7 +168,7 @@ object KidsVectorFallbackRenderer {
         }
     }
 
-    private fun drawEcoScene(canvas: Canvas, cx: Float, cy: Float, r: Float, k: String) {
+    private fun drawEcoScene(canvas: Canvas, cx: Float, cy: Float, r: Float, @Suppress("UNUSED_PARAMETER") k: String) {
         drawPastelBackdrop(canvas, cx, cy, r, "#DCFCE7", "#BAE6FD")
         if (k == "solar panel") {
             fill.color = Color.parseColor("#FACC15"); canvas.drawCircle(cx - r * 0.44f, cy - r * 0.52f, r * 0.22f, fill)
@@ -188,7 +188,7 @@ object KidsVectorFallbackRenderer {
         }
     }
 
-    private fun drawEmergencyBadge(canvas: Canvas, cx: Float, cy: Float, r: Float, k: String) {
+    private fun drawEmergencyBadge(canvas: Canvas, cx: Float, cy: Float, r: Float, @Suppress("UNUSED_PARAMETER") k: String) {
         drawPastelBackdrop(canvas, cx, cy, r, "#FEE2E2", "#FFEDD5")
         fill.color = Color.WHITE; canvas.drawRoundRect(cx - r * 0.74f, cy - r * 0.34f, cx + r * 0.74f, cy + r * 0.44f, r * 0.20f, r * 0.20f, fill)
         canvas.drawRoundRect(cx - r * 0.74f, cy - r * 0.34f, cx + r * 0.74f, cy + r * 0.44f, r * 0.20f, r * 0.20f, stroke)
@@ -200,7 +200,7 @@ object KidsVectorFallbackRenderer {
         canvas.drawCircle(cx - r * 0.42f, cy + r * 0.48f, r * 0.16f, fill); canvas.drawCircle(cx + r * 0.42f, cy + r * 0.48f, r * 0.16f, fill)
     }
 
-    private fun drawHealthKit(canvas: Canvas, cx: Float, cy: Float, r: Float, k: String) {
+    private fun drawHealthKit(canvas: Canvas, cx: Float, cy: Float, r: Float, @Suppress("UNUSED_PARAMETER") k: String) {
         drawPastelBackdrop(canvas, cx, cy, r, "#CCFBF1", "#DBEAFE")
         fill.color = Color.WHITE; canvas.drawRoundRect(cx - r * 0.68f, cy - r * 0.48f, cx + r * 0.68f, cy + r * 0.58f, r * 0.20f, r * 0.20f, fill)
         canvas.drawRoundRect(cx - r * 0.68f, cy - r * 0.48f, cx + r * 0.68f, cy + r * 0.58f, r * 0.20f, r * 0.20f, stroke)
@@ -221,7 +221,7 @@ object KidsVectorFallbackRenderer {
         canvas.drawPath(crown, fill); canvas.drawPath(crown, stroke)
     }
 
-    private fun drawTrophyTorch(canvas: Canvas, cx: Float, cy: Float, r: Float, k: String) {
+    private fun drawTrophyTorch(canvas: Canvas, cx: Float, cy: Float, r: Float, @Suppress("UNUSED_PARAMETER") k: String) {
         drawPastelBackdrop(canvas, cx, cy, r, "#FEF9C3", "#FDE68A")
         fill.color = Color.parseColor("#F59E0B")
         canvas.drawRoundRect(cx - r * 0.48f, cy - r * 0.62f, cx + r * 0.48f, cy + r * 0.14f, r * 0.28f, r * 0.28f, fill)
@@ -231,7 +231,7 @@ object KidsVectorFallbackRenderer {
         drawStar5(canvas, cx, cy - r * 0.24f, r * 0.24f, Color.WHITE)
     }
 
-    private fun drawActiveKidBadge(canvas: Canvas, cx: Float, cy: Float, r: Float, k: String) {
+    private fun drawActiveKidBadge(canvas: Canvas, cx: Float, cy: Float, r: Float, @Suppress("UNUSED_PARAMETER") k: String) {
         drawPastelBackdrop(canvas, cx, cy, r, "#DCFCE7", "#DBEAFE")
         fill.color = Color.parseColor("#FFD7B5"); canvas.drawCircle(cx, cy - r * 0.42f, r * 0.24f, fill); canvas.drawCircle(cx, cy - r * 0.42f, r * 0.24f, stroke)
         stroke.color = Color.parseColor("#2563EB"); stroke.strokeWidth = r * 0.14f
@@ -251,7 +251,7 @@ object KidsVectorFallbackRenderer {
         }
     }
 
-    private fun drawMusicBadge(canvas: Canvas, cx: Float, cy: Float, r: Float, k: String) {
+    private fun drawMusicBadge(canvas: Canvas, cx: Float, cy: Float, r: Float, @Suppress("UNUSED_PARAMETER") k: String) {
         drawPastelBackdrop(canvas, cx, cy, r, "#F3E8FF", "#FCE7F3")
         fill.color = Color.parseColor("#EC4899")
         canvas.drawOval(cx - r * 0.52f, cy + r * 0.24f, cx - r * 0.10f, cy + r * 0.60f, fill)
@@ -271,14 +271,14 @@ object KidsVectorFallbackRenderer {
         drawStar5(canvas, cx, cy - r * 0.76f, r * 0.18f, Color.parseColor("#FACC15"))
     }
 
-    private fun drawHistoryMonument(canvas: Canvas, cx: Float, cy: Float, r: Float, k: String) {
+    private fun drawHistoryMonument(canvas: Canvas, cx: Float, cy: Float, r: Float, @Suppress("UNUSED_PARAMETER") k: String) {
         drawPastelBackdrop(canvas, cx, cy, r, "#FEF3C7", "#FDE68A")
         val pyr = Path().apply { moveTo(cx, cy - r * 0.66f); lineTo(cx + r * 0.76f, cy + r * 0.58f); lineTo(cx - r * 0.76f, cy + r * 0.58f); close() }
         fill.color = Color.parseColor("#F59E0B"); canvas.drawPath(pyr, fill); canvas.drawPath(pyr, stroke)
         fill.color = Color.parseColor("#FACC15"); canvas.drawCircle(cx + r * 0.52f, cy - r * 0.52f, r * 0.18f, fill)
     }
 
-    private fun drawTravelBadge(canvas: Canvas, cx: Float, cy: Float, r: Float, k: String) {
+    private fun drawTravelBadge(canvas: Canvas, cx: Float, cy: Float, r: Float, @Suppress("UNUSED_PARAMETER") k: String) {
         drawPastelBackdrop(canvas, cx, cy, r, "#E0F2FE", "#DCFCE7")
         fill.color = Color.parseColor("#3B82F6"); canvas.drawCircle(cx, cy - r * 0.16f, r * 0.42f, fill); canvas.drawCircle(cx, cy - r * 0.16f, r * 0.42f, stroke)
         val pin = Path().apply { moveTo(cx - r * 0.34f, cy + r * 0.04f); lineTo(cx + r * 0.34f, cy + r * 0.04f); lineTo(cx, cy + r * 0.72f); close() }
@@ -286,7 +286,7 @@ object KidsVectorFallbackRenderer {
         fill.color = Color.WHITE; canvas.drawCircle(cx, cy - r * 0.16f, r * 0.18f, fill)
     }
 
-    private fun drawShopMoneyBadge(canvas: Canvas, cx: Float, cy: Float, r: Float, k: String) {
+    private fun drawShopMoneyBadge(canvas: Canvas, cx: Float, cy: Float, r: Float, @Suppress("UNUSED_PARAMETER") k: String) {
         drawPastelBackdrop(canvas, cx, cy, r, "#ECFDF5", "#FEF9C3")
         fill.color = Color.parseColor("#22C55E"); canvas.drawRoundRect(cx - r * 0.72f, cy - r * 0.44f, cx + r * 0.72f, cy + r * 0.44f, r * 0.16f, r * 0.16f, fill)
         canvas.drawRoundRect(cx - r * 0.72f, cy - r * 0.44f, cx + r * 0.72f, cy + r * 0.44f, r * 0.16f, r * 0.16f, stroke)
@@ -294,7 +294,7 @@ object KidsVectorFallbackRenderer {
         textPaint.color = Color.parseColor("#15803D"); textPaint.textSize = r * 0.38f; canvas.drawText("$", cx, cy + r * 0.14f, textPaint)
     }
 
-    private fun drawKeyCarBadge(canvas: Canvas, cx: Float, cy: Float, r: Float, k: String) {
+    private fun drawKeyCarBadge(canvas: Canvas, cx: Float, cy: Float, r: Float, @Suppress("UNUSED_PARAMETER") k: String) {
         drawPastelBackdrop(canvas, cx, cy, r, "#FEF3C7", "#E0F2FE")
         fill.color = Color.parseColor("#F59E0B"); canvas.drawCircle(cx - r * 0.36f, cy, r * 0.34f, fill); canvas.drawCircle(cx - r * 0.36f, cy, r * 0.34f, stroke)
         fill.color = Color.WHITE; canvas.drawCircle(cx - r * 0.36f, cy, r * 0.14f, fill)
@@ -304,14 +304,14 @@ object KidsVectorFallbackRenderer {
         canvas.drawLine(cx + r * 0.66f, cy, cx + r * 0.66f, cy + r * 0.24f, stroke)
     }
 
-    private fun drawPlayfulObjectBadge(canvas: Canvas, cx: Float, cy: Float, r: Float, k: String) {
+    private fun drawPlayfulObjectBadge(canvas: Canvas, cx: Float, cy: Float, r: Float, @Suppress("UNUSED_PARAMETER") k: String) {
         drawPastelBackdrop(canvas, cx, cy, r, "#E0F2FE", "#FCE7F3")
         fill.color = Color.parseColor("#38BDF8"); canvas.drawCircle(cx - r * 0.22f, cy + r * 0.10f, r * 0.42f, fill)
         fill.color = Color.parseColor("#F472B6"); canvas.drawCircle(cx + r * 0.34f, cy - r * 0.24f, r * 0.28f, fill)
         fill.color = Color.argb(170, 255, 255, 255); canvas.drawCircle(cx - r * 0.34f, cy - r * 0.04f, r * 0.12f, fill)
     }
 
-    private fun drawSenseFaceBadge(canvas: Canvas, cx: Float, cy: Float, r: Float, k: String) {
+    private fun drawSenseFaceBadge(canvas: Canvas, cx: Float, cy: Float, r: Float, @Suppress("UNUSED_PARAMETER") k: String) {
         drawPastelBackdrop(canvas, cx, cy, r, "#FFEDD5", "#FCE7F3")
         fill.color = Color.parseColor("#FFD7B5"); canvas.drawCircle(cx, cy, r * 0.62f, fill); canvas.drawCircle(cx, cy, r * 0.62f, stroke)
         fill.color = Color.parseColor("#1E293B")
@@ -321,7 +321,7 @@ object KidsVectorFallbackRenderer {
         drawStar5(canvas, cx + r * 0.58f, cy - r * 0.50f, r * 0.18f, Color.parseColor("#FACC15"))
     }
 
-    private fun drawStoryConceptMedallion(canvas: Canvas, cx: Float, cy: Float, r: Float, k: String) {
+    private fun drawStoryConceptMedallion(canvas: Canvas, cx: Float, cy: Float, r: Float, @Suppress("UNUSED_PARAMETER") k: String) {
         val pal = listOf(
             "#DBEAFE" to "#3B82F6", "#DCFCE7" to "#16A34A", "#FEF3C7" to "#EA580C",
             "#FCE7F3" to "#DB2777", "#EDE9FE" to "#7C3AED", "#CFFAFE" to "#0891B2"

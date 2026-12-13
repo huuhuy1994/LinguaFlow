@@ -298,7 +298,7 @@ class InteractiveMiniLabActivity : AppCompatActivity() {
                         postRender()
                     }
                 }
-                tile.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(58), dp(58)); bindSpec("ART:$k", "🧒", palette.isDark) })
+                tile.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(74), dp(74)); bindSpec("ART:$k", "🧒", palette.isDark) })
                 tile.addView(TextView(this).apply { text = en; textSize = 13.5f; setTypeface(null, Typeface.BOLD); setTextColor(if (sel) Color.WHITE else palette.textPrimary); gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
                 tile.addView(TextView(this).apply { text = vi; textSize = 11f; setTextColor(if (sel) Color.parseColor("#E0F2FE") else palette.textSecondary); gravity = Gravity.CENTER })
                 r.addView(tile)

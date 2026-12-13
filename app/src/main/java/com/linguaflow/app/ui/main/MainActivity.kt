@@ -62,6 +62,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var ivStarBadge: KidsUiIconView
     private lateinit var tvStreakPill: TextView
     private lateinit var tvStarsPill: TextView
+    private lateinit var btnPetBadge: SmartVisualCardView
     private lateinit var btnParentLock: KidsUiIconView
 
     private val tabContainers = mutableListOf<LinearLayout>()
@@ -125,6 +126,7 @@ class MainActivity : AppCompatActivity() {
         ivStarBadge = findViewById(R.id.iv_star_badge)
         tvStreakPill = findViewById(R.id.tv_streak_pill)
         tvStarsPill = findViewById(R.id.tv_stars_pill)
+        btnPetBadge = findViewById(R.id.btn_pet_badge)
         btnParentLock = findViewById(R.id.btn_parent_lock)
 
         tabContainers.addAll(listOf(findViewById(R.id.tab_learn), findViewById(R.id.tab_play), findViewById(R.id.tab_lingua)))
@@ -149,6 +151,11 @@ class MainActivity : AppCompatActivity() {
 
         GlassTouchHelper.attachSpring(starsPillBox)
         starsPillBox.setOnClickListener {
+            idleHint.cancel()
+            startActivity(Intent(this, StickerWardrobeActivity::class.java))
+        }
+        GlassTouchHelper.attachSpring(btnPetBadge)
+        btnPetBadge.setOnClickListener {
             idleHint.cancel()
             startActivity(Intent(this, StickerWardrobeActivity::class.java))
         }
@@ -233,6 +240,8 @@ class MainActivity : AppCompatActivity() {
         ivStarBadge.setIcon("star", Color.parseColor("#F59E0B"), Color.WHITE, showBadge = true)
         tvStarsPill.text = "${p.starsBank}"
         tvStarsPill.setTextColor(GlassThemeEngine.candyPalette(2, palette.isDark).titleInk)
+        val petArt = when (p.selectedPetId) { "moon_rabbit" -> "ART:rabbit"; "green_dino" -> "ART:dinosaur"; else -> "ART:cat" }
+        btnPetBadge.bindSpec(petArt, "🐱", palette.isDark)
 
         // Subtle, discreet grey-gold padlock so kids don't tap it accidentally
         val lockBg = if (palette.isDark) Color.parseColor("#334155") else Color.parseColor("#E2E8F0")
@@ -293,34 +302,44 @@ class MainActivity : AppCompatActivity() {
     // =========================================================================
     private fun buildLearnTab(palette: GlassThemeEngine.Palette) {
         val p = ProfileManager.getActiveProfile()
-        val nextLesson = LessonsDatabase.getFirstUncompletedLesson(this, selectedStage, p.completedLessons)
+        val nextLesson = KidsTopicCatalog.nextUncompletedLesson(p.completedLessons, p.ageGroup)
             ?: ProfileManager.nextRecommendedLesson(p)
 
-        // 1. Central Robot Lingua Stage + 1 Giant Tactile Green Button
+        // 1. Compact, Radiant Sunny-Sky Hero Card (Matches Sketch 1: Robot Left + Giant Green CTA Right + 3-Step Chest!)
         val heroCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            gravity = Gravity.CENTER_HORIZONTAL
-            background = GlassThemeEngine.candyCard(0, palette, density, 26f)
-            setPadding(dp(18), dp(16), dp(18), dp(20))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(14) }
+            background = GlassThemeEngine.candyCard(0, palette, density, 24f)
+            setPadding(dp(14), dp(12), dp(14), dp(14))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
         }
 
-        val bubble = TextView(this).apply {
-            text = "Học cùng tớ nhé!"
-            textSize = 15.5f; setTypeface(null, Typeface.BOLD)
-            setTextColor(Color.parseColor("#1D4ED8")); gravity = Gravity.CENTER
-            background = GlassThemeEngine.glassCard(palette, density, 18f)
-            setPadding(dp(16), dp(8), dp(16), dp(10))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6) }
+        val heroTop = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
         }
-        tvHomeSpeechBubble = bubble
-        heroCard.addView(bubble)
 
         val mascot = RobotMascotView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(116), dp(126)).apply { bottomMargin = dp(10) }
+            layoutParams = LinearLayout.LayoutParams(dp(86), dp(94)).apply { marginEnd = dp(10) }
             setAccessory(p.equippedAccessory)
         }
         homeMascotView = mascot
+        heroTop.addView(mascot)
+
+        val rightCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+
+        val bubble = TextView(this).apply {
+            text = "Bài tiếp: ${nextLesson.vi}"
+            textSize = 14f; setTypeface(null, Typeface.BOLD)
+            setTextColor(GlassThemeEngine.candyPalette(0, palette.isDark).titleInk)
+            maxLines = 1
+            setPadding(dp(2), 0, 0, dp(6))
+        }
+        tvHomeSpeechBubble = bubble
+        rightCol.addView(bubble)
+
         mascot.setOnClickListener {
             idleHint.noteUserInteraction()
             mascot.bounceCheer()
@@ -330,14 +349,12 @@ class MainActivity : AppCompatActivity() {
             GlassSoundSynth.play(GlassSoundSynth.Kind.POP)
             speech.speakEnglish(en)
         }
-        heroCard.addView(mascot)
 
-        // ONE Giant Green Primary CTA Button
         val btnStart = TextView(this).apply {
-            text = "Học tiếp · Bài ${nextLesson.no} ▶"
-            textSize = 19f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
-            background = GlassThemeEngine.greenButton(density, 22f)
-            setPadding(dp(20), dp(16), dp(20), dp(19))
+            text = "Học tiếp ▶"
+            textSize = 18.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            background = GlassThemeEngine.greenButton(density, 20f)
+            setPadding(dp(16), dp(13), dp(16), dp(16))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             GlassTouchHelper.attachSpring(this)
             setOnClickListener {
@@ -347,33 +364,27 @@ class MainActivity : AppCompatActivity() {
                 openLesson(nextLesson.id)
             }
         }
-        heroCard.addView(btnStart)
-        contentContainer.addView(heroCard)
+        rightCol.addView(btnStart)
+        heroTop.addView(rightCol)
+        heroCard.addView(heroTop)
 
-        // Arm 5-second Idle Voice Hint pulsing the giant green CTA!
-        idleHint.arm(btnStart)
-
-        // 2. 3-Step Daily Treasure Chest Track (1. Học -> 2. Chơi -> 3. Lingua -> Rương!)
-        val chestCard = makeGlassCard(palette)
-        val doneCount = p.dailyQuestDone.count { it }
-        chestCard.addView(makeTitle("Nhiệm vụ hôm nay ($doneCount/3)", palette, 15.5f).apply { gravity = Gravity.CENTER })
-
+        // 3-Step Daily Treasure Chest Track neatly inside the Hero Card (1. Học -> 2. Chơi -> 3. Lingua -> 🎁)
         val qRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) }
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         }
         val stepMeta = listOf(
             Triple("1. Học", p.dailyQuestDone[0], 0),
             Triple("2. Chơi", p.dailyQuestDone[1], 1),
-            Triple("3. Lingua", p.dailyQuestDone[2], 2)
+            Triple("3. Lingua", p.dailyQuestDone[2], 4)
         )
         stepMeta.forEachIndexed { idx, (lbl, ok, cIdx) ->
             qRow.addView(TextView(this).apply {
                 text = if (ok) "$lbl ✓" else lbl
-                textSize = 13f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+                textSize = 12.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
                 setTextColor(if (ok) Color.WHITE else GlassThemeEngine.candyPalette(cIdx, palette.isDark).titleInk)
-                background = if (ok) GlassThemeEngine.greenButton(density, 14f) else GlassThemeEngine.candyCard(cIdx, palette, density, 14f)
-                setPadding(dp(6), dp(11), dp(6), dp(13))
+                background = if (ok) GlassThemeEngine.greenButton(density, 13f) else GlassThemeEngine.glassCard(palette, density, 13f)
+                setPadding(dp(4), dp(8), dp(4), dp(10))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) }
                 GlassTouchHelper.attachSpring(this)
                 setOnClickListener {
@@ -391,10 +402,10 @@ class MainActivity : AppCompatActivity() {
         val chestReady = p.dailyQuestDone.all { it } && !p.dailyChestClaimed
         qRow.addView(TextView(this).apply {
             text = if (p.dailyChestClaimed) "✓ Quà" else if (chestReady) "🎁 MỞ!" else "🎁 Quà"
-            textSize = 13f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+            textSize = 12.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
             setTextColor(if (chestReady) Color.WHITE else GlassThemeEngine.candyPalette(2, palette.isDark).titleInk)
-            background = if (chestReady) GlassThemeEngine.warmButton(density, 14f) else GlassThemeEngine.candyCard(2, palette, density, 14f)
-            setPadding(dp(10), dp(11), dp(10), dp(13))
+            background = if (chestReady) GlassThemeEngine.warmButton(density, 13f) else GlassThemeEngine.candyCard(2, palette, density, 13f)
+            setPadding(dp(10), dp(8), dp(10), dp(10))
             GlassTouchHelper.attachSpring(this)
             setOnClickListener {
                 idleHint.noteUserInteraction()
@@ -404,18 +415,17 @@ class MainActivity : AppCompatActivity() {
                 if (ok) postRenderAll()
             }
         })
-        chestCard.addView(qRow)
-        contentContainer.addView(chestCard)
+        heroCard.addView(qRow)
+        contentContainer.addView(heroCard)
 
-        // 3. Exciting 6 Colorful 2.5D Topic World Cards (28 Curated Topics · 160 Core Lessons!)
-        contentContainer.addView(makeTitle("Khám phá 28 Chủ đề cho Bé 🌟", palette, 17.5f).apply {
-            gravity = Gravity.CENTER; setPadding(0, dp(4), 0, dp(10))
-        })
+        // Arm 5-second Idle Voice Hint pulsing the giant green CTA!
+        idleHint.arm(btnStart)
 
+        // 2. Vibrant 2-Column 6 Topic World Cards IMMEDIATELY visible above the fold!
         KidsTopicCatalog.clusters.chunked(2).forEach { pair ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(11) }
             }
             pair.forEachIndexed { idx, cl ->
                 val candy = GlassThemeEngine.candyPalette(cl.colorIndex, palette.isDark)
@@ -436,7 +446,7 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
                 tile.addView(SmartVisualCardView(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(dp(92), dp(92)).apply { bottomMargin = dp(8) }
+                    layoutParams = LinearLayout.LayoutParams(dp(104), dp(104)).apply { bottomMargin = dp(8) }
                     bindSpec("ART:${cl.coverArtKey}", "🌟", palette.isDark)
                 })
                 tile.addView(TextView(this).apply {
@@ -444,7 +454,7 @@ class MainActivity : AppCompatActivity() {
                     setTextColor(candy.titleInk); gravity = Gravity.CENTER; maxLines = 1
                 })
                 tile.addView(TextView(this).apply {
-                    text = "$doneInCluster/${cl.lessonIds.size} bài"
+                    text = "$doneInCluster/${cl.lessonIds.size} bài ⭐"
                     textSize = 12f; setTypeface(null, Typeface.BOLD)
                     setTextColor(candy.badgeBg); gravity = Gravity.CENTER; setPadding(0, dp(2), 0, 0)
                 })
@@ -459,7 +469,7 @@ class MainActivity : AppCompatActivity() {
     // =========================================================================
     private fun buildPlayTab(palette: GlassThemeEngine.Palette) {
         val p = ProfileManager.getActiveProfile()
-        val nextLesson = LessonsDatabase.getFirstUncompletedLesson(this, selectedStage, p.completedLessons)
+        val nextLesson = KidsTopicCatalog.nextUncompletedLesson(p.completedLessons, p.ageGroup)
             ?: ProfileManager.nextRecommendedLesson(p)
         val isOlderKid = p.ageGroup == "7-10" || p.ageGroup == "basic" || selectedStage in listOf("7-10", "10-12")
 
@@ -634,7 +644,7 @@ class MainActivity : AppCompatActivity() {
         contentContainer.addView(stageCard)
 
         // 3 Large Horizontal 2.5D Illustrated Picture Reply Cards
-        turn.hints.forEachIndexed { idx, hint ->
+        turn.hints.forEach { hint ->
             val replyCard = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
                 background = GlassThemeEngine.glassCard(palette, density, 18f)
@@ -647,7 +657,7 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             replyCard.addView(SmartVisualCardView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(58), dp(58)).apply { marginEnd = dp(12) }
+                layoutParams = LinearLayout.LayoutParams(dp(74), dp(74)).apply { marginEnd = dp(12) }
                 bindSpec(hint.visualSpec, "💬", palette.isDark)
             })
             val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }

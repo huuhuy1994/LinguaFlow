@@ -97,7 +97,7 @@ class FlashcardSrsActivity : AppCompatActivity() {
             doneCard.addView(KidsUiIconView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(64), dp(64)); setIcon("trophy", Color.parseColor("#F59E0B"), Color.WHITE, true) })
             doneCard.addView(makeTitle("Xuất sắc! Bé đã ôn hết thẻ hôm nay!", palette, 20f).apply { gravity = Gravity.CENTER; setPadding(0, dp(10), 0, dp(4)) })
             doneCard.addView(makeSub("Đã ôn $reviewedCount thẻ · Thuật toán SM-2 đã tự lên lịch nhắc ôn tối ưu cho trí nhớ dài hạn.", palette, 14f).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(14)) })
-            doneCard.addView(makeBtn("Về trang chủ", palette, GlassThemeEngine.accentButton(palette, density, 14f), Color.WHITE) { finish() })
+            doneCard.addView(makeBtn("Về trang chủ", GlassThemeEngine.accentButton(palette, density, 14f), Color.WHITE) { finish() })
             container.addView(doneCard)
             return
         }
@@ -161,7 +161,7 @@ class FlashcardSrsActivity : AppCompatActivity() {
                     SrsSm2Engine.Rating.EASY -> GlassThemeEngine.greenButton(density, 12f)
                 }
                 val txtC = if (rating == SrsSm2Engine.Rating.HARD) palette.textPrimary else Color.WHITE
-                val btn = makeBtn("${rating.labelVi}\n($intervalTxt)", palette, bg, txtC) {
+                val btn = makeBtn("${rating.labelVi}\n($intervalTxt)", bg, txtC) {
                     val updated = SrsSm2Engine.review(card, rating)
                     val p = ProfileManager.getActiveProfile()
                     p.srsDeck[card.word.lowercase()] = updated
@@ -196,7 +196,7 @@ class FlashcardSrsActivity : AppCompatActivity() {
     }
     private fun makeTitle(t: String, p: GlassThemeEngine.Palette, sp: Float) = TextView(this).apply { text = t; textSize = sp; setTypeface(null, Typeface.BOLD); setTextColor(p.textPrimary) }
     private fun makeSub(t: String, p: GlassThemeEngine.Palette, sp: Float) = TextView(this).apply { text = t; textSize = sp; setTextColor(p.textSecondary) }
-    private fun makeBtn(t: String, p: GlassThemeEngine.Palette, bg: android.graphics.drawable.Drawable, txtColor: Int, onClick: () -> Unit) = TextView(this).apply {
+    private fun makeBtn(t: String, bg: android.graphics.drawable.Drawable, txtColor: Int, onClick: () -> Unit) = TextView(this).apply {
         text = t; textSize = 13f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(txtColor)
         background = bg; setPadding(dp(8), dp(12), dp(8), dp(14))
         layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)

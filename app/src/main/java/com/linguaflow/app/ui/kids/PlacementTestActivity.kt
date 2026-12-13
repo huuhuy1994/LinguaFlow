@@ -33,8 +33,8 @@ class PlacementTestActivity : AppCompatActivity() {
         PQ(2, "Đỏ + Xanh dương ra màu gì?", "COLOR_MIX:#EF4444|#2563EB|#9333EA|0", "purple", "purple", listOf("green", "purple", "orange", "pink")),
         PQ(3, "Con mèo đang ở vị trí nào so với hộp?", "PREPOSITION:cat|box|on", "The cat is on the box", "on", listOf("on", "in", "under", "next to")),
         PQ(3, "Hành tinh có vòng nhẫn đẹp là hành tinh nào?", "PLANET:SATURN", "Saturn", "Saturn", listOf("Mars", "Saturn", "Earth", "Venus")),
-        PQ(4, "Từ nào dùng khi muốn đổi lịch hẹn sang ngày khác?", "SITUATION:FRI → MON|Đổi lịch hẹn", "reschedule", "reschedule", listOf("reschedule", "breakfast", "umbrella", "rainbow")),
-        PQ(4, "Ở sân bay, giấy tờ nào cần xuất trình khi làm thủ tục?", "DIRECT:🛂", "passport", "passport", listOf("passport", "pillow", "pencil", "carrot"))
+        PQ(4, "Từ nào dùng khi muốn đổi lịch hẹn sang ngày khác?", "ART:calendar", "reschedule", "reschedule", listOf("reschedule", "breakfast", "umbrella", "rainbow")),
+        PQ(4, "Ở sân bay, giấy tờ nào cần xuất trình khi làm thủ tục?", "ART:passport", "passport", "passport", listOf("passport", "pillow", "pencil", "carrot"))
     )
 
     private lateinit var speech: NativeSpeechEngine

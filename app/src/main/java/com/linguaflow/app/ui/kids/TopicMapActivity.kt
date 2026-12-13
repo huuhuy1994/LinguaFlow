@@ -171,7 +171,7 @@ class TopicMapActivity : AppCompatActivity() {
 
             if (preview != null) {
                 islandCard.addView(SmartVisualCardView(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(dp(64), dp(64)).apply { marginEnd = dp(12) }
+                    layoutParams = LinearLayout.LayoutParams(dp(76), dp(76)).apply { marginEnd = dp(12) }
                     bind(preview, palette.isDark)
                 })
             }

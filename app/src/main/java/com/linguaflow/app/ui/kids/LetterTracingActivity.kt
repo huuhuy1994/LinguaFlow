@@ -60,12 +60,12 @@ class LetterTracingActivity : AppCompatActivity() {
             background = GlassThemeEngine.glassCard(palette, density, 20f); setPadding(dp(14), dp(12), dp(14), dp(12))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
         }
-        topCard.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(76), dp(76)); bindSpec(phonicsMatch?.visualSpec ?: "NUMBER:$ch", phonicsMatch?.emoji ?: "🔢", palette.isDark) })
+        topCard.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(92), dp(92)); bindSpec(phonicsMatch?.visualSpec ?: "NUMBER:$ch", phonicsMatch?.emoji ?: "🔢", palette.isDark) })
         val infoCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(12) } }
         infoCol.addView(TextView(this).apply { text = if (phonicsMatch != null) "$ch is for ${phonicsMatch.en}" else "Number $ch"; textSize = 19f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary) })
         infoCol.addView(TextView(this).apply { text = if (phonicsMatch != null) "${phonicsMatch.ipa} · ${phonicsMatch.vi}" else "Tập tô số $ch theo đường nét đứt!"; textSize = 13.5f; setTextColor(palette.textSecondary) })
         topCard.addView(infoCol)
-        topCard.addView(TextView(this).apply { text = "🔊"; textSize = 24f; setPadding(dp(8), dp(6), dp(4), dp(6)); setOnClickListener { speech.speakSlowTurtle(phonicsMatch?.en ?: ch) } })
+        topCard.addView(KidsUiIconView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(46), dp(46)); setIcon("speaker", Color.parseColor("#3B82F6"), Color.WHITE, true); GlassTouchHelper.attachSpring(this); setOnClickListener { speech.speakSlowTurtle(phonicsMatch?.en ?: ch) } })
         container.addView(topCard)
 
         val frame = FrameLayout(this).apply { background = GlassThemeEngine.glassCard(palette, density, 22f); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(300)).apply { bottomMargin = dp(12) } }

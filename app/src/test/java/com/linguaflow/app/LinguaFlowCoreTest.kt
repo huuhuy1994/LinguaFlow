@@ -2,6 +2,7 @@ package com.linguaflow.app
 
 import com.linguaflow.app.core.data.CurriculumRepository
 import com.linguaflow.app.core.data.ExerciseBankRepository
+import com.linguaflow.app.core.data.KidsTopicCatalog
 import com.linguaflow.app.core.engine.ExerciseEngine
 import com.linguaflow.app.core.engine.SpeechDiffEvaluator
 import com.linguaflow.app.core.engine.SrsSm2Engine
@@ -106,7 +107,7 @@ class LinguaFlowCoreTest {
         assertEquals(100, exact.accuracyPercent)
         assertTrue(exact.passed)
 
-        assertEquals(70000, InAppUpdateManager.parseVersionCodeFromTag("v7.0.0"))
+        assertEquals(70100, InAppUpdateManager.parseVersionCodeFromTag("v7.1.0"))
         val helloLesson = CurriculumRepository.getLesson("hello")!!
         assertFalse("Hello lesson should now have full picture art", helloLesson.isAbstractLesson)
         assertEquals("ART:hello", helloLesson.vocab.first { it.en == "hello" }.visualSpec)
@@ -114,9 +115,9 @@ class LinguaFlowCoreTest {
     }
 
     @Test
-    fun semanticArtGuardV70Ensures499ArtPackZeroDuplicatesAnd160Lessons() {
-        val packFile = File(assetsDir, "linguaflow_art_25d_v70.zip")
-        assertTrue("Single 499-art WebP pack must exist", packFile.exists() && packFile.length() > 3_500_000L)
+    fun kidReadinessAuditV71Ensures531ArtPackZeroRawEmojisZeroDupsAcrossAllKidsContent() {
+        val packFile = File(assetsDir, "linguaflow_art_25d_v71.zip")
+        assertTrue("Single 531-art WebP pack must exist", packFile.exists() && packFile.length() > 4_000_000L)
 
         val bundledKeys = mutableSetOf<String>()
         ZipFile(packFile).use { zf ->
@@ -130,15 +131,23 @@ class LinguaFlowCoreTest {
                 }
             }
         }
-        assertEquals("Must bundle all 499 verified 2.5D Storybook WebP illustrations", 499, bundledKeys.size)
+        assertEquals("Must bundle all 531 verified 2.5D Storybook WebP illustrations", 531, bundledKeys.size)
 
-        // Verify 100% of all 25 mini-stories artKeys are covered by the 499 WebP pack!
+        // 1. Verify 100% of all 25 mini-stories artKeys are covered by the 531 WebP pack
         val missingStoryKeys = ExerciseBankRepository.getAllStories().flatMap { st ->
             st.artKeys.filter { raw -> !bundledKeys.contains(raw.lowercase().replace(" ", "_")) }
         }
         assertEquals("All 25 mini-stories artKeys must have real 2.5D WebP art: $missingStoryKeys", 0, missingStoryKeys.size)
 
-        // Verify ZERO raw DIRECT:<emoji> AND ZERO duplicate visualSpecs inside any of the 160 core lessons!
+        // 2. Verify ZERO raw emojis / text boxes across ALL 104 Phonics & 30 CVC words!
+        val badPhonics = ExerciseBankRepository.getAllPhonics().filter {
+            it.visualSpec.startsWith("DIRECT:") || it.visualSpec.startsWith("SITUATION:") || it.visualSpec.startsWith("CONTRAST:")
+        }
+        assertEquals("All 104 Phonics cards must use 2.5D art or parametric visuals", 0, badPhonics.size)
+        val badCvc = ExerciseBankRepository.getAllCvcWords().filter { it.visualSpec.startsWith("DIRECT:") }
+        assertEquals("All 30 CVC words must use 2.5D art or parametric visuals", 0, badCvc.size)
+
+        // 3. Verify ZERO raw emojis AND ZERO duplicate visualSpecs inside all 160 core lessons!
         for (l in CurriculumRepository.getAllLessons()) {
             val rawEmojis = l.vocab.filter { it.visualType == VisualType.DIRECT && !it.visualSpec.startsWith("ART:") }
             assertEquals("Lesson ${l.id} has raw emoji specs", 0, rawEmojis.size)
@@ -146,9 +155,10 @@ class LinguaFlowCoreTest {
             assertEquals("Lesson ${l.id} has duplicate visuals: $specs", specs.size, specs.toSet().size)
         }
 
-        // Verify key v7.0 lessons exist (Numbers 11-100, Months, Body Parts, Professions, Traffic, Fairy Tales, Opposites)
-        listOf("numbers_11_15", "numbers_tens", "body_head_arms", "jobs_care", "months_1", "traffic_safety", "fairy_royalty", "fest_vn", "opposites_1").forEach { id ->
-            assertNotNull("Missing v7.0 lesson: $id", CurriculumRepository.getLesson(id))
-        }
+        // 4. Verify all 120 lessons in KidsTopicCatalog exist and nextUncompletedLesson works cleanly
+        val catalogIds = KidsTopicCatalog.clusters.flatMap { it.lessonIds }.distinct()
+        assertEquals(120, catalogIds.size)
+        catalogIds.forEach { id -> assertNotNull("Missing catalog lesson: $id", CurriculumRepository.getLesson(id)) }
+        assertNotNull(KidsTopicCatalog.nextUncompletedLesson(emptySet(), "4-6"))
     }
 }

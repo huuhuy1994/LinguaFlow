@@ -96,7 +96,7 @@ class MemoryFlipActivity : AppCompatActivity() {
         tiles.chunked(2).forEachIndexed { rowIdx, pair ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(120)).apply { bottomMargin = dp(10) }
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(134)).apply { bottomMargin = dp(10) }
             }
             pair.forEachIndexed { colIdx, tile ->
                 val globalIdx = rowIdx * 2 + colIdx
@@ -128,7 +128,7 @@ class MemoryFlipActivity : AppCompatActivity() {
                     card.addView(TextView(this).apply { text = tile.item.vi; textSize = 13.5f; setTextColor(subInk); gravity = Gravity.CENTER; setPadding(0, dp(3), 0, 0) })
                 } else {
                     card.addView(SmartVisualCardView(this).apply {
-                        layoutParams = LinearLayout.LayoutParams(dp(88), dp(88))
+                        layoutParams = LinearLayout.LayoutParams(dp(100), dp(100))
                         bind(tile.item, palette.isDark)
                     })
                 }
