@@ -107,7 +107,7 @@ class LinguaFlowCoreTest {
         assertEquals(100, exact.accuracyPercent)
         assertTrue(exact.passed)
 
-        assertEquals(70100, InAppUpdateManager.parseVersionCodeFromTag("v7.1.0"))
+        assertEquals(80000, InAppUpdateManager.parseVersionCodeFromTag("v8.0.0"))
         val helloLesson = CurriculumRepository.getLesson("hello")!!
         assertFalse("Hello lesson should now have full picture art", helloLesson.isAbstractLesson)
         assertEquals("ART:hello", helloLesson.vocab.first { it.en == "hello" }.visualSpec)
@@ -157,8 +157,14 @@ class LinguaFlowCoreTest {
 
         // 4. Verify all 120 lessons in KidsTopicCatalog exist and nextUncompletedLesson works cleanly
         val catalogIds = KidsTopicCatalog.clusters.flatMap { it.lessonIds }.distinct()
-        assertEquals(120, catalogIds.size)
+        assertEquals(130, catalogIds.size)
         catalogIds.forEach { id -> assertNotNull("Missing catalog lesson: $id", CurriculumRepository.getLesson(id)) }
         assertNotNull(KidsTopicCatalog.nextUncompletedLesson(emptySet(), "4-6"))
+        assertNotNull(KidsTopicCatalog.randomOtherKidLesson("hello"))
+        // Verify ZERO non-abstract 4-6 / 7-10 lessons are orphaned outside KidsTopicCatalog!
+        val orphanedKidsLessons = CurriculumRepository.getAllLessons()
+            .filter { (it.group == "4-6" || it.group == "7-10") && !it.isAbstractLesson && !catalogIds.contains(it.id) }
+            .map { it.id }
+        assertEquals("Orphaned kids lessons outside catalog: $orphanedKidsLessons", 0, orphanedKidsLessons.size)
     }
 }
