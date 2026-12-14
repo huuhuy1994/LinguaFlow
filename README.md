@@ -1,15 +1,19 @@
-# LinguaFlow Kids v7.1.0 — Kiểm định Toàn diện 100% Trẻ Em · 531 Tranh 2.5D · Chuẩn Phác Thảo v7.0
+# LinguaFlow Kids v8.0.0 — Giao diện Động 120Hz · Vườn Thú Cưng 4 Cấp · Hát & Vè · Săn Kho Báu · Cảnh Sticker · Bằng Khen Tuần
 
-Phiên bản hoàn thiện toàn diện **v7.1.0** (`versionCode = 70100`), giữ nguyên `applicationId = com.linguaflow.app` và khóa ký cố định `app/linguaflow-signing.jks` để cài đè trực tiếp không mất sao vàng hay tiến độ của bé.
+Phiên bản flagship **v8.0.0** (`versionCode = 80000`), giữ nguyên `applicationId = com.linguaflow.app` và khóa ký cố định `app/linguaflow-signing.jks` để cài đè trực tiếp không mất sao vàng hay tiến độ của bé.
 
-## Toàn bộ lỗi đã rà soát & khắc phục triệt để trong v7.1.0
-1. **531 Tranh Minh Họa 2.5D WebP trong DUY NHẤT 1 tệp `linguaflow_art_25d_v71.zip` (5,1 MB):**
-   - Bổ sung 32 tranh cuối cùng cho toàn bộ Phonics A–Z (`igloo, leaf, noodles, yogurt, zipper, cup, boy, fan, net, jam, quiet, under, yes, question, x_ray, mix`) và 12 bài còn lại trong 6 Cụm Thế giới (`season, character, ending, tradition, algorithm, bubble, wound, recover, future, landmark, monument, wonder, record, chess_board, checkmate, opponent`).
-   - Xử lý triệt để lỗi trùng ảnh ẩn do alias trong bài `icecream`, `together`, `technology` — đạt **0 trùng hình & 0 emoji thô** trên 160 bài cốt lõi, 104 Phonics, 30 CVC, 25 Truyện tranh và Bài Xếp lớp.
-2. **Xóa sạch 100% từ đại học/người lớn khỏi toàn bộ lộ trình của bé:**
-   - Nút **`Học tiếp ▶`** và các trò chơi (`Bubble Pop`, `Memory Flip`, `Bố Mẹ & Bé Thi`) chỉ chạy theo đúng **120 bài thiếu nhi chuẩn hóa** (`KidsTopicCatalog`).
-   - Tái cấu trúc sạch toàn bộ **800 bài thiếu nhi** (Thế giới 1–15, chặng `3–5`, `5–7`, `7–10`) trong `linguaflow_lessons_1000.db.gz` — xóa hoàn toàn từ đại học (`curriculum, diploma, exam, scholarship...`) và hộp chữ tím.
-3. **Đồng bộ giao diện khớp sát phác thảo v7.0:**
-   - **Trang chủ `Học`:** Thanh đỉnh có `🔥 Chuỗi · ⭐ Sao · Huy hiệu Thú cưng 2.5D · Ổ khóa 🔒`; thẻ Hero gọn đặt **Robot Lingua cạnh nút xanh `Học tiếp ▶` + thanh Rương Kho Báu 3 bước** để lưới **6 Cụm Thế giới 2.5D (`104dp`)** hiện ngay đầu màn hình.
-   - **Vườn Thú Cưng & Sổ Sticker 2.5D (`StickerWardrobeActivity`):** Robot + Thú cưng 2.5D đứng cạnh nhau, 3 thẻ thưởng **`Sữa tươi 5⭐` · `Bánh cá 8⭐` · `Vương miện 15⭐`**, tự động mở khóa **Sticker tranh 2.5D thật** sau mỗi bài học.
-   - **Phóng to tranh 2.5D trên toàn bộ 8 màn hình** (`Nghe & Chọn 128dp`, `Phân loại 108dp`, `Lật tranh 100dp`, `Xếp 3 tranh 96dp`, `Nói cùng Lingua & Lab Cơ thể 74dp`, `Bản đồ đảo 76dp`, `Nối cặp 64dp`) và tự bật nền **Sáng Kem Pastel** khi nâng cấp (`v71DaylightMigrated`).
+## Toàn bộ nâng cấp giao diện động & 4 tính năng mới trong v8.0.0
+1. **Giao diện Sống 120Hz (`StorybookSkyView`, `StarFlightOverlayView`, `RobotMascotView`):**
+   - Bầu trời pastel chuyển động có mây trôi và sao lấp lánh trên Trang chủ, kèm hiệu ứng **sao vàng bay theo đường cong parabolic** vào ô sao khi bé nhận thưởng.
+   - **Robot Lingua 5 biểu cảm động** (*Vui vẻ · Mắt sao `Combo` · Tai phát sáng nghe · Nghiêng đầu khích lệ · Đội mũ ngủ `Zzz`*) và hiển thị đồng bộ phụ kiện bé đã mở khóa trên toàn ứng dụng.
+   - **Hiệu ứng lật thẻ 3D phối cảnh trục Y** trong *Lật tranh* và **nghiêng thẻ 3D theo ngón tay chạm** trong *Học thẻ*.
+2. **Vườn Thú Cưng 4 Cấp Tiến Hóa (`StickerWardrobeActivity`):**
+   - Tiến hóa trực quan từ **Trứng Thần → Bé Sơ Sinh → Bạn Đồng Hành → Siêu Thú Cưng Vương Miện 👑** khi cho ăn *Sữa tươi 5⭐*, *Bánh cá 8⭐*, *Vương miện 15⭐*.
+3. **Sân khấu Hát & Vè Tiếng Anh (`SingAlongActivity`):**
+   - 10 bài hát/vè thiếu nhi kinh điển có **chữ nhảy karaoke theo nhịp đọc**, chế độ hát chậm `0.6x` và nhân vật 2.5D chạm phát âm.
+4. **Săn Kho Báu Trong Nhà (`TreasureHuntActivity`):**
+   - 20 thử thách vận động tìm đồ vật thật quanh nhà trong 30 giây kèm 3 tranh gợi ý 2.5D.
+5. **Sân chơi Dán Sticker Kể Chuyện (`StickerSceneActivity`):**
+   - 4 phông nền truyện tranh (*Lâu đài · Nông trại · Đại dương · Vũ trụ*), kéo thả tự do kho Sticker 2.5D đã mở khóa và chạm để Robot đọc câu kể chuyện tiếng Anh.
+6. **Bằng Khen Siêu Sao Tuần (`CertificateGenerator`):**
+   - Xuất ảnh PNG `1080×1440` in tên bé, Robot, Thú cưng, số từ đã học và chuỗi ngày học để lưu hoặc chia sẻ cho ông bà.
