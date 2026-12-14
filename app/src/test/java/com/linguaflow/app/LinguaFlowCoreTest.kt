@@ -107,7 +107,7 @@ class LinguaFlowCoreTest {
         assertEquals(100, exact.accuracyPercent)
         assertTrue(exact.passed)
 
-        assertEquals(80000, InAppUpdateManager.parseVersionCodeFromTag("v8.0.0"))
+        assertEquals(80100, InAppUpdateManager.parseVersionCodeFromTag("v8.1.0"))
         val helloLesson = CurriculumRepository.getLesson("hello")!!
         assertFalse("Hello lesson should now have full picture art", helloLesson.isAbstractLesson)
         assertEquals("ART:hello", helloLesson.vocab.first { it.en == "hello" }.visualSpec)
