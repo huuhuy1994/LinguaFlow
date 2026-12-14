@@ -11,8 +11,8 @@ android {
         applicationId = "com.linguaflow.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 80000
-        versionName = "8.0.0"
+        versionCode = 80100
+        versionName = "8.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
