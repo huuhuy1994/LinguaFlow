@@ -10,6 +10,7 @@ import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
+import android.view.MotionEvent
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -94,6 +95,13 @@ class LessonActivity : AppCompatActivity() {
         autoSpeakCurrentCard()
     }
 
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 401 && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+            Toast.makeText(this, "Đã bật Micro! Bấm lại nút Thu Echo 3s để thu giọng bé nhé!", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     override fun onPause() {
         super.onPause()
         idleHint.cancel()
@@ -174,6 +182,14 @@ class LessonActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(dotSize, dotSize).apply {
                     marginStart = dp(6); marginEnd = dp(6)
                 }
+                setOnClickListener {
+                    if (i != cardIdx) {
+                        idleHint.cancel()
+                        GlassSoundSynth.play(GlassSoundSynth.Kind.TICK)
+                        cardIdx = i
+                        postRender(speakWord = true)
+                    }
+                }
             })
         }
         container.addView(dotRow)
@@ -182,10 +198,25 @@ class LessonActivity : AppCompatActivity() {
         val focusCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
             background = GlassThemeEngine.glassCard(palette, density, 28f)
+            cameraDistance = 10000f * density
             setPadding(dp(20), dp(22), dp(20), dp(24))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                 bottomMargin = dp(18)
             }
+        }
+        focusCard.setOnTouchListener { v, ev ->
+            when (ev.action) {
+                MotionEvent.ACTION_DOWN, MotionEvent.ACTION_MOVE -> {
+                    val nx = ((ev.x / v.width.coerceAtLeast(1)) - 0.5f) * 2f
+                    val ny = ((ev.y / v.height.coerceAtLeast(1)) - 0.5f) * 2f
+                    v.rotationY = (nx * 6.5f).coerceIn(-7f, 7f)
+                    v.rotationX = (-ny * 6.5f).coerceIn(-7f, 7f)
+                }
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                    v.animate().rotationX(0f).rotationY(0f).setDuration(220L).start()
+                }
+            }
+            false
         }
 
         val artView = SmartVisualCardView(this).apply {
@@ -284,7 +315,30 @@ class LessonActivity : AppCompatActivity() {
                 }
             }
         }
-        container.addView(btnNext)
+        if (idx > 0) {
+            val navRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            }
+            val btnPrev = KidsUiIconView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(54), dp(54)).apply { marginEnd = dp(10) }
+                setIcon("back", Color.parseColor(if (palette.isDark) "#334155" else "#E2E8F0"), Color.parseColor(if (palette.isDark) "#E2E8F0" else "#334155"), showBadge = true)
+                GlassTouchHelper.attachSpring(this)
+                setOnClickListener {
+                    if (!tapGuard.allow()) return@setOnClickListener
+                    idleHint.cancel()
+                    GlassSoundSynth.play(GlassSoundSynth.Kind.TICK)
+                    cardIdx = (cardIdx - 1).coerceAtLeast(0)
+                    postRender(speakWord = true)
+                }
+            }
+            btnNext.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            navRow.addView(btnPrev)
+            navRow.addView(btnNext)
+            container.addView(navRow)
+        } else {
+            container.addView(btnNext)
+        }
 
         // Arm 5-second Idle Voice Hint pulsing the green Next button!
         idleHint.arm(btnNext)

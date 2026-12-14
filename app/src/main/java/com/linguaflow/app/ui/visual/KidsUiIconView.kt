@@ -214,7 +214,26 @@ class KidsUiIconView @JvmOverloads constructor(
             "back" -> {
                 canvas.drawPath(Path().apply { moveTo(cx + r * 0.30f, cy - r * 0.62f); lineTo(cx - r * 0.38f, cy); lineTo(cx + r * 0.30f, cy + r * 0.62f) }, stroke)
             }
-            "arena", "trophy" -> {
+            "sing" -> {
+                // Musical eighth notes
+                canvas.drawCircle(cx - r * 0.34f, cy + r * 0.44f, r * 0.24f, fill)
+                canvas.drawCircle(cx + r * 0.30f, cy + r * 0.32f, r * 0.24f, fill)
+                canvas.drawLine(cx - r * 0.14f, cy + r * 0.44f, cx - r * 0.14f, cy - r * 0.52f, stroke)
+                canvas.drawLine(cx + r * 0.50f, cy + r * 0.32f, cx + r * 0.50f, cy - r * 0.64f, stroke)
+                canvas.drawLine(cx - r * 0.14f, cy - r * 0.52f, cx + r * 0.50f, cy - r * 0.64f, stroke)
+            }
+            "hunt" -> {
+                // Magnifying glass + sparkle star
+                canvas.drawCircle(cx - r * 0.12f, cy - r * 0.12f, r * 0.52f, stroke)
+                canvas.drawLine(cx + r * 0.26f, cy + r * 0.26f, cx + r * 0.72f, cy + r * 0.72f, stroke)
+                canvas.drawCircle(cx - r * 0.12f, cy - r * 0.12f, r * 0.18f, fill)
+            }
+            "sticker" -> {
+                // Sparkle magic wand / heart sticker
+                canvas.drawLine(cx - r * 0.58f, cy + r * 0.58f, cx + r * 0.32f, cy - r * 0.32f, stroke)
+                canvas.drawCircle(cx + r * 0.36f, cy - r * 0.36f, r * 0.28f, fill)
+            }
+            "arena", "trophy", "certificate" -> {
                 canvas.drawRoundRect(cx - r * 0.56f, cy - r * 0.74f, cx + r * 0.56f, cy + r * 0.16f, r * 0.28f, r * 0.28f, fill)
                 canvas.drawLine(cx, cy + r * 0.16f, cx, cy + r * 0.66f, stroke)
                 canvas.drawLine(cx - r * 0.44f, cy + r * 0.68f, cx + r * 0.44f, cy + r * 0.68f, stroke)

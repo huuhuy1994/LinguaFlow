@@ -63,6 +63,7 @@ class InteractiveMiniLabActivity : AppCompatActivity() {
         render()
     }
 
+    override fun onPause() { super.onPause(); speech.stopSpeaking() }
     override fun onDestroy() {
         super.onDestroy()
         speech.release()

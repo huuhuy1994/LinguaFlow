@@ -5,6 +5,8 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.CountDownTimer
 import android.view.Gravity
 import android.widget.*
@@ -59,6 +61,7 @@ class ExerciseActivity : AppCompatActivity() {
     private val tapGuard = DoubleTapGuard(320L)
     private var idleHint: IdleVoiceHintController? = null
     private var guidedMode = false
+    private val speechDelayHandler = Handler(Looper.getMainLooper())
     private var matchSelectedLeft = -1
     private val matchDoneSet = mutableSetOf<String>()
     private var matchMistakes = 0
@@ -90,8 +93,12 @@ class ExerciseActivity : AppCompatActivity() {
             if (!isFinishing && !isDestroyed && answered == null && qIndex < questions.size) {
                 val q = questions[qIndex]
                 if (ProfileManager.getActiveProfile().kidsUiEnabled && ProfileManager.kidVoiceGuideEnabled) {
-                    speech.speakKidPromptVi("Bé nghe lại rồi chạm vào bức tranh nhé!")
-                    container.postDelayed({ if (!isFinishing && answered == null) speech.speakSlowTurtle(q.target.en) }, 1900L)
+                    speech.speakKidPromptViThenEnglish(
+                        viText = "Bé nghe lại rồi chạm vào bức tranh nhé!",
+                        enText = q.target.en,
+                        slowEnglish = true,
+                        pauseAfterViMs = 340L
+                    )
                 } else {
                     speech.speakSlowTurtle(q.target.en)
                 }
@@ -142,9 +149,24 @@ class ExerciseActivity : AppCompatActivity() {
         if (!readingStoryStage) startQuestionState()
     }
 
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 402 && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+            Toast.makeText(this, "Đã bật Micro! Bé chạm 'Bấm để nói' để đọc từ nhé!", Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        idleHint?.cancel()
+        speechDelayHandler.removeCallbacksAndMessages(null)
+        speech.stopSpeaking()
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         idleHint?.cancel()
+        speechDelayHandler.removeCallbacksAndMessages(null)
         speedTimer?.cancel()
         speech.release()
     }
@@ -154,6 +176,8 @@ class ExerciseActivity : AppCompatActivity() {
     private fun startQuestionState() {
         speedTimer?.cancel()
         idleHint?.cancel()
+        speechDelayHandler.removeCallbacksAndMessages(null)
+        speech.stopSpeaking()
         answered = null; feedbackText = ""; spellBuilt.clear(); sentenceBuilt.clear(); seqBuilt.clear()
         gentleDismissed.clear(); gentleRetryActive = false
         matchSelectedLeft = -1; matchDoneSet.clear(); matchMistakes = 0
@@ -163,19 +187,19 @@ class ExerciseActivity : AppCompatActivity() {
         when (q.kind) {
             ExerciseEngine.QKind.LISTEN, ExerciseEngine.QKind.DICTATION -> {
                 val toSpeak = if (q.kind == ExerciseEngine.QKind.DICTATION) q.fullSentence else q.target.en
-                container.postDelayed({ if (!isFinishing) speech.speakEnglish(toSpeak) }, 320L)
+                speechDelayHandler.postDelayed({ if (!isFinishing && !isDestroyed && answered == null) speech.speakEnglish(toSpeak) }, 320L)
             }
             ExerciseEngine.QKind.PHONICS_AZ -> {
-                container.postDelayed({ if (!isFinishing && answered == null) speech.speakEnglish(q.target.en) }, 260L)
+                speechDelayHandler.postDelayed({ if (!isFinishing && !isDestroyed && answered == null) speech.speakEnglish(q.target.en) }, 260L)
             }
             ExerciseEngine.QKind.PIC -> {
-                if (p.kidsUiEnabled) container.postDelayed({
-                    if (!isFinishing && answered == null) speech.speakKidPromptVi("Bé hãy chọn từ đúng với hình nhé!")
+                if (p.kidsUiEnabled) speechDelayHandler.postDelayed({
+                    if (!isFinishing && !isDestroyed && answered == null) speech.speakKidPromptVi("Bé hãy chọn từ đúng với hình nhé!")
                 }, 220L)
             }
             ExerciseEngine.QKind.ODD_ONE_OUT -> {
-                if (p.kidsUiEnabled) container.postDelayed({
-                    if (!isFinishing && answered == null) speech.speakKidPromptVi("Bé tìm một hình khác loại nhé!")
+                if (p.kidsUiEnabled) speechDelayHandler.postDelayed({
+                    if (!isFinishing && !isDestroyed && answered == null) speech.speakKidPromptVi("Bé tìm một hình khác loại nhé!")
                 }, 220L)
             }
             else -> {}
@@ -271,8 +295,17 @@ class ExerciseActivity : AppCompatActivity() {
                 setTextColor(if (answered == true) palette.successColor else palette.dangerColor)
                 setPadding(dp(12), dp(12), dp(12), dp(6))
             })
-            card.addView(makeAccentBtn(if (qIndex + 1 >= questions.size) "Xem kết quả 🏆" else "Câu tiếp theo ➜", palette) {
-                qIndex++; startQuestionState(); postRender()
+            card.addView(TextView(this).apply {
+                text = if (qIndex + 1 >= questions.size) "Mở quà thôi! 🎁" else "Tiếp theo ▶"
+                textSize = 17.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                background = GlassThemeEngine.greenButton(density, 18f)
+                setPadding(dp(16), dp(14), dp(16), dp(16))
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }
+                GlassTouchHelper.attachSpring(this)
+                setOnClickListener {
+                    if (!tapGuard.allow()) return@setOnClickListener
+                    qIndex++; startQuestionState(); postRender()
+                }
             })
         }
         if (answered == true) {
@@ -301,6 +334,11 @@ class ExerciseActivity : AppCompatActivity() {
         val bot = RobotMascotView(this).apply {
             layoutParams = LinearLayout.LayoutParams(dp(62), dp(68))
             setAccessory(p.equippedAccessory)
+            setMood(when {
+                answered == true || combo >= 2 -> RobotMascotView.Mood.STAR_EYES
+                gentleRetryActive -> RobotMascotView.Mood.ENCOURAGING
+                else -> RobotMascotView.Mood.HAPPY
+            })
         }
         val cheerTxt = TextView(this).apply {
             text = when {
@@ -1001,6 +1039,7 @@ class ExerciseActivity : AppCompatActivity() {
 
     private fun judge(ok: Boolean, msg: String) {
         speedTimer?.cancel()
+        speechDelayHandler.removeCallbacksAndMessages(null)
         answered = ok; feedbackText = msg
         val p = ProfileManager.getActiveProfile()
         val q = questions[qIndex]
@@ -1028,7 +1067,7 @@ class ExerciseActivity : AppCompatActivity() {
         val starReward = if (guidedMode) stars + 5 else stars + 2
 
         val p = ProfileManager.getActiveProfile()
-        p.exercisesDoneTotal++; p.starsBank += starReward; p.petXp += 15
+        p.exercisesDoneTotal++; p.starsBank += starReward; p.petXp += 15; ProfileManager.save()
         if (mode == ExerciseEngine.Mode.PATHTEST) {
             if (ratio >= 0.7) p.pathTestPassed = 1
         } else lesson?.let { l ->

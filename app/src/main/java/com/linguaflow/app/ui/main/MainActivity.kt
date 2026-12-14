@@ -40,7 +40,11 @@ import com.linguaflow.app.ui.theme.GlassThemeEngine
 import com.linguaflow.app.ui.theme.GlassTouchHelper
 import com.linguaflow.app.ui.visual.KidsUiIconView
 import com.linguaflow.app.ui.visual.RobotMascotView
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
 import com.linguaflow.app.ui.visual.SmartVisualCardView
+import com.linguaflow.app.ui.visual.StarFlightOverlayView
+import com.linguaflow.app.ui.visual.StorybookSkyView
 import com.linguaflow.app.widget.WordOfDayWidgetProvider
 
 /**
@@ -53,7 +57,10 @@ import com.linguaflow.app.widget.WordOfDayWidgetProvider
 class MainActivity : AppCompatActivity() {
 
     private lateinit var speech: NativeSpeechEngine
+    private lateinit var skyBgView: StorybookSkyView
+    private lateinit var starFlightOverlay: StarFlightOverlayView
     private lateinit var rootLayout: LinearLayout
+    private var lastObservedStars = -1
     private lateinit var topBar: LinearLayout
     private lateinit var contentContainer: LinearLayout
     private lateinit var bottomNav: LinearLayout
@@ -117,6 +124,8 @@ class MainActivity : AppCompatActivity() {
         }
 
         setContentView(R.layout.activity_main)
+        skyBgView = findViewById(R.id.storybook_sky_bg)
+        starFlightOverlay = findViewById(R.id.star_flight_overlay)
         rootLayout = findViewById(R.id.main_root)
         topBar = findViewById(R.id.top_bar)
         contentContainer = findViewById(R.id.tab_content_container)
@@ -140,6 +149,12 @@ class MainActivity : AppCompatActivity() {
                 GlassSoundSynth.play(GlassSoundSynth.Kind.TICK)
                 currentTab = idx
                 postRenderAll()
+                if (idx == 2) {
+                    val topics = ExerciseBankRepository.getAllAiTalkTopics()
+                    val t = topics.getOrNull(linguaTopicIdx % topics.size.coerceAtLeast(1))
+                    val tr = t?.turns?.getOrNull(linguaTurnIdx) ?: t?.turns?.firstOrNull()
+                    tr?.let { q -> mainHandler.postDelayed({ if (!isFinishing && currentTab == 2) speech.speakEnglish(q.robotEn) }, 260L) }
+                }
             }
         }
 
@@ -186,6 +201,13 @@ class MainActivity : AppCompatActivity() {
         mainHandler.postDelayed(minuteTicker, 60_000L)
     }
 
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 405 && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
+            Toast.makeText(this, "Đã bật Micro! Bé chạm nút 'Nói với Lingua' để nói nhé!", Toast.LENGTH_SHORT).show()
+        }
+    }
+
     override fun onPause() {
         super.onPause()
         idleHint.cancel()
@@ -224,7 +246,8 @@ class MainActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = !palette.isDark
             isAppearanceLightNavigationBars = !palette.isDark
         }
-        rootLayout.background = GlassThemeEngine.auroraBackground(palette)
+        skyBgView.setDarkMode(palette.isDark)
+        rootLayout.setBackgroundColor(Color.TRANSPARENT)
         topBar.background = GlassThemeEngine.glassCard(palette, density, 22f)
         bottomNav.setBackgroundColor(palette.navBarBg)
 
@@ -238,6 +261,23 @@ class MainActivity : AppCompatActivity() {
 
         starsPillBox.background = GlassThemeEngine.candyCard(2, palette, density, 16f)
         ivStarBadge.setIcon("star", Color.parseColor("#F59E0B"), Color.WHITE, showBadge = true)
+        if (lastObservedStars in 0 until p.starsBank) {
+            starsPillBox.post {
+                val loc = IntArray(2)
+                starsPillBox.getLocationInWindow(loc)
+                val tx = loc[0] + starsPillBox.width * 0.5f
+                val ty = loc[1] + starsPillBox.height * 0.5f
+                val sx = resources.displayMetrics.widthPixels * 0.5f
+                val sy = resources.displayMetrics.heightPixels * 0.45f
+                starFlightOverlay.launchStars(sx, sy, tx, ty, count = 6) {
+                    val bx = ObjectAnimator.ofFloat(starsPillBox, "scaleX", 1f, 1.18f, 1f).setDuration(260L)
+                    val by = ObjectAnimator.ofFloat(starsPillBox, "scaleY", 1f, 1.18f, 1f).setDuration(260L)
+                    AnimatorSet().apply { playTogether(bx, by); start() }
+                }
+            }
+            homeMascotView?.bounceCheer()
+        }
+        lastObservedStars = p.starsBank
         tvStarsPill.text = "${p.starsBank}"
         tvStarsPill.setTextColor(GlassThemeEngine.candyPalette(2, palette.isDark).titleInk)
         val petArt = when (p.selectedPetId) { "moon_rabbit" -> "ART:rabbit"; "green_dino" -> "ART:dinosaur"; else -> "ART:cat" }
@@ -517,13 +557,23 @@ class MainActivity : AppCompatActivity() {
             }
         )
 
+        // New v8.0 Active Play Row: Sing-Along Rhymes + Indoor Treasure Hunt!
+        addPlayRow(
+            "sing", 4, "Hát & Vè 🎶", {
+                startActivity(Intent(this, SingAlongActivity::class.java))
+            },
+            "hunt", 6, "Săn Kho Báu 🔍", {
+                startActivity(Intent(this, TreasureHuntActivity::class.java))
+            }
+        )
+
         // Adaptive +2 Tiles for Older Kids (Ages 7–10+)
         if (isOlderKid) {
             addPlayRow(
-                "cvc", 4, "Ghép vần CVC", {
+                "cvc", 5, "Ghép vần CVC", {
                     startActivity(Intent(this, CvcBlendingActivity::class.java))
                 },
-                "battle", 6, "Thi cùng Bố Mẹ", {
+                "battle", 7, "Thi cùng Bố Mẹ", {
                     startActivity(Intent(this, SplitBattleActivity::class.java))
                 }
             )
@@ -610,6 +660,34 @@ class MainActivity : AppCompatActivity() {
         })
         contentContainer.addView(headRow)
 
+        // 4 Clean Unclipped Topic Selector Pills (Thú cưng · Đồ ăn · Vũ trụ · Trường học)
+        val chipRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
+        }
+        listOf("Thú cưng", "Đồ ăn", "Vũ trụ", "Trường học").forEachIndexed { idx, lbl ->
+            if (idx < topics.size) {
+                val sel = (linguaTopicIdx % topics.size) == idx
+                chipRow.addView(TextView(this).apply {
+                    text = lbl; textSize = 12.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; maxLines = 1
+                    setTextColor(if (sel) Color.WHITE else palette.textPrimary)
+                    background = GlassThemeEngine.chipBg(palette, sel, density)
+                    setPadding(dp(4), dp(8), dp(4), dp(10))
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (idx < 3) marginEnd = dp(6) }
+                    GlassTouchHelper.attachSpring(this)
+                    setOnClickListener {
+                        GlassSoundSynth.play(GlassSoundSynth.Kind.TICK)
+                        linguaTopicIdx = idx; linguaTurnIdx = 0
+                        postRenderAll()
+                        topics[idx].turns.firstOrNull()?.let { firstTurn ->
+                            mainHandler.postDelayed({ if (!isFinishing && currentTab == 2) speech.speakEnglish(firstTurn.robotEn) }, 220L)
+                        }
+                    }
+                })
+            }
+        }
+        contentContainer.addView(chipRow)
+
         // Cozy Robot Stage Card with 1 Question Bubble + Round Blue Speaker Button
         val stageCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
@@ -638,6 +716,7 @@ class MainActivity : AppCompatActivity() {
         val mascot = RobotMascotView(this).apply {
             layoutParams = LinearLayout.LayoutParams(dp(106), dp(114))
             setAccessory(p.equippedAccessory)
+            setMood(RobotMascotView.Mood.LISTENING)
         }
         mascot.setOnClickListener { mascot.bounceCheer(); speech.speakEnglish(turn.robotEn) }
         stageCard.addView(mascot)
@@ -699,6 +778,15 @@ class MainActivity : AppCompatActivity() {
             text = "Nói với Lingua"; textSize = 17f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE)
         })
         contentContainer.addView(micBtn)
+
+        if (ProfileManager.geminiApiKey.isNotBlank()) {
+            contentContainer.addView(TextView(this).apply {
+                text = "Trò chuyện AI mở rộng (Gemini) ✨"
+                textSize = 13.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+                setTextColor(palette.accentEnd); setPadding(dp(12), dp(12), dp(12), dp(4))
+                setOnClickListener { startActivity(Intent(this@MainActivity, AiTalkActivity::class.java)) }
+            })
+        }
     }
 
     private fun onLinguaReply(replyEn: String, totalTopics: Int, totalTurns: Int) {
@@ -717,7 +805,17 @@ class MainActivity : AppCompatActivity() {
             GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
             Toast.makeText(this, "Tuyệt vời quá! Bé nói tiếng Anh thật giỏi (+2 ⭐)", Toast.LENGTH_SHORT).show()
         }
-        mainHandler.postDelayed({ if (!isFinishing && !isDestroyed) renderAll() }, 900L)
+        mainHandler.postDelayed({
+            if (!isFinishing && !isDestroyed) {
+                renderAll()
+                val ts = ExerciseBankRepository.getAllAiTalkTopics()
+                val nextT = ts.getOrNull(linguaTopicIdx % ts.size.coerceAtLeast(1))
+                val nextTr = nextT?.turns?.getOrNull(linguaTurnIdx)
+                nextTr?.let { q ->
+                    mainHandler.postDelayed({ if (!isFinishing && currentTab == 2) speech.speakEnglish(q.robotEn) }, 450L)
+                }
+            }
+        }, 1200L)
     }
 
     // =========================================================================
@@ -732,7 +830,7 @@ class MainActivity : AppCompatActivity() {
             setPadding(dp(20), dp(26), dp(20), dp(24))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) }
         }
-        card.addView(RobotMascotView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(120), dp(130)); setAccessory(p.equippedAccessory) })
+        card.addView(RobotMascotView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(124), dp(134)); setAccessory(p.equippedAccessory); setMood(RobotMascotView.Mood.SLEEPY) })
         val title = if (isBedtime) "Robot Lingua đi ngủ rồi!" else "Hôm nay bé học đủ ${ProfileManager.dailyScreenCapMinutes} phút rồi!"
         val desc = if (isBedtime) "Đến giờ đi ngủ (${ProfileManager.bedtimeStartHour}:00 – ${ProfileManager.bedtimeEndHour}:30). Bé có thể nghe 'Tắm Tiếng Anh' dịu nhẹ tự động tắt nhé!"
         else "Đôi mắt bé cần nghỉ ngơi! Hẹn gặp bé ngày mai để mở thêm rương kho báu nhé!"
@@ -761,7 +859,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showProfileSwitcherDialog() {
         val list = ProfileManager.getProfiles(); val activeId = ProfileManager.getActiveProfile().id
-        val items = list.map { p -> "${if (p.id == activeId) "✓ " else ""}${p.avatarEmoji} ${p.name}" to "Level ${p.level} · ${p.starsBank} sao · ${p.completedLessons.size}/1000 bài" }
+        val items = list.map { p -> "${if (p.id == activeId) "✓ " else ""}${p.avatarEmoji} ${p.name}" to "Level ${p.level} · ${p.starsBank} sao · ${p.completedLessons.size}/${LessonsDatabase.getTotalLessonCount(this)} bài" }
         StorybookDialog.showListPicker(
             this, "Chọn hồ sơ học viên", "home", "#3B82F6", items,
             extraActionLabel = "+ Mở Góc Phụ Huynh",

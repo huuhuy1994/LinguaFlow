@@ -4,7 +4,9 @@ import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.graphics.Color
 import android.graphics.Typeface
+import android.content.Intent
 import android.os.Bundle
+import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -92,9 +94,22 @@ class StickerWardrobeActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(dp(112), dp(120)).apply { marginEnd = dp(16) }
             setAccessory(p.equippedAccessory)
         }
+        val evoStageIdx = when {
+            p.petXp >= 160 -> 3
+            p.petXp >= 80 -> 2
+            p.petXp >= 30 -> 1
+            else -> 0
+        }
+        val petArtSpec = if (evoStageIdx == 0) "ART:egg" else curPet.third
+        val petArtSize = when (evoStageIdx) {
+            0 -> dp(84)
+            1 -> dp(92)
+            2 -> dp(108)
+            else -> dp(122)
+        }
         val petArt = SmartVisualCardView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(112), dp(112))
-            bindSpec(curPet.third, "🐱", palette.isDark)
+            layoutParams = LinearLayout.LayoutParams(petArtSize, petArtSize)
+            bindSpec(petArtSpec, "🐱", palette.isDark)
         }
         robot.setOnClickListener { robot.bounceCheer(); GlassSoundSynth.play(GlassSoundSynth.Kind.POP) }
         petArt.setOnClickListener { bounce(petArt); GlassSoundSynth.play(GlassSoundSynth.Kind.POP) }
@@ -109,8 +124,41 @@ class StickerWardrobeActivity : AppCompatActivity() {
         gardenCard.addView(TextView(this).apply {
             text = "⭐ ${p.starsBank} sao vàng   ·   ${p.petXp} XP"
             textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#D97706")); gravity = Gravity.CENTER
-            setPadding(0, dp(2), 0, dp(10))
+            setPadding(0, dp(2), 0, dp(8))
         })
+
+        // 4-Stage Visual Pet Evolution Bar (Trứng Thần -> Bé Sơ Sinh -> Bạn Đồng Hành -> Siêu Thú Cưng 👑)
+        val evoRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
+        }
+        val stages = listOf(
+            Triple(0, "Trứng", "ART:egg"),
+            Triple(1, "Sơ sinh", curPet.third),
+            Triple(2, "Bạn nhỏ", curPet.third),
+            Triple(3, "Siêu thú 👑", curPet.third)
+        )
+        stages.forEachIndexed { idx, (stIdx, stLbl, stArt) ->
+            val reached = evoStageIdx >= stIdx
+            val isCur = evoStageIdx == stIdx
+            val stBox = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+                background = if (isCur) GlassThemeEngine.greenButton(density, 14f)
+                else if (reached) GlassThemeEngine.candyCard(2, palette, density, 14f)
+                else GlassThemeEngine.glassCard(palette, density, 14f)
+                alpha = if (reached) 1f else 0.50f
+                setPadding(dp(4), dp(6), dp(4), dp(7))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (idx < 3) marginEnd = dp(5) }
+            }
+            stBox.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(36), dp(36)); bindSpec(stArt, "🥚", palette.isDark) })
+            stBox.addView(TextView(this).apply {
+                text = stLbl; textSize = 10.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; maxLines = 1
+                setTextColor(if (isCur) Color.WHITE else palette.textPrimary)
+                setPadding(0, dp(2), 0, 0)
+            })
+            evoRow.addView(stBox)
+        }
+        gardenCard.addView(evoRow)
 
         // Pet Switcher Chips (Unclipped Vietnamese names!)
         val petRow = LinearLayout(this).apply {
@@ -182,6 +230,20 @@ class StickerWardrobeActivity : AppCompatActivity() {
         gardenWrap.addView(gardenCard)
         gardenWrap.addView(confetti)
         container.addView(gardenWrap)
+
+        // Launch Creative Sticker Scene Storyteller!
+        container.addView(TextView(this).apply {
+            text = "Sáng tạo Cảnh Sticker Kể Chuyện ✨"
+            textSize = 16f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            background = GlassThemeEngine.pinkButton(density, 20f)
+            setPadding(dp(16), dp(14), dp(16), dp(16))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
+            GlassTouchHelper.attachSpring(this)
+            setOnClickListener {
+                GlassSoundSynth.play(GlassSoundSynth.Kind.POP)
+                startActivity(Intent(this@StickerWardrobeActivity, StickerSceneActivity::class.java))
+            }
+        })
 
         // 2. Wardrobe Accessories for Robot Lingua
         val wardCard = makeCard(palette)
@@ -263,7 +325,7 @@ class StickerWardrobeActivity : AppCompatActivity() {
                     })
                 }
                 slot.addView(TextView(this).apply {
-                    text = l.vi.take(10); textSize = 11f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; maxLines = 1
+                    text = l.vi; textSize = 11f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END
                     setTextColor(if (got) palette.textPrimary else palette.textSecondary)
                     setPadding(0, dp(3), 0, 0)
                 })

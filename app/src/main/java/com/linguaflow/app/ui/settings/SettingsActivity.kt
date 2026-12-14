@@ -1,6 +1,11 @@
 package com.linguaflow.app.ui.settings
 
+import android.Manifest
 import android.app.AlertDialog
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.core.app.ActivityCompat
+import androidx.core.content.ContextCompat
 import android.graphics.Color
 import android.graphics.Typeface
 import android.os.Bundle
@@ -112,7 +117,11 @@ class SettingsActivity : AppCompatActivity() {
             text = "Nhắc bé giữ chuỗi học hằng ngày lúc ${ProfileManager.reminderHour}:${ProfileManager.reminderMinute}"
             isChecked = ProfileManager.reminderEnabled; setTextColor(palette.textPrimary); setPadding(0, dp(4), 0, dp(4))
             setOnCheckedChangeListener { _, checked ->
-                ProfileManager.reminderEnabled = checked; ProfileManager.save(); StreakReminderWorker.schedule(this@SettingsActivity)
+                if (checked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                        ContextCompat.checkSelfPermission(this@SettingsActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                        ActivityCompat.requestPermissions(this@SettingsActivity, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 409)
+                    }
+                    ProfileManager.reminderEnabled = checked; ProfileManager.save(); StreakReminderWorker.schedule(this@SettingsActivity)
             }
         })
         profCard.addView(makeSmallBtn("📊 Mở Báo cáo học tập Phụ huynh", palette) { startActivity(Intent(this, ParentToolsActivity::class.java)) }.apply {
@@ -134,7 +143,13 @@ class SettingsActivity : AppCompatActivity() {
                 setTextColor(if (sel) Color.WHITE else palette.textPrimary)
                 background = GlassThemeEngine.chipBg(palette, sel, density); setPadding(dp(8), dp(8), dp(8), dp(8))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) }
-                setOnClickListener { ProfileManager.themeMode = m; ProfileManager.save(); postRender() }
+                setOnClickListener {
+                    ProfileManager.themeMode = m
+                    if (m == 2) ProfileManager.glassPreset = 3
+                    else if (ProfileManager.glassPreset == 3) ProfileManager.glassPreset = 0
+                    ProfileManager.save()
+                    postRender()
+                }
             })
         }
         themeCard.addView(modeRow)

@@ -7,6 +7,7 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.widget.RemoteViews
 import com.linguaflow.app.R
 import com.linguaflow.app.core.data.CurriculumRepository
@@ -42,9 +43,19 @@ class WordOfDayWidgetProvider : AppWidgetProvider() {
     private fun speakOneShot(context: Context, text: String) {
         var holder: TextToSpeech? = null
         holder = TextToSpeech(context.applicationContext) { status ->
-            if (status == TextToSpeech.SUCCESS) {
-                holder?.language = Locale.US; holder?.setSpeechRate(0.85f)
-                holder?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "widget_tts")
+            val tts = holder
+            if (status == TextToSpeech.SUCCESS && tts != null) {
+                tts.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) {}
+                    override fun onDone(utteranceId: String?) { try { tts.shutdown() } catch (_: Throwable) {} }
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) { try { tts.shutdown() } catch (_: Throwable) {} }
+                })
+                tts.language = Locale.US
+                tts.setSpeechRate(0.85f)
+                tts.speak(text, TextToSpeech.QUEUE_FLUSH, null, "widget_tts")
+            } else {
+                try { tts?.shutdown() } catch (_: Throwable) {}
             }
         }
     }

@@ -3,10 +3,13 @@ package com.linguaflow.app.core.audio
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import com.linguaflow.app.core.profile.ProfileManager
 import java.util.Locale
 
@@ -14,9 +17,13 @@ class NativeSpeechEngine(private val context: Context) : TextToSpeech.OnInitList
 
     private var tts: TextToSpeech? = null
     private var ttsReady = false
-    private var lastSpeakMs = 0L
-    private var pendingText: Pair<String, Float>? = null
+    private var pendingText: Triple<String, Float, (() -> Unit)?>? = null
     private var recognizer: SpeechRecognizer? = null
+
+    private val mainHandler = Handler(Looper.getMainLooper())
+    @Volatile private var activeUtteranceId: String? = null
+    private var activeOnDone: (() -> Unit)? = null
+    private var safetyFallbackRunnable: Runnable? = null
 
     init {
         try { tts = TextToSpeech(context.applicationContext, this) } catch (_: Throwable) {}
@@ -25,40 +32,162 @@ class NativeSpeechEngine(private val context: Context) : TextToSpeech.OnInitList
     override fun onInit(status: Int) {
         ttsReady = (status == TextToSpeech.SUCCESS)
         if (ttsReady) {
-            pendingText?.let { (text, rate) -> pendingText = null; speakEnglish(text, rate) }
+            tts?.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                override fun onStart(utteranceId: String?) {}
+
+                override fun onDone(utteranceId: String?) {
+                    handleUtteranceFinished(utteranceId)
+                }
+
+                @Deprecated("Deprecated in Java")
+                override fun onError(utteranceId: String?) {
+                    handleUtteranceFinished(utteranceId)
+                }
+
+                override fun onError(utteranceId: String?, errorCode: Int) {
+                    handleUtteranceFinished(utteranceId)
+                }
+            })
+            pendingText?.let { (text, rate, onDone) ->
+                pendingText = null
+                speakEnglish(text, rate, onDone)
+            }
         }
     }
 
-    fun speakEnglish(text: String, rateOverride: Float? = null) {
-        val engine = tts ?: return
+    private fun handleUtteranceFinished(utteranceId: String?) {
+        mainHandler.post {
+            if (utteranceId == null || utteranceId != activeUtteranceId) return@post
+            val cb = activeOnDone
+            clearPendingChain()
+            cb?.invoke()
+        }
+    }
+
+    private fun clearPendingChain() {
+        activeUtteranceId = null
+        activeOnDone = null
+        safetyFallbackRunnable?.let { mainHandler.removeCallbacks(it) }
+        safetyFallbackRunnable = null
+    }
+
+    private fun armCompletionCallback(utteranceId: String, estimatedSafetyMs: Long, onDone: (() -> Unit)?) {
+        clearPendingChain()
+        if (onDone == null) return
+        activeUtteranceId = utteranceId
+        activeOnDone = onDone
+        val fallback = Runnable {
+            if (activeUtteranceId == utteranceId) {
+                val cb = activeOnDone
+                clearPendingChain()
+                cb?.invoke()
+            }
+        }
+        safetyFallbackRunnable = fallback
+        mainHandler.postDelayed(fallback, estimatedSafetyMs)
+    }
+
+    fun speakEnglish(text: String, rateOverride: Float? = null, onDone: (() -> Unit)? = null) {
+        clearPendingChain()
+        val engine = tts ?: run { onDone?.invoke(); return }
         val p = ProfileManager.getActiveProfile()
         val rate = rateOverride ?: p.speechRate
-        if (!ttsReady) { pendingText = text to rate; return }
+        if (!ttsReady) {
+            pendingText = Triple(text, rate, onDone)
+            return
+        }
         try {
+            val uid = "lf_en_${System.nanoTime()}"
+            val safeRate = rate.coerceIn(0.45f, 1.4f)
+            val estMs = ((text.length * 145f / safeRate).toLong() + 2600L).coerceIn(3800L, 14000L)
+            armCompletionCallback(uid, estMs, onDone)
             engine.language = if (p.accentUk) Locale.UK else Locale.US
-            engine.setSpeechRate(rate.coerceIn(0.45f, 1.4f))
+            engine.setSpeechRate(safeRate)
             engine.setPitch(1.04f)
-            engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "lf_en_${System.nanoTime()}")
+            val rc = engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, uid)
+            if (rc != TextToSpeech.SUCCESS) {
+                val cb = activeOnDone
+                clearPendingChain()
+                cb?.invoke()
+            }
             ProfileManager.touchToday()
-        } catch (_: Throwable) {}
+        } catch (_: Throwable) {
+            val cb = activeOnDone
+            clearPendingChain()
+            cb?.invoke()
+        }
     }
 
-    fun speakSlowTurtle(text: String) = speakEnglish(text, 0.58f)
+    fun speakSlowTurtle(text: String, onDone: (() -> Unit)? = null) = speakEnglish(text, 0.58f, onDone)
 
-    fun speakKidPromptVi(viText: String) {
-        if (!ProfileManager.kidVoiceGuideEnabled) return
-        val engine = tts ?: return
-        if (!ttsReady) return
-        try {
+    fun speakKidPromptVi(viText: String, onDone: (() -> Unit)? = null): Boolean {
+        clearPendingChain()
+        if (!ProfileManager.kidVoiceGuideEnabled) {
+            onDone?.invoke()
+            return false
+        }
+        val engine = tts ?: run { onDone?.invoke(); return false }
+        if (!ttsReady) {
+            onDone?.invoke()
+            return false
+        }
+        return try {
             val res = engine.setLanguage(Locale("vi", "VN"))
-            if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) return
+            if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                onDone?.invoke()
+                return false
+            }
+            val uid = "lf_vi_${System.nanoTime()}"
+            // Generous fallback ONLY if an OEM TTS never fires onDone (never cuts off real Vietnamese speech!)
+            val estMs = (viText.length * 165L + 3200L).coerceIn(5500L, 16000L)
+            armCompletionCallback(uid, estMs, onDone)
             engine.setSpeechRate(0.95f)
-            engine.setPitch(1.08f)
-            engine.speak(viText, TextToSpeech.QUEUE_FLUSH, null, "lf_vi_${System.nanoTime()}")
-        } catch (_: Throwable) {}
+            engine.setPitch(1.06f)
+            val rc = engine.speak(viText, TextToSpeech.QUEUE_FLUSH, null, uid)
+            if (rc != TextToSpeech.SUCCESS) {
+                val cb = activeOnDone
+                clearPendingChain()
+                cb?.invoke()
+                false
+            } else {
+                true
+            }
+        } catch (_: Throwable) {
+            val cb = activeOnDone
+            clearPendingChain()
+            cb?.invoke()
+            false
+        }
     }
 
-    fun stopSpeaking() { try { tts?.stop() } catch (_: Throwable) {} }
+    /**
+     * Speaks a full Vietnamese hint sentence to 100% completion via UtteranceProgressListener,
+     * pauses naturally for [pauseAfterViMs], and ONLY THEN speaks the English target word.
+     * Prevents QUEUE_FLUSH from ever cutting off Vietnamese speech mid-sentence!
+     */
+    fun speakKidPromptViThenEnglish(
+        viText: String,
+        enText: String,
+        slowEnglish: Boolean = true,
+        pauseAfterViMs: Long = 320L
+    ) {
+        val startedVi = speakKidPromptVi(viText) {
+            val delayedEn = Runnable {
+                if (slowEnglish) speakSlowTurtle(enText) else speakEnglish(enText)
+            }
+            safetyFallbackRunnable = delayedEn
+            mainHandler.postDelayed(delayedEn, pauseAfterViMs)
+        }
+        if (!startedVi) {
+            if (slowEnglish) speakSlowTurtle(enText) else speakEnglish(enText)
+        }
+    }
+
+    fun stopSpeaking() {
+        clearPendingChain()
+        mainHandler.removeCallbacksAndMessages(null)
+        try { tts?.stop() } catch (_: Throwable) {}
+    }
 
     fun isSpeechRecognitionAvailable(): Boolean = try {
         SpeechRecognizer.isRecognitionAvailable(context)
@@ -110,7 +239,8 @@ class NativeSpeechEngine(private val context: Context) : TextToSpeech.OnInitList
     }
 
     fun release() {
+        stopSpeaking()
         stopListening()
-        try { tts?.stop(); tts?.shutdown(); tts = null } catch (_: Throwable) {}
+        try { tts?.shutdown(); tts = null } catch (_: Throwable) {}
     }
 }

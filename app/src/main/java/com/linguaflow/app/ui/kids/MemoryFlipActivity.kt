@@ -1,6 +1,10 @@
 package com.linguaflow.app.ui.kids
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.ObjectAnimator
 import android.graphics.Color
+import android.view.View
 import android.graphics.Typeface
 import android.os.Bundle
 import android.view.Gravity
@@ -12,7 +16,10 @@ import com.linguaflow.app.R
 import com.linguaflow.app.core.audio.GlassSoundSynth
 import com.linguaflow.app.core.audio.NativeSpeechEngine
 import com.linguaflow.app.core.data.CurriculumRepository
+import android.widget.FrameLayout
+import com.linguaflow.app.core.data.KidsTopicCatalog
 import com.linguaflow.app.core.data.LessonsDatabase
+import com.linguaflow.app.ui.visual.ConfettiOverlayView
 import com.linguaflow.app.core.model.VocabItem
 import com.linguaflow.app.core.profile.ProfileManager
 import com.linguaflow.app.ui.theme.GlassThemeEngine
@@ -31,7 +38,10 @@ class MemoryFlipActivity : AppCompatActivity() {
     private var firstIdx = -1
     private var lockInput = false
     private var moves = 0
+    private var currentLessonId = "animals"
+    private var currentWords = listOf<VocabItem>()
     private var lessonTitle = ""
+    private val cardViews = HashMap<Int, View>()
 
     private val density get() = resources.displayMetrics.density
     private fun dp(v: Int): Int = (v * density).toInt()
@@ -41,18 +51,21 @@ class MemoryFlipActivity : AppCompatActivity() {
         CurriculumRepository.init(this); ProfileManager.init(this); speech = NativeSpeechEngine(this)
 
         val lid = intent.getStringExtra("lesson_id") ?: "animals"
-        val lesson = LessonsDatabase.getLessonById(this, lid) ?: CurriculumRepository.getLesson(lid) ?: CurriculumRepository.getAllLessons().first()
+        val lesson = CurriculumRepository.getLesson(lid) ?: LessonsDatabase.getLessonById(this, lid) ?: CurriculumRepository.getAllLessons().first()
+        currentLessonId = lesson.id
         lessonTitle = lesson.title
+        currentWords = lesson.vocab.take(4)
 
         setContentView(R.layout.activity_scroll_shell)
         rootLayout = findViewById(R.id.shell_root)
         container = findViewById(R.id.shell_container)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).apply { GlassTouchHelper.attachSpring(this) }.setOnClickListener { finish() }
 
-        setupDeck(lesson.vocab.take(4))
+        setupDeck(currentWords)
         render()
     }
 
+    override fun onPause() { super.onPause(); speech.stopSpeaking() }
     override fun onDestroy() { super.onDestroy(); speech.release() }
     private fun postRender() { container.post { if (!isFinishing && !isDestroyed) render() } }
 
@@ -78,6 +91,7 @@ class MemoryFlipActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.shell_title).apply { text = "Memory Flip · $lessonTitle"; setTextColor(palette.textPrimary) }
 
         container.removeAllViews()
+        cardViews.clear()
         val matchedPairs = tiles.count { it.matched } / 2
         val totalPairs = tiles.size / 2
 
@@ -87,11 +101,43 @@ class MemoryFlipActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
         }
         head.addView(TextView(this).apply {
-            text = if (matchedPairs == totalPairs) "Bé thắng rồi! Hoàn thành sau $moves lượt lật (+3 ⭐)"
+            text = if (matchedPairs == totalPairs) "🎉 Bé thắng rồi! Hoàn thành sau $moves lượt lật (+3 ⭐)"
             else "Lật thẻ ghép cặp Hình 2.5D ↔ Từ tiếng Anh ($matchedPairs/$totalPairs cặp · $moves lượt)"
             textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary); gravity = Gravity.CENTER
         })
-        container.addView(head)
+        if (matchedPairs == totalPairs && totalPairs > 0) {
+            val replayRow = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) }
+            }
+            replayRow.addView(TextView(this).apply {
+                text = "Chơi lại ▶"; textSize = 14.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                background = GlassThemeEngine.greenButton(density, 14f); setPadding(dp(10), dp(11), dp(10), dp(13))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) }
+                GlassTouchHelper.attachSpring(this)
+                setOnClickListener { setupDeck(currentWords); postRender() }
+            })
+            replayRow.addView(TextView(this).apply {
+                text = "Chủ đề khác 🎲"; textSize = 14.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                background = GlassThemeEngine.warmButton(density, 14f); setPadding(dp(10), dp(11), dp(10), dp(13))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                GlassTouchHelper.attachSpring(this)
+                setOnClickListener {
+                    val other = KidsTopicCatalog.randomOtherKidLesson(currentLessonId)
+                    if (other != null) {
+                        currentLessonId = other.id; lessonTitle = other.title; currentWords = other.vocab.take(4)
+                    }
+                    setupDeck(currentWords); postRender()
+                }
+            })
+            head.addView(replayRow)
+            val wrap = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT) }
+            val cf = ConfettiOverlayView(this).apply { layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(160)) }
+            wrap.addView(head); wrap.addView(cf); container.addView(wrap)
+            cf.post { cf.burst() }
+        } else {
+            container.addView(head)
+        }
 
         tiles.chunked(2).forEachIndexed { rowIdx, pair ->
             val row = LinearLayout(this).apply {
@@ -103,6 +149,7 @@ class MemoryFlipActivity : AppCompatActivity() {
                 val open = tile.faceUp || tile.matched
                 val card = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+                    cameraDistance = 9000f * density
                     background = when {
                         tile.matched -> GlassThemeEngine.greenButton(density, 20f)
                         open -> GlassThemeEngine.candyCard(globalIdx, palette, density, 20f)
@@ -132,6 +179,7 @@ class MemoryFlipActivity : AppCompatActivity() {
                         bind(tile.item, palette.isDark)
                     })
                 }
+                cardViews[globalIdx] = card
                 row.addView(card)
             }
             container.addView(row)
@@ -143,9 +191,30 @@ class MemoryFlipActivity : AppCompatActivity() {
         val t = tiles.getOrNull(idx) ?: return
         if (t.faceUp || t.matched) return
 
-        t.faceUp = true
         GlassSoundSynth.play(GlassSoundSynth.Kind.TICK)
         speech.speakEnglish(t.item.en)
+
+        val viewToFlip = cardViews[idx]
+        if (viewToFlip != null) {
+            lockInput = true
+            ObjectAnimator.ofFloat(viewToFlip, "rotationY", 0f, 90f).apply {
+                duration = 120L
+                addListener(object : AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: Animator) {
+                        lockInput = false
+                        completeTileFlip(idx)
+                    }
+                })
+                start()
+            }
+        } else {
+            completeTileFlip(idx)
+        }
+    }
+
+    private fun completeTileFlip(idx: Int) {
+        val t = tiles.getOrNull(idx) ?: return
+        t.faceUp = true
 
         if (firstIdx < 0) { firstIdx = idx; postRender(); return }
 

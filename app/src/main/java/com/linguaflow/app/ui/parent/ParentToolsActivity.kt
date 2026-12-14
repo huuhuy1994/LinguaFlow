@@ -73,8 +73,11 @@ class ParentToolsActivity : AppCompatActivity() {
         radarCard.addView(makeTitle("📊 Biểu đồ kỹ năng 4 chiều của ${p.name}", palette, 16.5f))
         radarCard.addView(SkillRadarView(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(220)).apply { topMargin = dp(8) }; bind(p.skillListen, p.skillSpeak, p.skillRead, p.skillVocab, palette.isDark) })
         val weak = p.weakPronunciationWords.entries.sortedByDescending { it.value }.take(6).joinToString(", ") { "${it.key} (${it.value} lần)" }.ifBlank { "Chưa có từ phát âm nhầm!" }
-        radarCard.addView(makeSub("🔥 Chuỗi: ${ProfileManager.getStreak(p)} ngày · ⏱ Hôm nay: ${ProfileManager.getTodayMinutes(p)} phút · ✅ ${p.completedLessons.size}/1.000 bài", palette, 13f))
+        radarCard.addView(makeSub("🔥 Chuỗi: ${ProfileManager.getStreak(p)} ngày · ⏱ Hôm nay: ${ProfileManager.getTodayMinutes(p)} phút · ✅ ${p.completedLessons.size}/1.050 bài", palette, 13f))
         radarCard.addView(makeSub("🎤 Từ cần cùng bé ôn thêm: $weak", palette, 13f))
+        radarCard.addView(makeAccentBtn("🏆 Xuất & Chia sẻ Bằng Khen Tuần cho Bé", palette) {
+            CertificateGenerator.generateAndShare(this)
+        })
         radarCard.addView(makeAccentBtn("🧭 Chạy Kiểm tra Xếp lớp 2 phút cho bé", palette) {
             startActivity(Intent(this, PlacementTestActivity::class.java))
         })

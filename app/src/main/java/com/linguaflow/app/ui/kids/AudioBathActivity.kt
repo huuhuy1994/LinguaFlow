@@ -54,35 +54,42 @@ class AudioBathActivity : AppCompatActivity() {
 
     private val stepRunner = object : Runnable {
         override fun run() {
-            if (!playing || playlist.isEmpty()) return
+            if (!playing || playlist.isEmpty() || isFinishing || isDestroyed) return
             val item = playlist[trackIdx % playlist.size]
+            val scheduleNext: (Long) -> Unit = { pauseMs ->
+                if (playing && !isFinishing && !isDestroyed) {
+                    mainHandler.removeCallbacks(this)
+                    mainHandler.postDelayed(this, pauseMs)
+                }
+            }
             when (subStep) {
                 0 -> {
                     tvNowPlaying?.text = "${item.badge}  ${item.en}"
                     tvStepHint?.text = "🔊 Đọc chuẩn tiếng Anh..."
-                    speech.speakEnglish(item.en)
                     subStep = 1
-                    mainHandler.postDelayed(this, 2400L)
+                    speech.speakEnglish(item.en) { scheduleNext(650L) }
                 }
                 1 -> {
                     tvStepHint?.text = "🐢 Rùa chậm 0.58x (tách rõ âm cuối)..."
-                    speech.speakSlowTurtle(item.en)
                     subStep = 2
-                    mainHandler.postDelayed(this, 2800L)
+                    speech.speakSlowTurtle(item.en) { scheduleNext(650L) }
                 }
                 2 -> {
                     tvStepHint?.text = "🇻🇳 Nghĩa: ${item.vi}"
-                    speech.speakKidPromptVi(item.vi)
                     subStep = 3
-                    mainHandler.postDelayed(this, 2400L)
+                    val ok = speech.speakKidPromptVi(item.vi) { scheduleNext(750L) }
+                    if (!ok) scheduleNext(900L)
                 }
                 else -> {
                     tvStepHint?.text = "💬 Câu mẫu: ${item.exampleEn}"
-                    if (item.exampleEn.isNotBlank()) speech.speakEnglish(item.exampleEn)
                     subStep = 0
                     trackIdx = (trackIdx + 1) % playlist.size
                     ProfileManager.recordSkillProgress(listen = 1)
-                    mainHandler.postDelayed(this, 3600L)
+                    if (item.exampleEn.isNotBlank()) {
+                        speech.speakEnglish(item.exampleEn) { scheduleNext(1000L) }
+                    } else {
+                        scheduleNext(800L)
+                    }
                 }
             }
         }

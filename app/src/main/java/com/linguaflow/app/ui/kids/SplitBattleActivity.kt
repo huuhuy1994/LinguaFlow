@@ -81,6 +81,11 @@ class SplitBattleActivity : AppCompatActivity() {
         nextRound()
     }
 
+    override fun onPause() {
+        super.onPause()
+        speech.stopSpeaking()
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         handler.removeCallbacksAndMessages(null)

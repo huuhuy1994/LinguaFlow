@@ -78,6 +78,7 @@ class FlashcardSrsActivity : AppCompatActivity() {
         return c
     }
 
+    override fun onPause() { super.onPause(); speech.stopSpeaking() }
     override fun onDestroy() { super.onDestroy(); speech.release() }
     private fun postRender() { container.post { if (!isFinishing && !isDestroyed) render() } }
 

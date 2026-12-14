@@ -55,16 +55,13 @@ object GlassThemeEngine {
      * Parents/adults can still explicitly pick Dark Mode (themeMode = 2) or Obsidian preset (3).
      */
     fun isDarkEffective(context: Context): Boolean {
-        if (ProfileManager.glassPreset == 3) return true
         return when (ProfileManager.themeMode) {
             1 -> false
             2 -> true
             else -> {
-                if (ProfileManager.getActiveProfile().kidsUiEnabled) {
-                    false
-                } else {
-                    (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
-                }
+                if (ProfileManager.glassPreset == 3) true
+                else if (ProfileManager.getActiveProfile().kidsUiEnabled) false
+                else (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
             }
         }
     }

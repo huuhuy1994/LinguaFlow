@@ -3,9 +3,8 @@ package com.linguaflow.app.core.data
 import com.linguaflow.app.core.model.Lesson
 
 /**
- * Organizes all 160 curated base lessons into 6 Vibrant Storybook Topic Clusters (28 Topics)
- * so kids can jump straight into Numbers 0-100, Colors & Shapes, Body Parts, Professions,
- * Days & Months, Road Safety, Fairy Tales, Festivals, Animals, Opposites, and Science!
+ * Organizes ALL 130 curated kid-friendly lessons (100% of non-abstract 4–6 & 7–10 lessons!)
+ * into 6 Vibrant Storybook Topic Clusters so zero kids lessons are orphaned.
  */
 object KidsTopicCatalog {
 
@@ -15,7 +14,7 @@ object KidsTopicCatalog {
         val subtitleVi: String,
         val coverArtKey: String,
         val colorIndex: Int,
-        val miniLabId: String?, // Optional interactive Mini-Lab shortcut!
+        val miniLabId: String?,
         val miniLabLabel: String?,
         val lessonIds: List<String>
     )
@@ -40,15 +39,15 @@ object KidsTopicCatalog {
         TopicCluster(
             id = "body_jobs",
             titleVi = "Cơ thể & Nghề nghiệp",
-            subtitleVi = "Cơ thể bé · 5 Giác quan · Gia đình · 20 Nghề",
+            subtitleVi = "Cơ thể bé · 5 Giác quan · Gia đình · 20+ Nghề",
             coverArtKey = "doctor",
             colorIndex = 1,
             miniLabId = "body_touch",
             miniLabLabel = "Mở Hình Tương Tác Chạm Cơ Thể Bé 🧒",
             lessonIds = listOf(
                 "body", "body_head_arms", "body_legs_feet", "body_care_more", "face", "senses",
-                "family", "family_more", "feelings", "together", "kindness_skills",
-                "jobs", "jobs_care", "jobs_town", "jobs_dream", "jobs_creative"
+                "family", "family_more", "feelings", "together", "kindness_skills", "volunteering",
+                "jobs", "jobs_care", "jobs_town", "jobs_dream", "jobs_creative", "speaking", "journalism"
             )
         ),
         TopicCluster(
@@ -74,9 +73,9 @@ object KidsTopicCatalog {
             miniLabLabel = null,
             lessonIds = listOf(
                 "traffic_safety", "traffic_roads", "traffic_special", "vehicles", "town", "directions",
-                "fruits", "fruits_tropical", "vegetables", "food", "treats_drinks", "kitchen_fun",
+                "fruits", "fruits_tropical", "vegetables", "food", "treats_drinks", "icecream", "cooking", "kitchen_fun",
                 "home", "home_furniture", "clothes", "clothes_more", "hygiene", "routine",
-                "school", "school_tools", "toys", "toys_more", "grocery"
+                "school", "school_tools", "library", "toys", "toys_more", "grocery"
             )
         ),
         TopicCluster(
@@ -96,31 +95,35 @@ object KidsTopicCatalog {
         TopicCluster(
             id = "nature_science",
             titleVi = "Thiên nhiên & Khoa học",
-            subtitleVi = "Thời tiết · 4 Mùa · Vũ trụ · Thí nghiệm · Công nghệ",
+            subtitleVi = "Thời tiết · 4 Mùa · Vũ trụ · Hành tinh · Công nghệ",
             coverArtKey = "rocket",
             colorIndex = 5,
             miniLabId = null,
             miniLabLabel = null,
             lessonIds = listOf(
-                "weather", "seasons", "rainyday", "nature", "nature_earth", "nature_flowers", "garden", "park", "camp_adventure",
-                "space", "science", "tech_kids", "coding", "robotics", "inventions", "chemistry",
-                "health", "firstaid", "environment", "renewable", "disasters", "countries", "history", "landmarks", "olympics", "chess", "art"
+                "weather", "seasons", "rainyday", "nature", "nature_earth", "nature_flowers", "garden", "park", "camping", "camp_adventure",
+                "space", "planets", "science", "technology", "tech_kids", "coding", "robotics", "inventions", "chemistry",
+                "health", "firstaid", "environment", "renewable", "climate", "disasters", "countries", "history", "landmarks", "olympics", "chess", "art"
             )
         )
     )
 
     fun findCluster(id: String): TopicCluster = clusters.firstOrNull { it.id == id } ?: clusters.first()
 
-    /**
-     * Returns the next uncompleted kid-safe curated lesson from our 6 Storybook Topic Clusters
-     * (guaranteed 100% 2.5D WebP / Parametric illustrated, ZERO university/adult words!).
-     */
+    fun allKidLessonIds(): List<String> = clusters.flatMap { it.lessonIds }.distinct()
+
     fun nextUncompletedLesson(completed: Set<String>, preferredGroup: String = "4-6"): Lesson? {
-        val orderedIds = clusters.flatMap { it.lessonIds }.distinct()
-        val curated = orderedIds.mapNotNull { CurriculumRepository.getLesson(it) }
+        val curated = allKidLessonIds().mapNotNull { CurriculumRepository.getLesson(it) }
         val groupMatched = curated.firstOrNull { it.group == preferredGroup && !completed.contains(it.id) }
         return groupMatched
             ?: curated.firstOrNull { !completed.contains(it.id) }
             ?: curated.firstOrNull()
+    }
+
+    fun randomOtherKidLesson(excludeId: String? = null): Lesson? {
+        val curated = allKidLessonIds()
+            .mapNotNull { CurriculumRepository.getLesson(it) }
+            .filter { it.vocab.size >= 4 && it.id != excludeId }
+        return curated.randomOrNull() ?: CurriculumRepository.getAllLessons().firstOrNull()
     }
 }

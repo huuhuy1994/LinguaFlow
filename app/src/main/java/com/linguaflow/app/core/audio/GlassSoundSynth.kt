@@ -3,8 +3,10 @@ package com.linguaflow.app.core.audio
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.os.SystemClock
 import com.linguaflow.app.core.profile.ProfileManager
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicLong
 import kotlin.math.PI
 import kotlin.math.exp
 import kotlin.math.pow
@@ -15,14 +17,25 @@ object GlassSoundSynth {
 
     private const val SAMPLE_RATE = 22050
     private val executor = Executors.newSingleThreadExecutor()
+    private val playSeq = AtomicLong(0L)
+    @Volatile private var lastPlayMs = 0L
 
     fun play(kind: Kind, combo: Int = 1) {
         if (!ProfileManager.soundEnabled) return
+        val now = SystemClock.uptimeMillis()
+        // Prevent sound flood on rapid tapping while always allowing major celebration sounds
+        if (kind == Kind.TICK && now - lastPlayMs < 75L) return
+        lastPlayMs = now
+        val mySeq = playSeq.incrementAndGet()
+
         executor.execute {
+            // Drop stale queued effects if a newer sound was already triggered
+            if (mySeq != playSeq.get() && kind != Kind.FANFARE && kind != Kind.LEVEL_UP) return@execute
+            var track: AudioTrack? = null
             try {
                 val samples = synthesize(kind, combo)
                 val minBuf = AudioTrack.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT)
-                val track = AudioTrack.Builder()
+                track = AudioTrack.Builder()
                     .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
                     .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(SAMPLE_RATE).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
                     .setBufferSizeInBytes(maxOf(minBuf, samples.size * 2))
@@ -30,10 +43,19 @@ object GlassSoundSynth {
                     .build()
                 track.write(samples, 0, samples.size)
                 track.play()
-                Thread.sleep((samples.size * 1000L / SAMPLE_RATE) + 40L)
-                track.stop()
-                track.release()
-            } catch (_: Throwable) {}
+                val durMs = (samples.size * 1000L / SAMPLE_RATE) + 25L
+                var elapsed = 0L
+                while (elapsed < durMs) {
+                    if (mySeq != playSeq.get() && kind != Kind.FANFARE && kind != Kind.LEVEL_UP) break
+                    val step = minOf(30L, durMs - elapsed)
+                    Thread.sleep(step)
+                    elapsed += step
+                }
+            } catch (_: Throwable) {
+            } finally {
+                try { track?.stop() } catch (_: Throwable) {}
+                try { track?.release() } catch (_: Throwable) {}
+            }
         }
     }
 
