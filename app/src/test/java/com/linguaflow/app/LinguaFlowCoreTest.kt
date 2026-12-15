@@ -2,6 +2,7 @@ package com.linguaflow.app
 
 import com.linguaflow.app.core.data.CurriculumRepository
 import com.linguaflow.app.core.data.ExerciseBankRepository
+import com.linguaflow.app.core.audio.PitchLockedVocalVocoder
 import com.linguaflow.app.core.data.KidsTopicCatalog
 import com.linguaflow.app.core.engine.ExerciseEngine
 import com.linguaflow.app.core.engine.SpeechDiffEvaluator
@@ -107,7 +108,7 @@ class LinguaFlowCoreTest {
         assertEquals(100, exact.accuracyPercent)
         assertTrue(exact.passed)
 
-        assertEquals(80100, InAppUpdateManager.parseVersionCodeFromTag("v8.1.0"))
+        assertEquals(80400, InAppUpdateManager.parseVersionCodeFromTag("v8.4.0"))
         val helloLesson = CurriculumRepository.getLesson("hello")!!
         assertFalse("Hello lesson should now have full picture art", helloLesson.isAbstractLesson)
         assertEquals("ART:hello", helloLesson.vocab.first { it.en == "hello" }.visualSpec)
@@ -115,8 +116,24 @@ class LinguaFlowCoreTest {
     }
 
     @Test
+    fun vocoderPitchLockProducesValidSungAudio() {
+        // Synthetic 220Hz voiced test sine wave -> tune to C5 (MIDI 72) & G4 (MIDI 67)
+        val sr = PitchLockedVocalVocoder.TARGET_SR
+        val spoken = FloatArray(sr / 2) { i -> kotlin.math.sin(2.0 * Math.PI * 220.0 * i / sr).toFloat() * 0.6f }
+        val tuned = PitchLockedVocalVocoder.tunePhraseToMelody(
+            spoken = spoken,
+            melodyMidi = intArrayOf(60, 67, 72),
+            noteBeats = intArrayOf(1, 1, 2),
+            totalOutputSamples = sr
+        )
+        assertEquals(sr, tuned.size)
+        val maxAmp = tuned.maxOf { kotlin.math.abs(it) }
+        assertTrue("Tuned vocal output must be audible and non-clipping ($maxAmp)", maxAmp in 0.2f..0.95f)
+    }
+
+    @Test
     fun kidReadinessAuditV71Ensures531ArtPackZeroRawEmojisZeroDupsAcrossAllKidsContent() {
-        val packFile = File(assetsDir, "linguaflow_art_25d_v71.zip")
+        val packFile = File(assetsDir, "linguaflow_art_25d_v83.zip")
         assertTrue("Single 531-art WebP pack must exist", packFile.exists() && packFile.length() > 4_000_000L)
 
         val bundledKeys = mutableSetOf<String>()
@@ -131,7 +148,7 @@ class LinguaFlowCoreTest {
                 }
             }
         }
-        assertEquals("Must bundle all 531 verified 2.5D Storybook WebP illustrations", 531, bundledKeys.size)
+        assertEquals("Must bundle all 540 verified 2.5D Storybook WebPs (531 art + 9 scenic backdrops)", 540, bundledKeys.size)
 
         // 1. Verify 100% of all 25 mini-stories artKeys are covered by the 531 WebP pack
         val missingStoryKeys = ExerciseBankRepository.getAllStories().flatMap { st ->
