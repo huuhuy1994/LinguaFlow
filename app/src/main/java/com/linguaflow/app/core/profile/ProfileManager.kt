@@ -38,6 +38,7 @@ object ProfileManager {
     var v70DaylightMigrated: Boolean = false
     var v71DaylightMigrated: Boolean = false
     var v81DaylightMigrated: Boolean = false
+    var v83DaylightMigrated: Boolean = false
     var geminiApiKey: String = ""
     var dailyScreenCapMinutes: Int = 0 // 0 = Off, 15 / 20 / 30 min cap
     var bedtimeLockEnabled: Boolean = false
@@ -329,7 +330,7 @@ object ProfileManager {
         root.put("reminderHour", reminderHour)
         root.put("reminderMinute", reminderMinute)
         root.put("eyeBreakMinutes", eyeBreakMinutes)
-        root.put("githubRepo", githubRepo); root.put("appIconStyle", appIconStyle); root.put("hapticEnabled", hapticEnabled); root.put("v61DaylightMigrated", v61DaylightMigrated); root.put("v70DaylightMigrated", v70DaylightMigrated); root.put("v71DaylightMigrated", v71DaylightMigrated); root.put("v81DaylightMigrated", v81DaylightMigrated); root.put("geminiApiKey", geminiApiKey); root.put("dailyScreenCapMinutes", dailyScreenCapMinutes); root.put("bedtimeLockEnabled", bedtimeLockEnabled); root.put("bedtimeStartHour", bedtimeStartHour); root.put("bedtimeEndHour", bedtimeEndHour)
+        root.put("githubRepo", githubRepo); root.put("appIconStyle", appIconStyle); root.put("hapticEnabled", hapticEnabled); root.put("v61DaylightMigrated", v61DaylightMigrated); root.put("v70DaylightMigrated", v70DaylightMigrated); root.put("v71DaylightMigrated", v71DaylightMigrated); root.put("v81DaylightMigrated", v81DaylightMigrated); root.put("v83DaylightMigrated", v83DaylightMigrated); root.put("geminiApiKey", geminiApiKey); root.put("dailyScreenCapMinutes", dailyScreenCapMinutes); root.put("bedtimeLockEnabled", bedtimeLockEnabled); root.put("bedtimeStartHour", bedtimeStartHour); root.put("bedtimeEndHour", bedtimeEndHour)
         val arr = JSONArray()
         profiles.forEach { arr.put(serializeProfile(it)) }
         root.put("profiles", arr)
@@ -355,7 +356,7 @@ object ProfileManager {
             reminderHour = root.optInt("reminderHour", reminderHour)
             reminderMinute = root.optInt("reminderMinute", reminderMinute)
             eyeBreakMinutes = root.optInt("eyeBreakMinutes", eyeBreakMinutes)
-            githubRepo = root.optString("githubRepo", githubRepo); appIconStyle = root.optString("appIconStyle", appIconStyle); hapticEnabled = root.optBoolean("hapticEnabled", hapticEnabled); v61DaylightMigrated = root.optBoolean("v61DaylightMigrated", false); v70DaylightMigrated = root.optBoolean("v70DaylightMigrated", false); v71DaylightMigrated = root.optBoolean("v71DaylightMigrated", false); v81DaylightMigrated = root.optBoolean("v81DaylightMigrated", false); geminiApiKey = root.optString("geminiApiKey", geminiApiKey); dailyScreenCapMinutes = root.optInt("dailyScreenCapMinutes", dailyScreenCapMinutes); bedtimeLockEnabled = root.optBoolean("bedtimeLockEnabled", bedtimeLockEnabled); bedtimeStartHour = root.optInt("bedtimeStartHour", bedtimeStartHour); bedtimeEndHour = root.optInt("bedtimeEndHour", bedtimeEndHour)
+            githubRepo = root.optString("githubRepo", githubRepo); appIconStyle = root.optString("appIconStyle", appIconStyle); hapticEnabled = root.optBoolean("hapticEnabled", hapticEnabled); v61DaylightMigrated = root.optBoolean("v61DaylightMigrated", false); v70DaylightMigrated = root.optBoolean("v70DaylightMigrated", false); v71DaylightMigrated = root.optBoolean("v71DaylightMigrated", false); v81DaylightMigrated = root.optBoolean("v81DaylightMigrated", false); v83DaylightMigrated = root.optBoolean("v83DaylightMigrated", false); geminiApiKey = root.optString("geminiApiKey", geminiApiKey); dailyScreenCapMinutes = root.optInt("dailyScreenCapMinutes", dailyScreenCapMinutes); bedtimeLockEnabled = root.optBoolean("bedtimeLockEnabled", bedtimeLockEnabled); bedtimeStartHour = root.optInt("bedtimeStartHour", bedtimeStartHour); bedtimeEndHour = root.optInt("bedtimeEndHour", bedtimeEndHour)
             save()
             true
         } catch (_: Exception) {
@@ -371,11 +372,12 @@ object ProfileManager {
     private fun load() {
         val raw = prefs.getString(KEY_STATE_JSON, null)
         if (!raw.isNullOrBlank() && importAllFromJson(raw)) {
-            if (!v81DaylightMigrated) {
+            if (!v83DaylightMigrated) {
                 v61DaylightMigrated = true
                 v70DaylightMigrated = true
                 v71DaylightMigrated = true
                 v81DaylightMigrated = true
+                v83DaylightMigrated = true
                 themeMode = 1
                 glassPreset = 0
                 save()
@@ -386,6 +388,7 @@ object ProfileManager {
         v70DaylightMigrated = true
         v71DaylightMigrated = true
         v81DaylightMigrated = true
+        v83DaylightMigrated = true
         themeMode = 1
         glassPreset = 0
 

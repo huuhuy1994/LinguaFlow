@@ -45,6 +45,7 @@ import android.animation.ObjectAnimator
 import com.linguaflow.app.ui.visual.SmartVisualCardView
 import com.linguaflow.app.ui.visual.StarFlightOverlayView
 import com.linguaflow.app.ui.visual.StorybookSkyView
+import com.linguaflow.app.ui.visual.TreasureQuestBarView
 import com.linguaflow.app.widget.WordOfDayWidgetProvider
 
 /**
@@ -248,7 +249,7 @@ class MainActivity : AppCompatActivity() {
         }
         skyBgView.setDarkMode(palette.isDark)
         rootLayout.setBackgroundColor(Color.TRANSPARENT)
-        topBar.background = GlassThemeEngine.glassCard(palette, density, 22f)
+        topBar.setBackgroundColor(Color.TRANSPARENT)
         bottomNav.setBackgroundColor(palette.navBarBg)
 
         btnProfilePill.text = "${p.avatarEmoji} ${p.name}"
@@ -345,12 +346,12 @@ class MainActivity : AppCompatActivity() {
         val nextLesson = KidsTopicCatalog.nextUncompletedLesson(p.completedLessons, p.ageGroup)
             ?: ProfileManager.nextRecommendedLesson(p)
 
-        // 1. Compact, Radiant Sunny-Sky Hero Card (Matches Sketch 1: Robot Left + Giant Green CTA Right + 3-Step Chest!)
+        // 1. Open-Sky Floating Hero (Matches Sketch 1: Robot & Giant Green CTA float right over bg_home_sky!)
         val heroCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            background = GlassThemeEngine.candyCard(0, palette, density, 24f)
-            setPadding(dp(14), dp(12), dp(14), dp(14))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
+            setBackgroundColor(Color.TRANSPARENT)
+            setPadding(dp(4), dp(4), dp(4), dp(6))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
         }
 
         val heroTop = LinearLayout(this).apply {
@@ -359,7 +360,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val mascot = RobotMascotView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(86), dp(94)).apply { marginEnd = dp(10) }
+            layoutParams = LinearLayout.LayoutParams(dp(102), dp(110)).apply { marginEnd = dp(10) }
             setAccessory(p.equippedAccessory)
         }
         homeMascotView = mascot
@@ -408,54 +409,32 @@ class MainActivity : AppCompatActivity() {
         heroTop.addView(rightCol)
         heroCard.addView(heroTop)
 
-        // 3-Step Daily Treasure Chest Track neatly inside the Hero Card (1. Học -> 2. Chơi -> 3. Lingua -> 🎁)
-        val qRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        // 3-Step Golden Star Progress Track + 2.5D Wooden Treasure Chest (Matches Sketch 1!)
+        val chestCard = FrameLayout(this).apply {
+            background = GlassThemeEngine.glassCard(palette, density, 20f)
+            setPadding(dp(6), dp(4), dp(6), dp(6))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(76))
         }
-        val stepMeta = listOf(
-            Triple("1. Học", p.dailyQuestDone[0], 0),
-            Triple("2. Chơi", p.dailyQuestDone[1], 1),
-            Triple("3. Lingua", p.dailyQuestDone[2], 4)
-        )
-        stepMeta.forEachIndexed { idx, (lbl, ok, cIdx) ->
-            qRow.addView(TextView(this).apply {
-                text = if (ok) "$lbl ✓" else lbl
-                textSize = 12.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
-                setTextColor(if (ok) Color.WHITE else GlassThemeEngine.candyPalette(cIdx, palette.isDark).titleInk)
-                background = if (ok) GlassThemeEngine.greenButton(density, 13f) else GlassThemeEngine.glassCard(palette, density, 13f)
-                setPadding(dp(4), dp(8), dp(4), dp(10))
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(6) }
-                GlassTouchHelper.attachSpring(this)
-                setOnClickListener {
-                    idleHint.cancel()
-                    GlassSoundSynth.play(GlassSoundSynth.Kind.TICK)
-                    when (idx) {
-                        0 -> openLesson(nextLesson.id)
-                        1 -> { currentTab = 1; postRenderAll() }
-                        else -> { currentTab = 2; postRenderAll() }
+        val questBar = TreasureQuestBarView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+            bind(p.dailyQuestDone, p.dailyChestClaimed, palette.isDark)
+            onStepTapped = { stepIdx ->
+                idleHint.noteUserInteraction()
+                when (stepIdx) {
+                    0 -> { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); openLesson(nextLesson.id) }
+                    1 -> { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); currentTab = 1; postRenderAll() }
+                    2 -> { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); currentTab = 2; postRenderAll() }
+                    else -> {
+                        val (ok, msg) = ProfileManager.claimDailyTreasureChest()
+                        GlassSoundSynth.play(if (ok) GlassSoundSynth.Kind.FANFARE else GlassSoundSynth.Kind.TICK)
+                        Toast.makeText(this@MainActivity, msg, Toast.LENGTH_LONG).show()
+                        if (ok) postRenderAll()
                     }
                 }
-            })
-        }
-
-        val chestReady = p.dailyQuestDone.all { it } && !p.dailyChestClaimed
-        qRow.addView(TextView(this).apply {
-            text = if (p.dailyChestClaimed) "✓ Quà" else if (chestReady) "🎁 MỞ!" else "🎁 Quà"
-            textSize = 12.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
-            setTextColor(if (chestReady) Color.WHITE else GlassThemeEngine.candyPalette(2, palette.isDark).titleInk)
-            background = if (chestReady) GlassThemeEngine.warmButton(density, 13f) else GlassThemeEngine.candyCard(2, palette, density, 13f)
-            setPadding(dp(10), dp(8), dp(10), dp(10))
-            GlassTouchHelper.attachSpring(this)
-            setOnClickListener {
-                idleHint.noteUserInteraction()
-                val (ok, msg) = ProfileManager.claimDailyTreasureChest()
-                GlassSoundSynth.play(if (ok) GlassSoundSynth.Kind.FANFARE else GlassSoundSynth.Kind.TICK)
-                Toast.makeText(this@MainActivity, msg, Toast.LENGTH_LONG).show()
-                if (ok) postRenderAll()
             }
-        })
-        heroCard.addView(qRow)
+        }
+        chestCard.addView(questBar)
+        heroCard.addView(chestCard)
         contentContainer.addView(heroCard)
 
         // Arm 5-second Idle Voice Hint pulsing the giant green CTA!

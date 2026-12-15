@@ -1,6 +1,7 @@
 package com.linguaflow.app
 
 import android.app.Application
+import androidx.appcompat.app.AppCompatDelegate
 import com.linguaflow.app.core.data.CurriculumRepository
 import com.linguaflow.app.core.data.DictionaryDatabase
 import com.linguaflow.app.core.data.ExerciseBankRepository
@@ -17,6 +18,7 @@ class LinguaFlowApp : Application() {
 
     override fun onCreate() {
         super.onCreate()
+        AppCompatDelegate.setDefaultNightMode(AppCompatDelegate.MODE_NIGHT_NO)
         CurriculumRepository.init(this)
         ExerciseBankRepository.init(this)
         ProfileManager.init(this)

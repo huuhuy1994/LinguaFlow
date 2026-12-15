@@ -21,7 +21,9 @@ import com.linguaflow.app.core.data.KidsTopicCatalog
 import com.linguaflow.app.core.profile.ProfileManager
 import com.linguaflow.app.ui.theme.GlassThemeEngine
 import com.linguaflow.app.ui.theme.GlassTouchHelper
+import com.linguaflow.app.ui.theme.SpeechBubbleDrawable
 import com.linguaflow.app.ui.visual.KidsUiIconView
+import com.linguaflow.app.ui.visual.ScenicBackdropView
 import com.linguaflow.app.ui.visual.SmartVisualCardView
 import kotlin.math.hypot
 
@@ -147,41 +149,21 @@ class StickerSceneActivity : AppCompatActivity() {
         // 2. Interactive Drag-and-Drop Scenic Storybook Canvas
         val canvasHeight = dp(310)
         val stageFrame = FrameLayout(this).apply {
-            background = GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                intArrayOf(Color.parseColor(bg.topHex), Color.parseColor(bg.botHex), Color.parseColor(bg.groundHex))
-            ).apply {
-                cornerRadius = 24f * density
-                setStroke(dp(2), Color.WHITE)
-            }
             clipChildren = true
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, canvasHeight).apply { bottomMargin = dp(10) }
         }
+        stageFrame.addView(ScenicBackdropView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+            setScenic("bg_scene_${bg.id}", cornerRadiusDp = 24f, isDark = false)
+        })
 
-        // Fixed scenic backdrop landmarks
-        bg.decorArts.forEachIndexed { dIdx, dKey ->
-            stageFrame.addView(SmartVisualCardView(this).apply {
-                alpha = 0.88f
-                layoutParams = FrameLayout.LayoutParams(dp(92), dp(92)).apply {
-                    gravity = if (dIdx == 0) Gravity.TOP or Gravity.END else Gravity.TOP or Gravity.START
-                    topMargin = dp(14)
-                    marginStart = dp(14)
-                    marginEnd = dp(14)
-                }
-                bindSpec("ART:$dKey", "🏰", bg.id == "space")
-            })
-        }
-
-        // Speech Bubble Banner at top-left of canvas
+        // Storybook Speech Bubble with Bottom Pointer Tail (Matches Sketch!)
         val storyTv = TextView(this).apply {
-            text = "Chạm hoặc kéo Sticker vào cảnh nhé!"
-            textSize = 13f; setTypeface(null, Typeface.BOLD)
+            text = "Chạm hoặc kéo Sticker vào cảnh nhé! 🔊"
+            textSize = 13.5f; setTypeface(null, Typeface.BOLD)
             setTextColor(Color.parseColor("#1E293B"))
-            background = GradientDrawable().apply {
-                cornerRadius = 14f * density
-                setColor(Color.argb(235, 255, 255, 255))
-            }
-            setPadding(dp(12), dp(6), dp(12), dp(7))
+            background = SpeechBubbleDrawable(Color.argb(245, 255, 255, 255), Color.parseColor("#93C5FD"), 14f * density, tailOnLeft = false)
+            setPadding(dp(14), dp(8), dp(14), dp(14))
             layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.WRAP_CONTENT, FrameLayout.LayoutParams.WRAP_CONTENT).apply {
                 gravity = Gravity.TOP or Gravity.START
                 topMargin = dp(12)

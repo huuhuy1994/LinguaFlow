@@ -136,14 +136,14 @@ object GlassThemeEngine {
             }
         }
         return when (idx) {
-            0 -> CandyTilePalette(Color.parseColor("#E0F2FE"), Color.parseColor("#BAE6FD"), Color.parseColor("#38BDF8"), Color.parseColor("#7DD3FC"), Color.parseColor("#0284C7"), Color.parseColor("#0C4A6E"), Color.parseColor("#0369A1")) // Sky Blue
-            1 -> CandyTilePalette(Color.parseColor("#DCFCE7"), Color.parseColor("#A7F3D0"), Color.parseColor("#34D399"), Color.parseColor("#6EE7B7"), Color.parseColor("#059669"), Color.parseColor("#064E3B"), Color.parseColor("#047857")) // Mint Green
-            2 -> CandyTilePalette(Color.parseColor("#FEF9C3"), Color.parseColor("#FDE68A"), Color.parseColor("#F59E0B"), Color.parseColor("#FCD34D"), Color.parseColor("#D97706"), Color.parseColor("#78350F"), Color.parseColor("#92400E")) // Sunny Gold
-            3 -> CandyTilePalette(Color.parseColor("#FCE7F3"), Color.parseColor("#FBCFE8"), Color.parseColor("#F472B6"), Color.parseColor("#F9A8D4"), Color.parseColor("#DB2777"), Color.parseColor("#831843"), Color.parseColor("#9D174D")) // Berry Pink
-            4 -> CandyTilePalette(Color.parseColor("#EDE9FE"), Color.parseColor("#DDD6FE"), Color.parseColor("#A78BFA"), Color.parseColor("#C4B5FD"), Color.parseColor("#7C3AED"), Color.parseColor("#4C1D95"), Color.parseColor("#5B21B6")) // Lavender
-            5 -> CandyTilePalette(Color.parseColor("#CFFAFE"), Color.parseColor("#A5F3FC"), Color.parseColor("#22D3EE"), Color.parseColor("#67E8F9"), Color.parseColor("#0891B2"), Color.parseColor("#164E63"), Color.parseColor("#155E75")) // Aqua
-            6 -> CandyTilePalette(Color.parseColor("#FFEDD5"), Color.parseColor("#FED7AA"), Color.parseColor("#FB923C"), Color.parseColor("#FDBA74"), Color.parseColor("#EA580C"), Color.parseColor("#7C2D12"), Color.parseColor("#9A3412")) // Peach Coral
-            else -> CandyTilePalette(Color.parseColor("#E0E7FF"), Color.parseColor("#C7D2FE"), Color.parseColor("#818CF8"), Color.parseColor("#A5B4FC"), Color.parseColor("#4F46E5"), Color.parseColor("#312E81"), Color.parseColor("#3730A3")) // Indigo
+            0 -> CandyTilePalette(Color.parseColor("#FFFFFF"), Color.parseColor("#EDF7FF"), Color.parseColor("#60A5FA"), Color.parseColor("#93C5FD"), Color.parseColor("#2563EB"), Color.parseColor("#153168"), Color.parseColor("#3B5D95")) // Storybook Sky
+            1 -> CandyTilePalette(Color.parseColor("#FFFFFF"), Color.parseColor("#EEFEF4"), Color.parseColor("#34D399"), Color.parseColor("#6EE7B7"), Color.parseColor("#059669"), Color.parseColor("#0E4A34"), Color.parseColor("#2E7358")) // Storybook Mint
+            2 -> CandyTilePalette(Color.parseColor("#FFFFFF"), Color.parseColor("#FFFBEB"), Color.parseColor("#F59E0B"), Color.parseColor("#FCD34D"), Color.parseColor("#D97706"), Color.parseColor("#78350F"), Color.parseColor("#92400E")) // Storybook Sunny
+            3 -> CandyTilePalette(Color.parseColor("#FFFFFF"), Color.parseColor("#FFF0F7"), Color.parseColor("#F472B6"), Color.parseColor("#F9A8D4"), Color.parseColor("#DB2777"), Color.parseColor("#831843"), Color.parseColor("#9D174D")) // Storybook Berry
+            4 -> CandyTilePalette(Color.parseColor("#FFFFFF"), Color.parseColor("#F5F0FF"), Color.parseColor("#A78BFA"), Color.parseColor("#C4B5FD"), Color.parseColor("#7C3AED"), Color.parseColor("#4C1D95"), Color.parseColor("#62459E")) // Storybook Lavender
+            5 -> CandyTilePalette(Color.parseColor("#FFFFFF"), Color.parseColor("#ECFEFF"), Color.parseColor("#22D3EE"), Color.parseColor("#67E8F9"), Color.parseColor("#0891B2"), Color.parseColor("#164E63"), Color.parseColor("#2D7485")) // Storybook Aqua
+            6 -> CandyTilePalette(Color.parseColor("#FFFFFF"), Color.parseColor("#FFF4ED"), Color.parseColor("#FB923C"), Color.parseColor("#FDBA74"), Color.parseColor("#EA580C"), Color.parseColor("#7C2D12"), Color.parseColor("#9E5327")) // Storybook Peach
+            else -> CandyTilePalette(Color.parseColor("#FFFFFF"), Color.parseColor("#EEF2FF"), Color.parseColor("#818CF8"), Color.parseColor("#A5B4FC"), Color.parseColor("#4F46E5"), Color.parseColor("#252878"), Color.parseColor("#4F529E")) // Storybook Indigo
         }
     }
 

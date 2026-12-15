@@ -95,6 +95,7 @@
         <activity android:name=".ui.parent.DictionaryActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.parent.WorldCatalogActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.parent.ParentToolsActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.parent.CertificatePreviewActivity" android:exported="false" />
         <activity android:name=".ui.settings.SettingsActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
 
         <receiver

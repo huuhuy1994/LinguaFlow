@@ -2,7 +2,6 @@ package com.linguaflow.app.ui.kids
 
 import android.graphics.Color
 import android.graphics.Typeface
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.os.CountDownTimer
 import android.view.Gravity
@@ -18,16 +17,15 @@ import com.linguaflow.app.core.audio.NativeSpeechEngine
 import com.linguaflow.app.core.profile.ProfileManager
 import com.linguaflow.app.ui.theme.GlassThemeEngine
 import com.linguaflow.app.ui.theme.GlassTouchHelper
-import com.linguaflow.app.ui.visual.ConfettiOverlayView
-import com.linguaflow.app.ui.visual.KidsUiIconView
-import com.linguaflow.app.ui.visual.RobotMascotView
-import com.linguaflow.app.ui.visual.SmartVisualCardView
+import com.linguaflow.app.ui.theme.SpeechBubbleDrawable
+import com.linguaflow.app.ui.visual.*
 
 /**
- * LinguaFlow Kids v8.0 — Active Indoor Treasure Hunt ("Săn Kho Báu Trong Nhà"):
- * - Robot Lingua with glowing LISTENING ears challenges the child to find a real household object
- *   ("Find something RED!", "Find a SPOON!", "Find a BOOK!", "Find SHOES!"...) within 30 seconds!
- * - Shows 3 large 2.5D visual clue cards + giant green "Con tìm thấy rồi! 🎉" button.
+ * LinguaFlow Kids v8.4 — Active Indoor Treasure Hunt (100% Sketch-Faithful!):
+ * - Real 2.5D `bg_home_sky.webp` full-screen backdrop.
+ * - Animated `CountdownRingView` (30s sweeping cyan-gold arc + pulsing soundwave lines).
+ * - Side-by-side Robot Lingua (`Mood.LISTENING`) + crisp white Pointer Speech Bubble!
+ * - Clean 3-clue 2.5D card tray + giant 3D green "Con tìm thấy rồi! 🎉" button.
  */
 class TreasureHuntActivity : AppCompatActivity() {
 
@@ -38,10 +36,10 @@ class TreasureHuntActivity : AppCompatActivity() {
     )
 
     private val missions = listOf(
-        HuntMission("Find something RED!", "Tìm một đồ vật màu ĐỎ!", listOf("apple", "ball", "cup")),
-        HuntMission("Find something BLUE!", "Tìm một đồ vật màu XANH DƯƠNG!", listOf("car", "hat", "whale")),
-        HuntMission("Find something YELLOW!", "Tìm một đồ vật màu VÀNG!", listOf("banana", "sun", "duck")),
-        HuntMission("Find something GREEN!", "Tìm một đồ vật màu XANH LÁ!", listOf("leaf", "frog", "tree")),
+        HuntMission("Find something RED!", "Tìm đồ vật màu ĐỎ!", listOf("apple", "ball", "cup")),
+        HuntMission("Find something BLUE!", "Tìm đồ vật màu XANH DƯƠNG!", listOf("car", "hat", "whale")),
+        HuntMission("Find something YELLOW!", "Tìm đồ vật màu VÀNG!", listOf("banana", "sun", "duck")),
+        HuntMission("Find something GREEN!", "Tìm đồ vật màu XANH LÁ!", listOf("leaf", "frog", "tree")),
         HuntMission("Find a SPOON!", "Tìm một chiếc THÌA / MUỖNG!", listOf("spoon", "soup", "kitchen")),
         HuntMission("Find a CUP!", "Tìm một chiếc CỐC UỐNG NƯỚC!", listOf("cup", "water", "milk")),
         HuntMission("Find a BOOK!", "Tìm một quyển SÁCH!", listOf("book", "reading", "library")),
@@ -53,22 +51,24 @@ class TreasureHuntActivity : AppCompatActivity() {
         HuntMission("Find a TOWEL!", "Tìm một chiếc KHĂN MẶT!", listOf("towel", "soap", "bathroom")),
         HuntMission("Find a TOOTHBRUSH!", "Tìm BÀN CHẢI ĐÁNH RĂNG!", listOf("toothbrush", "tooth", "bathroom")),
         HuntMission("Find a BAG or BACKPACK!", "Tìm chiếc TÚI hoặc BA LÔ!", listOf("bag", "backpack", "school")),
-        HuntMission("Find a CLOCK or WATCH!", "Tìm ĐỒNG HỒ trong nhà!", listOf("clock", "alarm_clock", "hourglass")),
-        HuntMission("Find something ROUND!", "Tìm một đồ vật HÌNH TRÒN!", listOf("ball", "orange", "clock")),
-        HuntMission("Find something SOFT!", "Tìm một đồ vật MỀM MẠI!", listOf("bear", "towel", "rabbit")),
-        HuntMission("Find a HAT or CAP!", "Tìm một chiếc MŨ!", listOf("hat", "helmet", "party_hat")),
+        HuntMission("Find a CLOCK!", "Tìm ĐỒNG HỒ trong nhà!", listOf("clock", "alarm_clock", "hourglass")),
+        HuntMission("Find something ROUND!", "Tìm đồ vật HÌNH TRÒN!", listOf("ball", "orange", "clock")),
+        HuntMission("Find something SOFT!", "Tìm đồ vật MỀM MẠI!", listOf("bear", "towel", "rabbit")),
+        HuntMission("Find a HAT!", "Tìm một chiếc MŨ!", listOf("hat", "helmet", "party_hat")),
         HuntMission("Find a KEY!", "Tìm một chiếc CHÌA KHÓA!", listOf("key", "house", "car"))
     )
 
     private lateinit var speech: NativeSpeechEngine
     private lateinit var rootLayout: LinearLayout
     private lateinit var container: LinearLayout
+    private var skyBackdrop: ScenicBackdropView? = null
     private var deck = listOf<HuntMission>()
     private var idx = 0
     private var foundCount = 0
     private var secondsLeft = 30
     private var timer: CountDownTimer? = null
-    private var tvTimerRing: TextView? = null
+    private var ringView: CountdownRingView? = null
+    private var topSecPill: TextView? = null
     private var confettiView: ConfettiOverlayView? = null
     private var mascotView: RobotMascotView? = null
 
@@ -81,7 +81,15 @@ class TreasureHuntActivity : AppCompatActivity() {
         speech = NativeSpeechEngine(this)
         deck = missions.shuffled()
 
-        setContentView(R.layout.activity_scroll_shell)
+        val outer = FrameLayout(this)
+        val bg = ScenicBackdropView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+        }
+        skyBackdrop = bg
+        val shell = layoutInflater.inflate(R.layout.activity_scroll_shell, outer, false)
+        outer.addView(bg); outer.addView(shell)
+        setContentView(outer)
+
         rootLayout = findViewById(R.id.shell_root)
         container = findViewById(R.id.shell_container)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).apply {
@@ -108,19 +116,23 @@ class TreasureHuntActivity : AppCompatActivity() {
         val m = deck[idx % deck.size]
         container.postDelayed({
             if (!isFinishing && !isDestroyed) speech.speakEnglish(m.promptEn)
-        }, 250L)
+        }, 240L)
 
         timer?.cancel()
         secondsLeft = 30
+        ringView?.setSeconds(30, 30)
+        topSecPill?.text = "30s"
         timer = object : CountDownTimer(30_000L, 1000L) {
             override fun onTick(ms: Long) {
                 secondsLeft = ((ms + 500L) / 1000L).toInt().coerceAtLeast(1)
-                tvTimerRing?.text = "${secondsLeft}s"
+                ringView?.setSeconds(secondsLeft, 30)
+                topSecPill?.text = "${secondsLeft}s"
             }
 
             override fun onFinish() {
                 secondsLeft = 0
-                tvTimerRing?.text = "Hết giờ!"
+                ringView?.setSeconds(0, 30)
+                topSecPill?.text = "0s"
                 speech.speakSlowTurtle(m.promptEn)
             }
         }.start()
@@ -159,117 +171,111 @@ class TreasureHuntActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = !palette.isDark
             isAppearanceLightNavigationBars = !palette.isDark
         }
-        rootLayout.background = GlassThemeEngine.auroraBackground(palette)
-        findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 18f)
+        skyBackdrop?.setScenic("bg_home_sky", cornerRadiusDp = 0f, isDark = palette.isDark)
+        rootLayout.setBackgroundColor(Color.TRANSPARENT)
+
+        val topBar = findViewById<LinearLayout>(R.id.shell_top_bar)
+        topBar.background = GlassThemeEngine.glassCard(palette, density, 18f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, true)
         findViewById<TextView>(R.id.shell_title).apply { text = "Săn Kho Báu Trong Nhà"; setTextColor(palette.textPrimary) }
+        topBar.findViewWithTag<TextView>("hunt_sec_pill")?.let { topBar.removeView(it) }
+        val pill = TextView(this).apply {
+            tag = "hunt_sec_pill"
+            text = "${secondsLeft}s"
+            textSize = 13f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#1D4ED8"))
+            background = GlassThemeEngine.candyCard(2, palette, density, 14f)
+            setPadding(dp(10), dp(5), dp(10), dp(6))
+        }
+        topSecPill = pill
+        topBar.addView(pill)
 
         container.removeAllViews()
 
         val wrap = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(14) }
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
         }
         val cf = ConfettiOverlayView(this).apply {
-            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(390))
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(380))
         }
         confettiView = cf
 
-        val card = LinearLayout(this).apply {
+        val mainCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-            background = GlassThemeEngine.glassCard(palette, density, 26f)
-            setPadding(dp(18), dp(16), dp(18), dp(20))
             layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT)
         }
 
-        // Top HUD: Found count + Circular 30s Timer Ring
-        val topHud = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
+        // 1. Animated Circular 30s Countdown Ring with Side Soundwaves!
+        val ring = CountdownRingView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(190), dp(108)).apply { bottomMargin = dp(6) }
+            setSeconds(secondsLeft, 30)
         }
-        topHud.addView(TextView(this).apply {
-            text = "Tìm được: $foundCount món ⭐"
-            textSize = 14.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#D97706"))
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        })
-        val timerBadge = TextView(this).apply {
-            text = "${secondsLeft}s"
-            textSize = 16f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
-            setTextColor(Color.parseColor("#1D4ED8"))
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(Color.parseColor("#DBEAFE"))
-                setStroke(dp(3), Color.parseColor("#3B82F6"))
-            }
-            layoutParams = LinearLayout.LayoutParams(dp(56), dp(56))
-        }
-        tvTimerRing = timerBadge
-        topHud.addView(timerBadge)
-        card.addView(topHud)
+        ringView = ring
+        mainCol.addView(ring)
 
-        // Expressive Robot with Glowing Listening Sound-Wave Ears
+        // 2. Side-by-Side Robot Lingua (LISTENING) + White Pointer Speech Bubble (Matches Sketch!)
+        val heroRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(14) }
+        }
         val bot = RobotMascotView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(116), dp(124)).apply { bottomMargin = dp(6) }
-            setAccessory(p.equippedAccessory)
+            layoutParams = LinearLayout.LayoutParams(dp(122), dp(132)).apply { marginEnd = dp(4) }
+            setAccessory(if (p.equippedAccessory == "none") "crown" else p.equippedAccessory)
             setMood(RobotMascotView.Mood.LISTENING)
         }
         bot.setOnClickListener { bot.bounceCheer(); speech.speakEnglish(m.promptEn) }
         mascotView = bot
-        card.addView(bot)
+        heroRow.addView(bot)
 
-        // Challenge Speech Card
-        val bubble = LinearLayout(this).apply {
+        val bubbleCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            background = GlassThemeEngine.candyCard(2, palette, density, 20f)
-            setPadding(dp(16), dp(12), dp(16), dp(14))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(14) }
+            background = SpeechBubbleDrawable(Color.WHITE, Color.parseColor("#93C5FD"), 18f * density, tailOnLeft = true)
+            setPadding(dp(20), dp(14), dp(14), dp(14))
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            setOnClickListener { speech.speakEnglish(m.promptEn) }
         }
-        val candy = GlassThemeEngine.candyPalette(2, palette.isDark)
-        bubble.addView(TextView(this).apply {
+        bubbleCol.addView(TextView(this).apply {
             text = m.promptEn
-            textSize = 22f; setTypeface(null, Typeface.BOLD); setTextColor(candy.titleInk); gravity = Gravity.CENTER
+            textSize = 18.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#DC2626")); gravity = Gravity.CENTER
         })
-        bubble.addView(TextView(this).apply {
-            text = m.promptVi
-            textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(candy.subInk); gravity = Gravity.CENTER; setPadding(0, dp(3), 0, 0)
+        bubbleCol.addView(TextView(this).apply {
+            text = "(${m.promptVi})"
+            textSize = 13.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#334155")); gravity = Gravity.CENTER
+            setPadding(0, dp(4), 0, dp(6))
         })
-        card.addView(bubble)
+        bubbleCol.addView(TextView(this).apply {
+            text = "🔊 Chạm để nghe lại"
+            textSize = 11.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#2563EB")); gravity = Gravity.CENTER
+        })
+        heroRow.addView(bubbleCol)
+        mainCol.addView(heroRow)
 
-        // 3 Large 2.5D Visual Clue Cards
-        val clueRow = LinearLayout(this).apply {
+        // 3. Clean White 3-Clue 2.5D Card Tray (Matches Sketch!)
+        val clueTray = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(14) }
+            background = GlassThemeEngine.glassCard(palette, density, 22f)
+            setPadding(dp(14), dp(14), dp(14), dp(16))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
         }
         m.clueArts.forEachIndexed { cIdx, art ->
             val cv = SmartVisualCardView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(86), dp(86)).apply { if (cIdx < 2) marginEnd = dp(10) }
-                bindSpec("ART:$art", "🔍", palette.isDark)
+                layoutParams = LinearLayout.LayoutParams(dp(92), dp(92)).apply { if (cIdx < 2) marginEnd = dp(10) }
+                bindSpec("ART:$art", "🔍", false)
             }
             cv.setOnClickListener { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); speech.speakEnglish(art.replace("_", " ")) }
-            clueRow.addView(cv)
+            clueTray.addView(cv)
         }
-        card.addView(clueRow)
+        mainCol.addView(clueTray)
 
-        // Speaker & Turtle Audio Row
-        val audioRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
-        audioRow.addView(KidsUiIconView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(50), dp(50)).apply { marginEnd = dp(18) }
-            setIcon("speaker", Color.parseColor("#3B82F6"), Color.WHITE, true)
-            GlassTouchHelper.attachSpring(this)
-            setOnClickListener { speech.speakEnglish(m.promptEn) }
+        mainCol.addView(TextView(this).apply {
+            text = "Đã tìm được: $foundCount kho báu ⭐"
+            textSize = 13.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#B45309")); gravity = Gravity.CENTER
         })
-        audioRow.addView(KidsUiIconView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(50), dp(50))
-            setIcon("turtle", Color.parseColor("#2DBB6F"), Color.WHITE, true)
-            GlassTouchHelper.attachSpring(this)
-            setOnClickListener { speech.speakSlowTurtle(m.promptEn) }
-        })
-        card.addView(audioRow)
 
-        wrap.addView(card)
+        wrap.addView(mainCol)
         wrap.addView(cf)
         container.addView(wrap)
 
-        // Giant Tactile Green "Con tìm thấy rồi! 🎉" Button + Skip link
+        // 4. Giant 3D Green "Con tìm thấy rồi! 🎉" Button + Skip
         container.addView(TextView(this).apply {
             text = "Con tìm thấy rồi! 🎉"
             textSize = 19f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)

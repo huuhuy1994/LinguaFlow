@@ -34,6 +34,10 @@ import com.linguaflow.app.ui.exercise.ExerciseActivity
 import com.linguaflow.app.ui.theme.GlassThemeEngine
 import com.linguaflow.app.ui.theme.GlassTouchHelper
 import com.linguaflow.app.ui.visual.KidsUiIconView
+import android.widget.FrameLayout
+import com.linguaflow.app.ui.theme.SpeechBubbleDrawable
+import com.linguaflow.app.ui.visual.RobotMascotView
+import com.linguaflow.app.ui.visual.ScenicBackdropView
 import com.linguaflow.app.ui.visual.SmartVisualCardView
 
 /**
@@ -49,6 +53,7 @@ class LessonActivity : AppCompatActivity() {
 
     private lateinit var speech: NativeSpeechEngine
     private lateinit var rootLayout: LinearLayout
+    private var skyBackdrop: ScenicBackdropView? = null
     private lateinit var container: LinearLayout
     private lateinit var lesson: Lesson
 
@@ -84,7 +89,14 @@ class LessonActivity : AppCompatActivity() {
         ProfileManager.markDailyQuestStep(0) // Step 1 (1. Học)
         ProfileManager.recordSkillProgress(vocab = 1)
 
-        setContentView(R.layout.activity_scroll_shell)
+        val outer = FrameLayout(this)
+        val bg = ScenicBackdropView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+        }
+        skyBackdrop = bg
+        val shell = layoutInflater.inflate(R.layout.activity_scroll_shell, outer, false)
+        outer.addView(bg); outer.addView(shell)
+        setContentView(outer)
         rootLayout = findViewById(R.id.shell_root)
         container = findViewById(R.id.shell_container)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).apply { GlassTouchHelper.attachSpring(this) }.setOnClickListener {
@@ -138,7 +150,8 @@ class LessonActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = !palette.isDark
             isAppearanceLightNavigationBars = !palette.isDark
         }
-        rootLayout.background = GlassThemeEngine.auroraBackground(palette)
+        skyBackdrop?.setScenic("bg_home_sky", cornerRadiusDp = 0f, isDark = palette.isDark)
+        rootLayout.setBackgroundColor(Color.TRANSPARENT)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 18f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, true)
         findViewById<TextView>(R.id.shell_title).apply {
@@ -253,37 +266,54 @@ class LessonActivity : AppCompatActivity() {
             setTextColor(palette.textSecondary)
             setPadding(0, dp(4), 0, 0)
         })
-        container.addView(focusCard)
+        val deckWrap = FrameLayout(this).apply {
+            clipChildren = false
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                bottomMargin = dp(14)
+            }
+        }
+        val backDeckCard = View(this).apply {
+            background = GlassThemeEngine.candyCard(2, palette, density, 28f)
+            rotation = -2.4f
+            alpha = 0.78f
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(330)).apply {
+                topMargin = dp(6); marginStart = dp(6); marginEnd = dp(6)
+            }
+        }
+        focusCard.layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT)
+        deckWrap.addView(backDeckCard)
+        deckWrap.addView(focusCard)
+        container.addView(deckWrap)
 
-        // 3. Two Large Round Tactile 3D Audio Buttons (Blue Speaker & Green Turtle 0.6x)
+        // 3. Two Wide Tactile 3D Audio Pills (Blue "Nghe lại" & Mint "Rùa chậm 0.6x" — Matches Sketch!)
         val audioRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                bottomMargin = dp(20)
+                bottomMargin = dp(14)
             }
         }
-        val btnSpeaker = KidsUiIconView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(62), dp(62)).apply { marginEnd = dp(24) }
-            setIcon("speaker", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
+        fun makeAudioPill(icon: String, label: String, bg: android.graphics.drawable.Drawable, onTap: () -> Unit) = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            background = bg
+            setPadding(dp(12), dp(11), dp(14), dp(13))
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             GlassTouchHelper.attachSpring(this)
+            addView(KidsUiIconView(this@LessonActivity).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(24), dp(24)).apply { marginEnd = dp(7) }
+                setIcon(icon, Color.TRANSPARENT, Color.WHITE, false)
+            })
+            addView(TextView(this@LessonActivity).apply {
+                text = label; textSize = 14.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE)
+            })
             setOnClickListener {
                 idleHint.noteUserInteraction()
                 GlassSoundSynth.play(GlassSoundSynth.Kind.TICK)
-                speech.speakEnglish(v.en)
+                onTap()
             }
         }
-        val btnTurtle = KidsUiIconView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(62), dp(62))
-            setIcon("turtle", Color.parseColor("#2DBB6F"), Color.WHITE, showBadge = true)
-            GlassTouchHelper.attachSpring(this)
-            setOnClickListener {
-                idleHint.noteUserInteraction()
-                GlassSoundSynth.play(GlassSoundSynth.Kind.TICK)
-                speech.speakSlowTurtle(v.en)
-            }
-        }
-        audioRow.addView(btnSpeaker)
-        audioRow.addView(btnTurtle)
+        audioRow.addView(makeAudioPill("speaker", "Nghe lại", GlassThemeEngine.accentButton(palette, density, 18f)) { speech.speakEnglish(v.en) })
+        audioRow.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(10), 1) })
+        audioRow.addView(makeAudioPill("turtle", "Rùa chậm 0.6x", GlassThemeEngine.greenButton(density, 18f)) { speech.speakSlowTurtle(v.en) })
         container.addView(audioRow)
 
         // 4. ONE Giant 3D Green Primary Action Button (320ms Double-Tap Guard!)
@@ -339,6 +369,29 @@ class LessonActivity : AppCompatActivity() {
         } else {
             container.addView(btnNext)
         }
+
+        // Cheering Robot Lingua + Pointer Speech Bubble at Bottom (Matches Sketch!)
+        val cheerRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                topMargin = dp(10)
+            }
+        }
+        val cheerBot = RobotMascotView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(74), dp(80)).apply { marginEnd = dp(6) }
+            setAccessory(p.equippedAccessory)
+            setMood(if (isLast) RobotMascotView.Mood.STAR_EYES else RobotMascotView.Mood.HAPPY)
+        }
+        cheerBot.setOnClickListener { cheerBot.bounceCheer(); speech.speakEnglish(v.en) }
+        val cheerBubble = TextView(this).apply {
+            text = if (isLast) "Tuyệt vời! Sẵn sàng thực hành nhận +5 ⭐!" else "Chạm tranh để nghe lại “${v.en}” nhé! ⭐"
+            textSize = 13.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#1E293B"))
+            background = SpeechBubbleDrawable(Color.WHITE, Color.parseColor("#93C5FD"), 14f * density, tailOnLeft = true)
+            setPadding(dp(18), dp(10), dp(12), dp(10))
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        cheerRow.addView(cheerBot); cheerRow.addView(cheerBubble)
+        container.addView(cheerRow)
 
         // Arm 5-second Idle Voice Hint pulsing the green Next button!
         idleHint.arm(btnNext)

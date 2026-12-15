@@ -25,6 +25,7 @@ import com.linguaflow.app.ui.theme.GlassTouchHelper
 import com.linguaflow.app.ui.visual.ConfettiOverlayView
 import com.linguaflow.app.ui.visual.KidsUiIconView
 import com.linguaflow.app.ui.visual.RobotMascotView
+import com.linguaflow.app.ui.visual.ScenicBackdropView
 import com.linguaflow.app.ui.visual.SmartVisualCardView
 
 /**
@@ -61,7 +62,16 @@ class StickerWardrobeActivity : AppCompatActivity() {
         rootLayout.background = GlassThemeEngine.auroraBackground(palette)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 18f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
-        findViewById<TextView>(R.id.shell_title).apply { text = "Vườn Thú Cưng & Sticker"; setTextColor(palette.textPrimary) }
+        val topBar = findViewById<LinearLayout>(R.id.shell_top_bar)
+        findViewById<TextView>(R.id.shell_title).apply { text = "Vườn Thú Cưng"; setTextColor(palette.textPrimary) }
+        topBar.findViewWithTag<TextView>("top_star_pill")?.let { topBar.removeView(it) }
+        topBar.addView(TextView(this).apply {
+            tag = "top_star_pill"
+            text = "⭐ ${p.starsBank} · ${p.petXp} XP"
+            textSize = 13f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#92400E"))
+            background = GlassThemeEngine.candyCard(2, palette, density, 14f)
+            setPadding(dp(10), dp(5), dp(10), dp(6))
+        })
 
         container.removeAllViews()
 
@@ -86,14 +96,6 @@ class StickerWardrobeActivity : AppCompatActivity() {
             layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT)
         }
 
-        val stageRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
-        }
-        val robot = RobotMascotView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(112), dp(120)).apply { marginEnd = dp(16) }
-            setAccessory(p.equippedAccessory)
-        }
         val evoStageIdx = when {
             p.petXp >= 160 -> 3
             p.petXp >= 80 -> 2
@@ -102,19 +104,39 @@ class StickerWardrobeActivity : AppCompatActivity() {
         }
         val petArtSpec = if (evoStageIdx == 0) "ART:egg" else curPet.third
         val petArtSize = when (evoStageIdx) {
-            0 -> dp(84)
-            1 -> dp(92)
-            2 -> dp(108)
-            else -> dp(122)
+            0 -> dp(80)
+            1 -> dp(88)
+            2 -> dp(104)
+            else -> dp(116)
+        }
+
+        // Lush 2.5D Painted Pet Garden Lawn Stage (`bg_pet_garden.webp` with trees, wooden fence & treasure chest!)
+        val scenicStage = FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(224)).apply { bottomMargin = dp(10) }
+        }
+        scenicStage.addView(ScenicBackdropView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+            setScenic("bg_pet_garden", cornerRadiusDp = 22f, isDark = palette.isDark)
+        })
+        val stageRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            setPadding(dp(12), dp(12), dp(12), dp(22))
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+        }
+        val robot = RobotMascotView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(106), dp(114)).apply { marginEnd = dp(16) }
+            setAccessory(p.equippedAccessory)
+            setMood(RobotMascotView.Mood.HAPPY)
         }
         val petArt = SmartVisualCardView(this).apply {
             layoutParams = LinearLayout.LayoutParams(petArtSize, petArtSize)
-            bindSpec(petArtSpec, "🐱", palette.isDark)
+            bindSpec(petArtSpec, "🐱", false)
         }
         robot.setOnClickListener { robot.bounceCheer(); GlassSoundSynth.play(GlassSoundSynth.Kind.POP) }
         petArt.setOnClickListener { bounce(petArt); GlassSoundSynth.play(GlassSoundSynth.Kind.POP) }
         stageRow.addView(robot); stageRow.addView(petArt)
-        gardenCard.addView(stageRow)
+        scenicStage.addView(stageRow)
+        gardenCard.addView(scenicStage)
 
         val gardenCandy = GlassThemeEngine.candyPalette(1, palette.isDark)
         gardenCard.addView(TextView(this).apply {
@@ -157,6 +179,15 @@ class StickerWardrobeActivity : AppCompatActivity() {
                 setPadding(0, dp(2), 0, 0)
             })
             evoRow.addView(stBox)
+            if (idx < 3) {
+                evoRow.addView(TextView(this).apply {
+                    text = "→"; textSize = 13f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+                    setTextColor(Color.parseColor("#64748B"))
+                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT).apply {
+                        marginEnd = dp(3)
+                    }
+                })
+            }
         }
         gardenCard.addView(evoRow)
 
