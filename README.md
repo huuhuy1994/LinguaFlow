@@ -1,19 +1,17 @@
-# LinguaFlow Kids v8.0.0 — Giao diện Động 120Hz · Vườn Thú Cưng 4 Cấp · Hát & Vè · Săn Kho Báu · Cảnh Sticker · Bằng Khen Tuần
+# LinguaFlow Kids v8.4.0 — Hoàn Thiện 100% Chuẩn Phác Thảo 2.5D Storybook · Robot 2.5D 6 Biểu Cảm · Giọng Hát Auto-Tune & Thu Âm Chấm Điểm
 
-Phiên bản flagship **v8.0.0** (`versionCode = 80000`), giữ nguyên `applicationId = com.linguaflow.app` và khóa ký cố định `app/linguaflow-signing.jks` để cài đè trực tiếp không mất sao vàng hay tiến độ của bé.
+Phiên bản hoàn thiện chuẩn phác thảo **v8.4.0** (`versionCode = 80400`), giữ nguyên `applicationId = com.linguaflow.app` và khóa ký cố định `app/linguaflow-signing.jks` để cài đè trực tiếp không mất sao vàng hay tiến độ của bé.
 
-## Toàn bộ nâng cấp giao diện động & 4 tính năng mới trong v8.0.0
-1. **Giao diện Sống 120Hz (`StorybookSkyView`, `StarFlightOverlayView`, `RobotMascotView`):**
-   - Bầu trời pastel chuyển động có mây trôi và sao lấp lánh trên Trang chủ, kèm hiệu ứng **sao vàng bay theo đường cong parabolic** vào ô sao khi bé nhận thưởng.
-   - **Robot Lingua 5 biểu cảm động** (*Vui vẻ · Mắt sao `Combo` · Tai phát sáng nghe · Nghiêng đầu khích lệ · Đội mũ ngủ `Zzz`*) và hiển thị đồng bộ phụ kiện bé đã mở khóa trên toàn ứng dụng.
-   - **Hiệu ứng lật thẻ 3D phối cảnh trục Y** trong *Lật tranh* và **nghiêng thẻ 3D theo ngón tay chạm** trong *Học thẻ*.
-2. **Vườn Thú Cưng 4 Cấp Tiến Hóa (`StickerWardrobeActivity`):**
-   - Tiến hóa trực quan từ **Trứng Thần → Bé Sơ Sinh → Bạn Đồng Hành → Siêu Thú Cưng Vương Miện 👑** khi cho ăn *Sữa tươi 5⭐*, *Bánh cá 8⭐*, *Vương miện 15⭐*.
-3. **Sân khấu Hát & Vè Tiếng Anh (`SingAlongActivity`):**
-   - 10 bài hát/vè thiếu nhi kinh điển có **chữ nhảy karaoke theo nhịp đọc**, chế độ hát chậm `0.6x` và nhân vật 2.5D chạm phát âm.
-4. **Săn Kho Báu Trong Nhà (`TreasureHuntActivity`):**
-   - 20 thử thách vận động tìm đồ vật thật quanh nhà trong 30 giây kèm 3 tranh gợi ý 2.5D.
-5. **Sân chơi Dán Sticker Kể Chuyện (`StickerSceneActivity`):**
-   - 4 phông nền truyện tranh (*Lâu đài · Nông trại · Đại dương · Vũ trụ*), kéo thả tự do kho Sticker 2.5D đã mở khóa và chạm để Robot đọc câu kể chuyện tiếng Anh.
-6. **Bằng Khen Siêu Sao Tuần (`CertificateGenerator`):**
-   - Xuất ảnh PNG `1080×1440` in tên bé, Robot, Thú cưng, số từ đã học và chuỗi ngày học để lưu hoặc chia sẻ cho ông bà.
+## Toàn bộ tinh chỉnh chuẩn 100% phác thảo trong v8.4.0
+1. **Robot Lingua 2.5D có khối bóng, phản quang kính & 6 biểu cảm động (`RobotMascotView.kt`):**
+   - Bổ sung bóng đổ, ánh phản chiếu mặt kính, trái tim phát sáng, vương miện đính đá, cùng trạng thái **`SINGING`** (cầm micro vàng hát có nốt nhạc bay) và **`LISTENING`** (sóng âm xanh phát sáng hai bên tai).
+2. **Trang chủ (`MainActivity` + `TreasureQuestBarView`):**
+   - Thanh Rương Kho Báu nâng cấp thành **thanh tiến độ vàng có 3 ngôi sao nổi & Rương gỗ 2.5D thật** nổi trên nền trời mây hoa cúc `bg_home_sky`.
+3. **Bản đồ Đảo Chủ đề (`TopicMapActivity`):**
+   - Đổi toàn bộ bài học thành **Huy chương tròn 2.5D (`98–112dp`)** uốn lượn hình chữ S trên bản đồ đảo cối xay gió `bg_topic_map` kèm vòng sáng vàng quanh bài đang học và 3 sao vàng phía dưới.
+4. **Sân khấu Hát & Vè (`SingAlongActivity` + `SmilingStarProgressView` + `PitchLockedVocalVocoder`):**
+   - Kết hợp sân khấu rèm đỏ 2.5D (`bg_theater_stage`), Robot cầm micro vàng, **thẻ Karaoke kính tối sao lấp lánh**, **thanh tiến độ ngôi sao cười**, **4 nút chế độ** (*Robot hát · Hát chậm · Thu âm bé hát · Chấm điểm vui*), bộ hát khóa cao độ TD-PSOLA độ lệch 0 ms và số sao vàng ngay thanh đỉnh.
+5. **Học thẻ 3D (`LessonActivity`), Săn Kho Báu (`TreasureHuntActivity`), Vườn Thú Cưng (`StickerWardrobeActivity`), Cảnh Sticker (`StickerSceneActivity`) & Bằng Khen (`CertificateGenerator`):**
+   - Học thẻ có bộ bài xếp chồng 3D, 2 nút ngang `Nghe lại / Rùa chậm 0.6x` và Robot cổ vũ + bong bóng thoại có đuôi.
+   - Săn Kho Báu có nền trời sáng 2.5D, **vòng đếm ngược cung tròn `CountdownRingView`**, Robot đứng cạnh bong bóng thoại có đuôi.
+   - Vườn Thú Cưng có mũi tên `→` nối 4 cấp tiến hóa + huy hiệu sao/XP thanh đỉnh; Bằng Khen có ruy-băng vàng uốn cong phía sau tiêu đề.
