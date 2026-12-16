@@ -73,6 +73,8 @@ object CertificateGenerator {
         // 3. Render Expressive Crowned Robot Lingua + Active 2.5D Pet Side-by-Side
         val robotView = RobotMascotView(context).apply {
             setAccessory(if (p.equippedAccessory == "none") "crown" else p.equippedAccessory)
+            setRobotColor(p.robotColorId)
+            setShowPedestal(false)
             setMood(RobotMascotView.Mood.STAR_EYES)
             measure(
                 View.MeasureSpec.makeMeasureSpec(300, View.MeasureSpec.EXACTLY),

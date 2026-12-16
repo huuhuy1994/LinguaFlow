@@ -81,14 +81,8 @@ class TreasureHuntActivity : AppCompatActivity() {
         speech = NativeSpeechEngine(this)
         deck = missions.shuffled()
 
-        val outer = FrameLayout(this)
-        val bg = ScenicBackdropView(this).apply {
-            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
-        }
-        skyBackdrop = bg
-        val shell = layoutInflater.inflate(R.layout.activity_scroll_shell, outer, false)
-        outer.addView(bg); outer.addView(shell)
-        setContentView(outer)
+        setContentView(R.layout.activity_scroll_shell)
+        skyBackdrop = findViewById(R.id.shell_scenic_bg)
 
         rootLayout = findViewById(R.id.shell_root)
         container = findViewById(R.id.shell_container)
@@ -220,6 +214,7 @@ class TreasureHuntActivity : AppCompatActivity() {
         val bot = RobotMascotView(this).apply {
             layoutParams = LinearLayout.LayoutParams(dp(122), dp(132)).apply { marginEnd = dp(4) }
             setAccessory(if (p.equippedAccessory == "none") "crown" else p.equippedAccessory)
+            setRobotColor(p.robotColorId)
             setMood(RobotMascotView.Mood.LISTENING)
         }
         bot.setOnClickListener { bot.bounceCheer(); speech.speakEnglish(m.promptEn) }

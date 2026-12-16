@@ -116,7 +116,8 @@ class StickerSceneActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = !palette.isDark
             isAppearanceLightNavigationBars = !palette.isDark
         }
-        rootLayout.background = GlassThemeEngine.auroraBackground(palette)
+        findViewById<com.linguaflow.app.ui.visual.ScenicBackdropView?>(R.id.shell_scenic_bg)?.setScenic("bg_home_sky", 0f, palette.isDark)
+        rootLayout.setBackgroundColor(Color.TRANSPARENT)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 18f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, true)
         findViewById<TextView>(R.id.shell_title).apply { text = "Sáng tạo Cảnh Sticker ✨"; setTextColor(palette.textPrimary) }
@@ -192,6 +193,7 @@ class StickerSceneActivity : AppCompatActivity() {
                     val lp = v.layoutParams as FrameLayout.LayoutParams
                     when (ev.action) {
                         MotionEvent.ACTION_DOWN -> {
+                            v.parent?.requestDisallowInterceptTouchEvent(true)
                             downX = ev.rawX; downY = ev.rawY
                             startL = lp.leftMargin; startT = lp.topMargin
                             moved = false
@@ -199,6 +201,7 @@ class StickerSceneActivity : AppCompatActivity() {
                             true
                         }
                         MotionEvent.ACTION_MOVE -> {
+                            v.parent?.requestDisallowInterceptTouchEvent(true)
                             val dx = ev.rawX - downX; val dy = ev.rawY - downY
                             if (hypot(dx, dy) > 8f) moved = true
                             val maxL = (fw - szPx).coerceAtLeast(1)
@@ -210,7 +213,12 @@ class StickerSceneActivity : AppCompatActivity() {
                             st.yRatio = lp.topMargin.toFloat() / maxT
                             true
                         }
+                        MotionEvent.ACTION_CANCEL -> {
+                            v.parent?.requestDisallowInterceptTouchEvent(false)
+                            true
+                        }
                         MotionEvent.ACTION_UP -> {
+                            v.parent?.requestDisallowInterceptTouchEvent(false)
                             if (!moved) {
                                 val sentence = "The ${st.wordEn} is ${bg.placeEn}!"
                                 tvStoryLine?.text = "🔊 $sentence"

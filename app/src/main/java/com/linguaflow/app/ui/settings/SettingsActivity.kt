@@ -1,7 +1,6 @@
 package com.linguaflow.app.ui.settings
 
 import android.Manifest
-import android.app.AlertDialog
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.ActivityCompat
@@ -25,6 +24,7 @@ import android.widget.ImageView
 import com.linguaflow.app.core.theme.AppIconSwitcher
 import com.linguaflow.app.ui.common.ParentGateDialog
 import com.linguaflow.app.ui.parent.ParentToolsActivity
+import com.linguaflow.app.ui.common.StorybookDialog
 import com.linguaflow.app.ui.theme.GlassThemeEngine
 import com.linguaflow.app.ui.theme.GlassTouchHelper
 import com.linguaflow.app.ui.visual.KidsUiIconView
@@ -72,7 +72,8 @@ class SettingsActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = !palette.isDark
             isAppearanceLightNavigationBars = !palette.isDark
         }
-        rootLayout.background = GlassThemeEngine.auroraBackground(palette)
+        findViewById<com.linguaflow.app.ui.visual.ScenicBackdropView?>(R.id.shell_scenic_bg)?.setScenic("bg_home_sky", 0f, palette.isDark)
+        rootLayout.setBackgroundColor(Color.TRANSPARENT)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 16f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
         findViewById<TextView>(R.id.shell_title).apply { text = "⚙️ Cài đặt & Góc Phụ huynh"; setTextColor(palette.textPrimary) }
@@ -167,18 +168,24 @@ class SettingsActivity : AppCompatActivity() {
             })
         }
 
-        val tvOp = makeSub("Độ đục kính: ${ProfileManager.glassOpacityPct}%", palette, 13f).apply { setPadding(0, dp(10), 0, dp(2)) }
-        val sbOp = SeekBar(this).apply {
-            max = 51; progress = (ProfileManager.glassOpacityPct - 45).coerceIn(0, 51)
+        themeCard.addView(Switch(this).apply {
+            text = "📳 Rung phản hồi nhẹ 3D khi chạm nút"
+            isChecked = ProfileManager.hapticEnabled; setTextColor(palette.textPrimary); setPadding(0, dp(10), 0, dp(4))
+            setOnCheckedChangeListener { _, checked -> ProfileManager.hapticEnabled = checked; ProfileManager.save() }
+        })
+        val tvSpd = makeSub("🐢 Tốc độ đọc tiếng Anh chuẩn: ${"%.2f".format(p.speechRate)}x", palette, 13f).apply { setPadding(0, dp(6), 0, dp(2)) }
+        val sbSpd = SeekBar(this).apply {
+            max = 50; progress = ((p.speechRate - 0.65f) * 100f).toInt().coerceIn(0, 50)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(s: SeekBar?, prog: Int, fromUser: Boolean) {
-                    ProfileManager.glassOpacityPct = prog + 45; tvOp.text = "Độ đục kính: ${ProfileManager.glassOpacityPct}%"
+                    p.speechRate = (0.65f + prog / 100f).coerceIn(0.65f, 1.15f)
+                    tvSpd.text = "🐢 Tốc độ đọc tiếng Anh chuẩn: ${"%.2f".format(p.speechRate)}x"
                 }
                 override fun onStartTrackingTouch(s: SeekBar?) {}
-                override fun onStopTrackingTouch(s: SeekBar?) { ProfileManager.save(); postRender() }
+                override fun onStopTrackingTouch(s: SeekBar?) { ProfileManager.save() }
             })
         }
-        themeCard.addView(tvOp); themeCard.addView(sbOp)
+        themeCard.addView(tvSpd); themeCard.addView(sbSpd)
         container.addView(themeCard)
 
         val iconCard = makeCard(palette)
@@ -238,17 +245,17 @@ class SettingsActivity : AppCompatActivity() {
                 } else if (info.apkDownloadUrl.isBlank()) {
                     tvUpdateStatus?.text = "Có bản ${info.tagName} nhưng chưa đính kèm tệp .apk."
                 } else {
-                    AlertDialog.Builder(this)
-                        .setTitle("Có bản cập nhật ${info.tagName}!")
-                        .setMessage("${info.notes}\n\nCài đè trực tiếp sẽ giữ nguyên toàn bộ sao, sticker và tiến độ của bé.")
-                        .setPositiveButton("Tải & Cài ngay") { _, _ ->
-                            tvUpdateStatus?.text = "Đang tải APK..."
-                            InAppUpdateManager.downloadAndInstall(this, info.apkDownloadUrl,
-                                onProgress = { pct -> tvUpdateStatus?.text = "Đang tải bản ${info.tagName}: $pct%" },
-                                onError = { msg -> tvUpdateStatus?.text = msg }
-                            )
-                        }
-                        .setNegativeButton("Để sau", null).show()
+                    val msgView = TextView(this).apply {
+                        text = "${info.notes}\n\nCài đè trực tiếp sẽ giữ nguyên toàn bộ sao, sticker và tiến độ của bé."
+                        textSize = 14f; setTextColor(palette.textSecondary)
+                    }
+                    StorybookDialog.showCustom(this, "Có bản cập nhật ${info.tagName}!", "trophy", "#3B82F6", msgView, "Tải & Cài ngay", "Để sau") {
+                        tvUpdateStatus?.text = "Đang tải APK..."
+                        InAppUpdateManager.downloadAndInstall(this, info.apkDownloadUrl,
+                            onProgress = { pct -> tvUpdateStatus?.text = "Đang tải bản ${info.tagName}: $pct%" },
+                            onError = { msg -> tvUpdateStatus?.text = msg }
+                        )
+                    }
                 }
             }
         })
@@ -263,14 +270,15 @@ class SettingsActivity : AppCompatActivity() {
         bRow.addView(makeSmallBtn("📥 Nhập JSON", palette) { importLauncher.launch(arrayOf("application/json", "*/*")) })
         dataCard.addView(bRow)
         dataCard.addView(makeSmallBtn("🗑️ Đặt lại tiến độ hồ sơ hiện tại", palette) {
-            AlertDialog.Builder(this).setTitle("Đặt lại tiến độ?")
-                .setMessage("Toàn bộ sao, sticker và lịch SRS của hồ sơ '${p.name}' sẽ về 0.")
-                .setPositiveButton("Xóa") { _, _ ->
-                    ProfileManager.resetActiveProfileProgress()
-                    Toast.makeText(this, "Đã đặt lại tiến độ hồ sơ.", Toast.LENGTH_SHORT).show()
-                    postRender()
-                }
-                .setNegativeButton("Hủy", null).show()
+            val warnMsg = TextView(this).apply {
+                text = "Toàn bộ sao, sticker và lịch ôn SRS của hồ sơ '${p.name}' sẽ về 0."
+                textSize = 14.5f; setTextColor(palette.textSecondary); gravity = Gravity.CENTER
+            }
+            StorybookDialog.showCustom(this, "Đặt lại tiến độ?", "settings", "#EF4444", warnMsg, "Xóa tiến độ", "Hủy") {
+                ProfileManager.resetActiveProfileProgress()
+                Toast.makeText(this, "Đã đặt lại tiến độ hồ sơ.", Toast.LENGTH_SHORT).show()
+                postRender()
+            }
         }.apply {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) }
         })

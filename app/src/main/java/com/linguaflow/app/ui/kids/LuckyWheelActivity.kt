@@ -61,6 +61,7 @@ class LuckyWheelActivity : AppCompatActivity() {
     private var mascotView: RobotMascotView? = null
     private var spinning = false
     private var currentRotation = 0f
+    private var activeSpinAnim: ObjectAnimator? = null
 
     private val density get() = resources.displayMetrics.density
     private fun dp(v: Int): Int = (v * density).toInt()
@@ -69,14 +70,8 @@ class LuckyWheelActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         ProfileManager.init(this)
 
-        val outer = FrameLayout(this)
-        val bg = ScenicBackdropView(this).apply {
-            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
-        }
-        skyBackdrop = bg
-        val shell = layoutInflater.inflate(R.layout.activity_scroll_shell, outer, false)
-        outer.addView(bg); outer.addView(shell)
-        setContentView(outer)
+        setContentView(R.layout.activity_scroll_shell)
+        skyBackdrop = findViewById(R.id.shell_scenic_bg)
 
         rootLayout = findViewById(R.id.shell_root)
         container = findViewById(R.id.shell_container)
@@ -87,8 +82,25 @@ class LuckyWheelActivity : AppCompatActivity() {
         render()
     }
 
+    override fun onDestroy() {
+        super.onDestroy()
+        activeSpinAnim?.cancel()
+        activeSpinAnim = null
+    }
+
     private fun spinWheel() {
         if (spinning) return
+        val p = ProfileManager.getActiveProfile()
+        val spunToday = p.lastLuckyWheelDate == ProfileManager.todayKey()
+        if (spunToday) {
+            if (p.starsBank < 3) {
+                GlassSoundSynth.play(GlassSoundSynth.Kind.WRONG)
+                Toast.makeText(this, "Hôm nay bé đã quay lượt miễn phí! Cần 3 ⭐ để quay thêm (hiện có ${p.starsBank} ⭐).", Toast.LENGTH_SHORT).show()
+                return
+            }
+            p.starsBank -= 3
+            ProfileManager.save()
+        }
         val wv = wheelView ?: return
         spinning = true
         val targetSlice = (0 until prizes.size).random()
@@ -100,7 +112,7 @@ class LuckyWheelActivity : AppCompatActivity() {
 
         GlassSoundSynth.play(GlassSoundSynth.Kind.POP)
         var lastPeg = -1
-        ObjectAnimator.ofFloat(wv, "rotation", currentRotation, endRot).apply {
+        activeSpinAnim = ObjectAnimator.ofFloat(wv, "rotation", currentRotation, endRot).apply {
             duration = 3200L
             interpolator = DecelerateInterpolator(2.4f)
             addUpdateListener { anim ->
@@ -115,7 +127,7 @@ class LuckyWheelActivity : AppCompatActivity() {
                 override fun onAnimationEnd(animation: Animator) {
                     currentRotation = endRot % 360f
                     spinning = false
-                    awardPrize(prizes[targetSlice])
+                    if (!isFinishing && !isDestroyed) awardPrize(prizes[targetSlice])
                 }
             })
             start()
@@ -218,7 +230,7 @@ class LuckyWheelActivity : AppCompatActivity() {
 
         // Giant 3D Spin Button
         container.addView(TextView(this).apply {
-            text = if (spunToday) "Quay tiếp vòng vui (+2 ⭐) 🎡" else "QUAY KHO BÁU MIỄN PHÍ! 🎁"
+            text = if (spunToday) "Quay thêm 1 lượt (-3 ⭐) 🎡" else "QUAY KHO BÁU MIỄN PHÍ! 🎁"
             textSize = 18f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
             background = if (spunToday) GlassThemeEngine.accentButton(palette, density, 22f) else GlassThemeEngine.greenButton(density, 22f)
             setPadding(dp(18), dp(16), dp(18), dp(19))

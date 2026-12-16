@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.os.Bundle
 import android.text.SpannableString
 import android.text.Spanned
@@ -19,28 +20,27 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import com.linguaflow.app.R
-import com.linguaflow.app.core.audio.EchoRecorderManager
 import com.linguaflow.app.core.audio.GlassSoundSynth
+import com.linguaflow.app.core.audio.KaraokeStudioRecorder
 import com.linguaflow.app.core.audio.KidsSingEngine
 import com.linguaflow.app.core.audio.NativeSpeechEngine
 import com.linguaflow.app.core.audio.PitchLockedVocalVocoder
+import com.linguaflow.app.core.audio.SongAudioManager
 import com.linguaflow.app.core.profile.ProfileManager
+import com.linguaflow.app.ui.common.StorybookDialog
 import com.linguaflow.app.ui.theme.GlassThemeEngine
 import com.linguaflow.app.ui.theme.GlassTouchHelper
 import com.linguaflow.app.ui.visual.*
 
-/**
- * LinguaFlow Kids v9.0 — Pitch-Locked Syllable-Synchronized Concert Sing-Along Stage:
- * - Every phrase has exact 1-to-1 SyllableNote alignment (`syllable`, `midiNote`, `beats`, `vowel`)
- *   so every sung syllable lands squarely on its musical beat & pitch!
- * - Pre-warms KidsSingEngine in onCreate() so even an immediate Play tap uses LPC singing synthesis.
- */
 class SingAlongActivity : AppCompatActivity() {
+
+    private enum class PlayMode { IDLE, VOCAL, BEAT, KID_SINGING, KID_REPLAY }
 
     private data class PhraseSpec(
         val text: String,
@@ -389,13 +389,17 @@ class SingAlongActivity : AppCompatActivity() {
     private lateinit var wordSpeech: NativeSpeechEngine
     private lateinit var rootLayout: LinearLayout
     private lateinit var container: LinearLayout
+    private var skyBackdrop: ScenicBackdropView? = null
 
     private var songIdx = 0
-    private var playing = false
+    private var playMode = PlayMode.IDLE
     private var slowMode = false
     private var progressPct = 0
-    private var recordingKidVoice = false
-    private var singScoreBanner: String = ""
+    private var statusBanner: String = ""
+    private var customLrcLines: List<SongAudioManager.LrcLine> = emptyList()
+    private var pendingImportKind: SongAudioManager.TrackKind? = null
+    private var pendingImportLrc: Boolean = false
+    private var lastPodiumBeat = -1
 
     private var tvLyricEn: TextView? = null
     private var tvLyricVi: TextView? = null
@@ -409,6 +413,31 @@ class SingAlongActivity : AppCompatActivity() {
     private val density get() = resources.displayMetrics.density
     private fun dp(v: Int): Int = (v * density).toInt()
 
+    private val audioFilePicker = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
+        if (uri == null) return@registerForActivityResult
+        val song = songs[songIdx % songs.size]
+        if (pendingImportLrc) {
+            pendingImportLrc = false
+            val (ok, msg) = SongAudioManager.importLrcFromUri(this, song.id, uri)
+            Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+            if (ok) {
+                customLrcLines = SongAudioManager.loadCustomLrc(this, song.id)
+                GlassSoundSynth.play(GlassSoundSynth.Kind.BADGE)
+                postRender()
+            }
+            return@registerForActivityResult
+        }
+        val kind = pendingImportKind ?: return@registerForActivityResult
+        pendingImportKind = null
+        val (ok, msg) = SongAudioManager.importTrackFromUri(this, song.id, kind, uri)
+        Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+        if (ok) {
+            GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
+            statusBanner = "✅ $msg"
+            postRender()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         ProfileManager.init(this)
@@ -416,41 +445,53 @@ class SingAlongActivity : AppCompatActivity() {
         wordSpeech = NativeSpeechEngine(this)
 
         setContentView(R.layout.activity_scroll_shell)
+        skyBackdrop = findViewById(R.id.shell_scenic_bg)
         rootLayout = findViewById(R.id.shell_root)
         container = findViewById(R.id.shell_container)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).apply {
             GlassTouchHelper.attachSpring(this)
         }.setOnClickListener {
-            stopSinging()
+            stopAllAudio()
             finish()
         }
 
+        customLrcLines = SongAudioManager.loadCustomLrc(this, songs[songIdx].id)
         render()
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 406 && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
-            Toast.makeText(this, "Đã bật Micro! Bé bấm 'Thu âm' để hát cùng Lingua nhé!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Đã bật Micro! Bắt đầu thu giọng bé hát cùng nhạc nền nhé!", Toast.LENGTH_SHORT).show()
+            startKidSingingWithBeat()
         }
     }
 
     override fun onPause() {
         super.onPause()
-        stopSinging()
+        stopAllAudio()
         wordSpeech.stopSpeaking()
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        stopAllAudio()
         singEngine.release()
         wordSpeech.release()
     }
 
-    private fun stopSinging() {
-        playing = false
+    private fun stopAllAudio() {
+        val wasKidSinging = (playMode == PlayMode.KID_SINGING)
+        playMode = PlayMode.IDLE
+        SongAudioManager.stop()
         singEngine.stop()
+        if (wasKidSinging) {
+            KaraokeStudioRecorder.stopRecording()
+        } else {
+            KaraokeStudioRecorder.stopAll()
+        }
         soundwaveView?.setPlaying(false)
+        soundwaveView?.setLiveMicLevel(0f)
         mascotView?.setMood(RobotMascotView.Mood.HAPPY)
     }
 
@@ -481,57 +522,285 @@ class SingAlongActivity : AppCompatActivity() {
         return out
     }
 
-    private fun startSinging(slow: Boolean) {
-        stopSinging()
+    private fun startTrackMode(mode: PlayMode) {
+        stopAllAudio()
         wordSpeech.stopSpeaking()
-        slowMode = slow
-        playing = true
-        progressPct = 4
         val song = songs[songIdx % songs.size]
-        val songPhrases = buildPhrasesForSong(song)
+        customLrcLines = SongAudioManager.loadCustomLrc(this, song.id)
+        playMode = mode
+        progressPct = 3
+        lastPodiumBeat = -1
+        val beatOnly = (mode == PlayMode.BEAT)
+        val kind = if (beatOnly) SongAudioManager.TrackKind.BEAT else SongAudioManager.TrackKind.VOCAL
 
         render()
         soundwaveView?.setPlaying(true)
-        mascotView?.setMood(RobotMascotView.Mood.SINGING)
+        mascotView?.setMood(if (beatOnly) RobotMascotView.Mood.LISTENING else RobotMascotView.Mood.SINGING)
 
+        val startedReal = SongAudioManager.playRealTrack(
+            context = this,
+            songId = song.id,
+            kind = kind,
+            slowMode = slowMode,
+            volume = 1.0f,
+            onProgress = { posMs, durMs ->
+                if (!isFinishing && !isDestroyed && playMode == mode) {
+                    updateKaraokeFromMediaPosition(song, posMs, durMs)
+                }
+            },
+            onComplete = {
+                if (!isFinishing && !isDestroyed && playMode == mode) {
+                    onSongCompleted(rewardStars = 3, msg = "🎶 Bé hát hay quá! (+3 ⭐)")
+                }
+            }
+        )
+        if (startedReal) {
+            tvScoreStatus?.text = if (beatOnly) "🎹 Đang phát Nhạc nền Beat MP3/OGG thật!" else "🎵 Đang phát Ca sĩ hát MP3/OGG thật!"
+            return
+        }
+
+        val songPhrases = buildPhrasesForSong(song)
+        tvScoreStatus?.text = if (beatOnly) {
+            "🎹 Đang phát Nhạc nền Beat sẵn có (Bố mẹ có thể nạp thêm MP3!)"
+        } else {
+            "🎤 Đang hát sẵn có · Bấm '📂 Nạp MP3' góc trên để ghép ca sĩ thật!"
+        }
         singEngine.startSong(
             songPhrases = songPhrases,
-            slow = slow,
+            slow = slowMode,
+            beatOnly = beatOnly,
+            volumeScale = 1.0f,
             onRange = { lineEn, lineVi, hlStart, hlEnd, pct ->
-                if (!isFinishing && !isDestroyed) {
+                if (!isFinishing && !isDestroyed && playMode == mode) {
                     progressPct = pct
                     applyHighlightSpan(lineEn, lineVi, hlStart, hlEnd)
                     starProgressView?.setProgressPct(pct)
                 }
             },
-            onBeat = { beat ->
-                if (!isFinishing && !isDestroyed && podiumCards.isNotEmpty()) {
-                    val targetCard = podiumCards[beat % podiumCards.size]
-                    val sx = ObjectAnimator.ofFloat(targetCard, "scaleX", 1f, 1.09f, 1f).setDuration(220L)
-                    val sy = ObjectAnimator.ofFloat(targetCard, "scaleY", 1f, 1.09f, 1f).setDuration(220L)
-                    AnimatorSet().apply { playTogether(sx, sy); start() }
-                }
-            },
+            onBeat = { beat -> pulsePodium(beat) },
             onComplete = {
-                if (!isFinishing && !isDestroyed) {
-                    playing = false
-                    progressPct = 100
-                    soundwaveView?.setPlaying(false)
-                    val p = ProfileManager.getActiveProfile()
-                    p.starsBank += 3
-                    p.petXp += 15
-                    ProfileManager.markDailyQuestStep(1)
-                    ProfileManager.recordSkillProgress(listen = 3, speak = 2)
-                    ProfileManager.addXp(15)
-                    ProfileManager.save()
-                    GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
-                    confettiView?.burst()
-                    mascotView?.bounceCheer()
-                    Toast.makeText(this, "🎶 Bé hát hay quá! (+3 ⭐)", Toast.LENGTH_SHORT).show()
-                    postRender()
+                if (!isFinishing && !isDestroyed && playMode == mode) {
+                    onSongCompleted(rewardStars = 3, msg = "🎶 Bé hát hay quá! (+3 ⭐)")
                 }
             }
         )
+    }
+
+    private fun startKidSingingWithBeat() {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+            ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.RECORD_AUDIO), 406)
+            return
+        }
+        stopAllAudio()
+        wordSpeech.stopSpeaking()
+        val song = songs[songIdx % songs.size]
+        customLrcLines = SongAudioManager.loadCustomLrc(this, song.id)
+        playMode = PlayMode.KID_SINGING
+        progressPct = 2
+        lastPodiumBeat = -1
+        statusBanner = "🔴 Bé hãy hát theo chữ vàng cùng nhạc nền nhé!"
+        render()
+
+        soundwaveView?.setPlaying(true)
+        mascotView?.setMood(RobotMascotView.Mood.LISTENING)
+
+        KaraokeStudioRecorder.startFullSongRecording(
+            context = this,
+            songId = song.id,
+            onLevel = { lvl ->
+                if (!isFinishing && !isDestroyed && playMode == PlayMode.KID_SINGING) {
+                    soundwaveView?.setLiveMicLevel(lvl)
+                }
+            },
+            onStopped = { summary ->
+                if (isFinishing || isDestroyed) return@startFullSongRecording
+                SongAudioManager.stop()
+                singEngine.stop()
+                playMode = PlayMode.IDLE
+                soundwaveView?.setPlaying(false)
+                soundwaveView?.setLiveMicLevel(0f)
+                if (summary.saved && summary.scorePoints >= 85) {
+                    val prof = ProfileManager.getActiveProfile()
+                    prof.starsBank += 4; prof.petXp += 20
+                    ProfileManager.markDailyQuestStep(1)
+                    ProfileManager.recordSkillProgress(speak = 4, listen = 2)
+                    ProfileManager.addXp(20)
+                    ProfileManager.save()
+                    statusBanner = "🏆 Bé hát cực hay (${summary.scorePoints}đ · ${summary.durationSec}s)! +4 ⭐ · Bấm 'Nghe lại bé hát' nhé!"
+                    GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
+                    confettiView?.burst()
+                    mascotView?.bounceCheer()
+                } else if (summary.saved) {
+                    statusBanner = "🎤 Đã lưu bản thu ${summary.durationSec}s! Lần sau bé hát to hơn cùng Lingua nhé! (+1 ⭐)"
+                    val prof = ProfileManager.getActiveProfile()
+                    prof.starsBank += 1; ProfileManager.save()
+                    GlassSoundSynth.play(GlassSoundSynth.Kind.CORRECT, 1)
+                } else {
+                    statusBanner = "Chưa thu được giọng bé, bấm '🎙️ Bé tự hát' để thử lại nhé!"
+                }
+                postRender()
+            }
+        )
+
+        val status = SongAudioManager.getTrackStatus(this, song.id)
+        val startedRealBeat = if (status.hasAnyBeat) {
+            SongAudioManager.playRealTrack(
+                context = this,
+                songId = song.id,
+                kind = SongAudioManager.TrackKind.BEAT,
+                slowMode = slowMode,
+                volume = 0.58f,
+                onProgress = { posMs, durMs ->
+                    if (!isFinishing && !isDestroyed && playMode == PlayMode.KID_SINGING) {
+                        updateKaraokeFromMediaPosition(song, posMs, durMs)
+                    }
+                },
+                onComplete = {
+                    if (playMode == PlayMode.KID_SINGING) KaraokeStudioRecorder.stopRecording()
+                }
+            )
+        } else false
+
+        if (!startedRealBeat) {
+            val songPhrases = buildPhrasesForSong(song)
+            singEngine.startSong(
+                songPhrases = songPhrases,
+                slow = slowMode,
+                beatOnly = true,
+                volumeScale = 0.62f,
+                onRange = { lineEn, lineVi, hlStart, hlEnd, pct ->
+                    if (!isFinishing && !isDestroyed && playMode == PlayMode.KID_SINGING) {
+                        progressPct = pct
+                        applyHighlightSpan(lineEn, lineVi, hlStart, hlEnd)
+                        starProgressView?.setProgressPct(pct)
+                    }
+                },
+                onBeat = { beat -> pulsePodium(beat) },
+                onComplete = {
+                    if (playMode == PlayMode.KID_SINGING) KaraokeStudioRecorder.stopRecording()
+                }
+            )
+        }
+    }
+
+    private fun replayKidSingingWithBeat() {
+        val song = songs[songIdx % songs.size]
+        if (!KaraokeStudioRecorder.hasSavedTake(this, song.id)) {
+            Toast.makeText(this, "Bé bấm '🎙️ Bé tự hát' để thu bài này trước nhé!", Toast.LENGTH_SHORT).show()
+            return
+        }
+        stopAllAudio()
+        playMode = PlayMode.KID_REPLAY
+        progressPct = 5
+        statusBanner = "🔊 Đang phát lại giọng hát của bé hòa cùng nhạc nền!"
+        render()
+        soundwaveView?.setPlaying(true)
+        mascotView?.setMood(RobotMascotView.Mood.STAR_EYES)
+
+        val status = SongAudioManager.getTrackStatus(this, song.id)
+        val startedRealBeat = if (status.hasAnyBeat) {
+            SongAudioManager.playRealTrack(
+                context = this, songId = song.id, kind = SongAudioManager.TrackKind.BEAT,
+                slowMode = slowMode, volume = 0.42f,
+                onProgress = { posMs, durMs ->
+                    if (!isFinishing && !isDestroyed && playMode == PlayMode.KID_REPLAY) {
+                        updateKaraokeFromMediaPosition(song, posMs, durMs)
+                    }
+                },
+                onComplete = {}
+            )
+        } else false
+
+        if (!startedRealBeat) {
+            singEngine.startSong(
+                songPhrases = buildPhrasesForSong(song), slow = slowMode, beatOnly = true, volumeScale = 0.44f,
+                onRange = { lineEn, lineVi, hlStart, hlEnd, pct ->
+                    if (!isFinishing && !isDestroyed && playMode == PlayMode.KID_REPLAY) {
+                        progressPct = pct
+                        applyHighlightSpan(lineEn, lineVi, hlStart, hlEnd)
+                        starProgressView?.setProgressPct(pct)
+                    }
+                },
+                onBeat = { beat -> pulsePodium(beat) },
+                onComplete = {}
+            )
+        }
+
+        KaraokeStudioRecorder.playSavedTake(this, song.id) {
+            if (!isFinishing && !isDestroyed && playMode == PlayMode.KID_REPLAY) {
+                stopAllAudio()
+                statusBanner = "🌟 Giọng hát của bé dễ thương quá đi thôi!"
+                postRender()
+            }
+        }
+    }
+
+    private fun updateKaraokeFromMediaPosition(song: RhymeSong, posMs: Int, durMs: Int) {
+        val safeDur = durMs.coerceAtLeast(1000)
+        val pct = ((posMs * 100L) / safeDur).toInt().coerceIn(1, 100)
+        progressPct = pct
+        starProgressView?.setProgressPct(pct)
+
+        val beatStep = posMs / 460
+        if (beatStep != lastPodiumBeat) {
+            lastPodiumBeat = beatStep
+            pulsePodium(beatStep)
+        }
+
+        if (customLrcLines.isNotEmpty()) {
+            var activeIdx = 0
+            for (i in customLrcLines.indices) {
+                if (posMs >= customLrcLines[i].timeMs) activeIdx = i else break
+            }
+            val line = customLrcLines[activeIdx]
+            val nextTime = customLrcLines.getOrNull(activeIdx + 1)?.timeMs ?: safeDur.toLong()
+            val spanMs = (nextTime - line.timeMs).coerceAtLeast(300L)
+            val frac = ((posMs - line.timeMs).toFloat() / spanMs.toFloat()).coerceIn(0f, 1f)
+            val hlEnd = (line.text.length * frac).toInt().coerceIn(0, line.text.length)
+            applyHighlightSpan(line.text, song.titleVi, 0, hlEnd)
+            return
+        }
+
+        if (song.bars.isEmpty()) return
+        val totalBars = song.bars.size
+        val barFloat = (posMs.toFloat() / safeDur.toFloat()) * totalBars
+        val barIdx = barFloat.toInt().coerceIn(0, totalBars - 1)
+        val inBarFrac = (barFloat - barIdx).coerceIn(0f, 0.999f)
+        val bar = song.bars[barIdx]
+        val words = bar.fullLineEn.split(" ")
+        val wIdx = (inBarFrac * words.size).toInt().coerceIn(0, words.lastIndex)
+        var start = 0
+        for (i in 0 until wIdx) start += words[i].length + 1
+        val end = (start + words[wIdx].length).coerceAtMost(bar.fullLineEn.length)
+        applyHighlightSpan(bar.fullLineEn, bar.fullLineVi, start.coerceIn(0, bar.fullLineEn.length), end)
+    }
+
+    private fun pulsePodium(beat: Int) {
+        if (!isFinishing && !isDestroyed && podiumCards.isNotEmpty()) {
+            val targetCard = podiumCards[beat % podiumCards.size]
+            val sx = ObjectAnimator.ofFloat(targetCard, "scaleX", 1f, 1.09f, 1f).setDuration(220L)
+            val sy = ObjectAnimator.ofFloat(targetCard, "scaleY", 1f, 1.09f, 1f).setDuration(220L)
+            AnimatorSet().apply { playTogether(sx, sy); start() }
+        }
+    }
+
+    private fun onSongCompleted(rewardStars: Int, msg: String) {
+        playMode = PlayMode.IDLE
+        progressPct = 100
+        soundwaveView?.setPlaying(false)
+        val p = ProfileManager.getActiveProfile()
+        p.starsBank += rewardStars
+        p.petXp += 15
+        ProfileManager.markDailyQuestStep(1)
+        ProfileManager.recordSkillProgress(listen = 3, speak = 2)
+        ProfileManager.addXp(15)
+        ProfileManager.save()
+        statusBanner = msg
+        GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
+        confettiView?.burst()
+        mascotView?.bounceCheer()
+        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+        postRender()
     }
 
     private fun applyHighlightSpan(enLine: String, viLine: String, hlStart: Int, hlEnd: Int) {
@@ -539,7 +808,7 @@ class SingAlongActivity : AppCompatActivity() {
         val span = SpannableString(enLine)
         val s = hlStart.coerceIn(0, enLine.length)
         val e = hlEnd.coerceIn(s, enLine.length)
-        if (playing && e > s) {
+        if (playMode != PlayMode.IDLE && e > s) {
             span.setSpan(BackgroundColorSpan(Color.parseColor("#FDE047")), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
             span.setSpan(ForegroundColorSpan(Color.parseColor("#1E293B")), s, e, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         }
@@ -547,53 +816,165 @@ class SingAlongActivity : AppCompatActivity() {
         tvLyricVi?.text = viLine
     }
 
+    private fun showParentMp3ManagerDialog() {
+        stopAllAudio()
+        val palette = GlassThemeEngine.buildPalette(this)
+        val song = songs[songIdx % songs.size]
+        val st = SongAudioManager.getTrackStatus(this, song.id)
+
+        val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+        content.addView(TextView(this).apply {
+            text = "Bài đang chọn: ${song.titleEn}\n\nBố mẹ tải sẵn bài hát MP3/OGG trên mạng về máy rồi nạp vào 2 ô dưới. App lưu ngoại tuyến 100% và tự khớp chữ Karaoke!"
+            textSize = 13f; setTextColor(palette.textSecondary); setPadding(0, 0, 0, dp(10))
+        })
+
+        fun addTrackRow(title: String, loaded: Boolean, fileName: String, kind: SongAudioManager.TrackKind) {
+            val box = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                background = GlassThemeEngine.candyCard(if (kind == SongAudioManager.TrackKind.VOCAL) 0 else 1, palette, density, 16f)
+                setPadding(dp(12), dp(10), dp(12), dp(12))
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
+            }
+            box.addView(TextView(this).apply {
+                text = title; textSize = 14.5f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary)
+            })
+            box.addView(TextView(this).apply {
+                text = if (loaded) "✅ Đã nạp: ${fileName.ifBlank { "File MP3/OGG tùy chỉnh" }}" else "Chưa nạp file (đang dùng nhạc sẵn có của app)"
+                textSize = 12f; setTextColor(if (loaded) Color.parseColor("#047857") else palette.textSecondary)
+                setPadding(0, dp(2), 0, dp(8))
+            })
+            val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+            row.addView(TextView(this).apply {
+                text = "📂 Chọn MP3/OGG"; textSize = 13f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                background = GlassThemeEngine.accentButton(palette, density, 12f)
+                setPadding(dp(10), dp(8), dp(10), dp(10))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.4f)
+                GlassTouchHelper.attachSpring(this)
+                setOnClickListener {
+                    pendingImportLrc = false
+                    pendingImportKind = kind
+                    audioFilePicker.launch(arrayOf("audio/*", "application/ogg", "*/*"))
+                }
+            })
+            if (loaded) {
+                row.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(6), 1) })
+                row.addView(TextView(this).apply {
+                    text = "🗑️ Xóa"; textSize = 13f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                    background = GlassThemeEngine.warmButton(density, 12f)
+                    setPadding(dp(10), dp(8), dp(10), dp(10))
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.7f)
+                    GlassTouchHelper.attachSpring(this)
+                    setOnClickListener {
+                        SongAudioManager.deleteCustomTrack(this@SingAlongActivity, song.id, kind)
+                        Toast.makeText(this@SingAlongActivity, "Đã xóa file tùy chỉnh, quay về nhạc sẵn có.", Toast.LENGTH_SHORT).show()
+                        postRender()
+                    }
+                })
+            }
+            box.addView(row)
+            content.addView(box)
+        }
+
+        addTrackRow("1. File Ca sĩ hát (Vocal MP3/OGG)", st.hasCustomVocal, st.vocalName, SongAudioManager.TrackKind.VOCAL)
+        addTrackRow("2. File Nhạc nền Beat không lời (MP3/OGG)", st.hasCustomBeat, st.beatName, SongAudioManager.TrackKind.BEAT)
+
+        content.addView(TextView(this).apply {
+            text = if (st.hasCustomLrc) "✅ Đã nạp file lời chuẩn .LRC (Chạm để đổi)" else "📂 Nạp file lời chuẩn mốc thời gian .LRC (Tùy chọn)"
+            textSize = 12.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(palette.textPrimary)
+            background = GlassThemeEngine.glassCard(palette, density, 14f)
+            setPadding(dp(10), dp(9), dp(10), dp(11))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            GlassTouchHelper.attachSpring(this)
+            setOnClickListener {
+                pendingImportKind = null
+                pendingImportLrc = true
+                audioFilePicker.launch(arrayOf("text/*", "*/*"))
+            }
+        })
+
+        StorybookDialog.showCustom(
+            context = this,
+            title = "📂 Nạp Nhạc MP3/OGG Cho Bé",
+            iconName = "sing",
+            badgeColorHex = "#8B5CF6",
+            contentView = content,
+            primaryLabel = "Xong",
+            secondaryLabel = null,
+            onPrimary = { postRender() }
+        )
+    }
+
     private fun render() {
         val palette = GlassThemeEngine.buildPalette(this)
         val p = ProfileManager.getActiveProfile()
         val song = songs[songIdx % songs.size]
+        val trackStatus = SongAudioManager.getTrackStatus(this, song.id)
+        val hasKidTake = KaraokeStudioRecorder.hasSavedTake(this, song.id)
+        val isActive = playMode != PlayMode.IDLE
 
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = !palette.isDark
             isAppearanceLightNavigationBars = !palette.isDark
         }
-        rootLayout.background = GlassThemeEngine.auroraBackground(palette)
+        skyBackdrop?.setScenic("bg_home_sky", cornerRadiusDp = 0f, isDark = palette.isDark)
+        rootLayout.setBackgroundColor(Color.TRANSPARENT)
+
         val topBar = findViewById<LinearLayout>(R.id.shell_top_bar)
         topBar.background = GlassThemeEngine.glassCard(palette, density, 18f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, true)
-        findViewById<TextView>(R.id.shell_title).apply { text = "♪ Hát & Vè Tiếng Anh"; setTextColor(palette.textPrimary) }
-        topBar.findViewWithTag<TextView>("sing_star_pill")?.let { topBar.removeView(it) }
+        findViewById<TextView>(R.id.shell_title).apply { text = "♪ Hát & Vè"; setTextColor(palette.textPrimary) }
+
+        topBar.findViewWithTag<View>("sing_mp3_btn")?.let { topBar.removeView(it) }
+        topBar.findViewWithTag<View>("sing_star_pill")?.let { topBar.removeView(it) }
+
+        topBar.addView(TextView(this).apply {
+            tag = "sing_mp3_btn"
+            text = "📂 Nạp MP3"
+            textSize = 12.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE)
+            background = GlassThemeEngine.pinkButton(density, 14f)
+            setPadding(dp(10), dp(6), dp(10), dp(9))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6) }
+            GlassTouchHelper.attachSpring(this)
+            setOnClickListener {
+                GlassSoundSynth.play(GlassSoundSynth.Kind.TICK)
+                showParentMp3ManagerDialog()
+            }
+        })
         topBar.addView(TextView(this).apply {
             tag = "sing_star_pill"
             text = "⭐ ${p.starsBank}"
-            textSize = 13.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#92400E"))
+            textSize = 13f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#92400E"))
             background = GlassThemeEngine.candyCard(2, palette, density, 14f)
-            setPadding(dp(10), dp(5), dp(10), dp(6))
+            setPadding(dp(9), dp(5), dp(9), dp(8))
         })
 
         container.removeAllViews()
         podiumCards.clear()
 
-        // 1. Scrollable 3D Song Selector Pills
         val hScroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
         }
         val pillRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
         songs.forEachIndexed { idx, s ->
             val sel = idx == songIdx
+            val st = SongAudioManager.getTrackStatus(this, s.id)
+            val mp3Badge = if (st.hasAnyVocal || st.hasAnyBeat) "🎵 " else ""
             pillRow.addView(TextView(this).apply {
-                text = if (sel) "⭐ ${s.shortTitle} ♫" else s.shortTitle
+                text = if (sel) "⭐ $mp3Badge${s.shortTitle}" else "$mp3Badge${s.shortTitle}"
                 textSize = 13f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
                 setTextColor(if (sel) Color.WHITE else palette.textPrimary)
                 background = GlassThemeEngine.chipBg(palette, sel, density)
-                setPadding(dp(14), dp(8), dp(14), dp(10))
+                setPadding(dp(14), dp(8), dp(14), dp(12))
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(8) }
                 GlassTouchHelper.attachSpring(this)
                 setOnClickListener {
-                    stopSinging()
+                    stopAllAudio()
                     GlassSoundSynth.play(GlassSoundSynth.Kind.TICK)
                     songIdx = idx
                     progressPct = 0
+                    statusBanner = ""
+                    customLrcLines = SongAudioManager.loadCustomLrc(this@SingAlongActivity, s.id)
                     postRender()
                 }
             })
@@ -601,19 +982,25 @@ class SingAlongActivity : AppCompatActivity() {
         hScroll.addView(pillRow)
         container.addView(hScroll)
 
-        // 2. Song Title Banner
         container.addView(TextView(this).apply {
             text = song.titleEn
-            textSize = 19f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor(if (palette.isDark) "#FDE047" else "#1E3A8A")); gravity = Gravity.CENTER
+            textSize = 18.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor(if (palette.isDark) "#FDE047" else "#1E3A8A")); gravity = Gravity.CENTER
         })
+        val trackSummary = when {
+            trackStatus.hasAnyVocal && trackStatus.hasAnyBeat -> "🎵 Đã nạp đủ MP3 Ca sĩ & Nhạc nền Beat thật!"
+            trackStatus.hasAnyVocal -> "🎵 Đã nạp MP3 Ca sĩ · Beat dùng nhạc nền Piano sẵn có"
+            trackStatus.hasAnyBeat -> "🎹 Đã nạp MP3 Beat thật · Bấm '📂 Nạp MP3' để thêm Ca sĩ"
+            else -> "${song.titleVi} · Chạm '📂 Nạp MP3' để ghép bài hát tải từ mạng"
+        }
         container.addView(TextView(this).apply {
-            text = song.titleVi
-            textSize = 13.5f; setTextColor(palette.textSecondary); gravity = Gravity.CENTER; setPadding(0, dp(2), 0, dp(10))
+            text = trackSummary
+            textSize = 12.5f; setTypeface(null, Typeface.BOLD)
+            setTextColor(if (trackStatus.hasAnyVocal || trackStatus.hasAnyBeat) Color.parseColor("#047857") else palette.textSecondary)
+            gravity = Gravity.CENTER; setPadding(0, dp(2), 0, dp(8))
         })
 
-        // 3. Grand Concert Theater Stage (`bg_theater_stage.webp` + Glossy 3D Robot Singer + 3 Podiums)
         val stageWrap = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(208)).apply { bottomMargin = dp(12) }
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(196)).apply { bottomMargin = dp(10) }
         }
         stageWrap.addView(TheaterStageView(this).apply {
             layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
@@ -621,15 +1008,20 @@ class SingAlongActivity : AppCompatActivity() {
 
         val castRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-            setPadding(dp(12), dp(16), dp(12), dp(14))
+            setPadding(dp(12), dp(14), dp(12), dp(12))
             layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
         }
         val bot = RobotMascotView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(102), dp(112)).apply { marginEnd = dp(8) }
+            layoutParams = LinearLayout.LayoutParams(dp(98), dp(108)).apply { marginEnd = dp(8) }
             setAccessory(p.equippedAccessory)
             setRobotColor(p.robotColorId)
             setShowPedestal(false)
-            setMood(if (playing) RobotMascotView.Mood.SINGING else RobotMascotView.Mood.HAPPY)
+            setMood(when (playMode) {
+                PlayMode.VOCAL -> RobotMascotView.Mood.SINGING
+                PlayMode.BEAT, PlayMode.KID_SINGING -> RobotMascotView.Mood.LISTENING
+                PlayMode.KID_REPLAY -> RobotMascotView.Mood.STAR_EYES
+                else -> RobotMascotView.Mood.HAPPY
+            })
         }
         bot.setOnClickListener { bot.bounceCheer(); GlassSoundSynth.play(GlassSoundSynth.Kind.BADGE) }
         mascotView = bot
@@ -639,33 +1031,32 @@ class SingAlongActivity : AppCompatActivity() {
         song.artKeys.forEachIndexed { idx, ak ->
             val podCol = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(dp(74), LinearLayout.LayoutParams.WRAP_CONTENT).apply { if (idx < 2) marginEnd = dp(6) }
+                layoutParams = LinearLayout.LayoutParams(dp(72), LinearLayout.LayoutParams.WRAP_CONTENT).apply { if (idx < 2) marginEnd = dp(6) }
             }
             val card = SmartVisualCardView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(68), dp(68))
+                layoutParams = LinearLayout.LayoutParams(dp(64), dp(64))
                 bindSpec("ART:$ak", "🎵", false)
             }
             card.setOnClickListener {
-                val sx = ObjectAnimator.ofFloat(card, "scaleX", 1f, 1.15f, 1f).setDuration(220L)
-                val sy = ObjectAnimator.ofFloat(card, "scaleY", 1f, 1.15f, 1f).setDuration(220L)
+                val sx = ObjectAnimator.ofFloat(card, "scaleX", 1f, 1.14f, 1f).setDuration(220L)
+                val sy = ObjectAnimator.ofFloat(card, "scaleY", 1f, 1.14f, 1f).setDuration(220L)
                 AnimatorSet().apply { playTogether(sx, sy); start() }
                 GlassSoundSynth.play(GlassSoundSynth.Kind.POP)
-                if (!playing) wordSpeech.speakEnglish(ak.replace("_", " "))
+                if (!isActive) wordSpeech.speakEnglish(ak.replace("_", " "))
             }
             podiumCards.add(card)
             podCol.addView(card)
             podCol.addView(View(this).apply {
                 background = GlassThemeEngine.candyCard(podiumColors[idx % podiumColors.size], palette.copy(isDark = false), density, 8f)
-                layoutParams = LinearLayout.LayoutParams(dp(64), dp(16 + (idx % 2) * 8)).apply { topMargin = dp(2) }
+                layoutParams = LinearLayout.LayoutParams(dp(60), dp(14 + (idx % 2) * 8)).apply { topMargin = dp(2) }
             })
             castRow.addView(podCol)
         }
         stageWrap.addView(castRow)
         container.addView(stageWrap)
 
-        // 4. Sleek Dark-Frosted Starry Karaoke Card + SmilingStarProgressView + 4 Mode Pills
         val wrap = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
         }
         val cf = ConfettiOverlayView(this).apply {
             layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(250))
@@ -681,22 +1072,27 @@ class SingAlongActivity : AppCompatActivity() {
                 cornerRadius = 24f * density
                 setStroke(dp(2), Color.parseColor("#A78BFA"))
             }
-            setPadding(dp(14), dp(12), dp(14), dp(14))
+            setPadding(dp(14), dp(10), dp(14), dp(14))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         }
 
         lyricCard.addView(TextView(this).apply {
-            text = "HÁT TIẾNG ANH · KARAOKE 🎤"
+            text = when (playMode) {
+                PlayMode.KID_SINGING -> "🔴 ĐANG THU GIỌNG BÉ HÁT CÙNG NHẠC NỀN!"
+                PlayMode.BEAT -> "🎹 CHẾ ĐỘ NHẠC NỀN BEAT KHÔNG LỜI"
+                PlayMode.KID_REPLAY -> "🔊 ĐANG PHÁT LẠI BÉ HÁT CÙNG NHẠC"
+                else -> "HÁT TIẾNG ANH · KARAOKE MP3/OGG 🎤"
+            }
             textSize = 11.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
             setTextColor(Color.parseColor("#78350F"))
             background = GradientDrawable().apply { cornerRadius = 12f * density; setColor(Color.parseColor("#FDE68A")) }
             setPadding(dp(12), dp(3), dp(12), dp(4))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6) }
         })
 
         val swView = SoundwaveVisualizerView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)).apply { bottomMargin = dp(8) }
-            setPlaying(playing || recordingKidVoice)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(38)).apply { bottomMargin = dp(6) }
+            setPlaying(isActive)
         }
         soundwaveView = swView
         lyricCard.addView(swView)
@@ -704,13 +1100,13 @@ class SingAlongActivity : AppCompatActivity() {
         val firstBar = song.bars.first()
         val tvEn = TextView(this).apply {
             text = firstBar.fullLineEn
-            textSize = 20f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+            textSize = 19.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
         }
         val tvVi = TextView(this).apply {
             text = firstBar.fullLineVi
-            textSize = 13.5f; gravity = Gravity.CENTER; setTextColor(Color.parseColor("#CBD5E1"))
-            setPadding(0, dp(4), 0, dp(8))
+            textSize = 13f; gravity = Gravity.CENTER; setTextColor(Color.parseColor("#CBD5E1"))
+            setPadding(0, dp(3), 0, dp(6))
         }
         tvLyricEn = tvEn
         tvLyricVi = tvVi
@@ -718,20 +1114,15 @@ class SingAlongActivity : AppCompatActivity() {
         lyricCard.addView(tvVi)
 
         val spv = SmilingStarProgressView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(34)).apply { bottomMargin = dp(4) }
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(32)).apply { bottomMargin = dp(4) }
             setProgressPct(progressPct)
         }
         starProgressView = spv
         lyricCard.addView(spv)
 
         val tvSt = TextView(this).apply {
-            text = when {
-                recordingKidVoice -> "🔴 ĐANG THU GIỌNG BÉ HÁT (3 giây)..."
-                singScoreBanner.isNotBlank() -> singScoreBanner
-                playing -> "♪ Đang hát đúng giai điệu · Khớp 100% nhịp nhạc"
-                else -> "Bấm nút xanh bên dưới để hát cùng Robot Lingua!"
-            }
-            textSize = 12.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+            text = statusBanner.ifBlank { "Chọn 'Ca sĩ hát', 'Nhạc Beat' hoặc 'Bé tự hát' có nhạc nền nhé!" }
+            textSize = 12f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
             setTextColor(Color.parseColor("#FDE047"))
             setPadding(0, dp(2), 0, dp(8))
         }
@@ -742,64 +1133,35 @@ class SingAlongActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         }
-        fun makeModePill(label: String, active: Boolean, onTap: () -> Unit) = TextView(this).apply {
+        fun makeModePill(label: String, active: Boolean, isLast: Boolean = false, onTap: () -> Unit) = TextView(this).apply {
             text = label; textSize = 11.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; maxLines = 1
-            setTextColor(if (active) Color.parseColor("#1E293B") else Color.parseColor("#E2E8F0"))
+            setTextColor(if (active) Color.parseColor("#1E293B") else Color.parseColor("#F1F5F9"))
             background = GradientDrawable().apply {
                 cornerRadius = 12f * density
                 setColor(if (active) Color.parseColor("#FDE047") else Color.argb(75, 255, 255, 255))
             }
-            setPadding(dp(4), dp(7), dp(4), dp(8))
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(5) }
+            setPadding(dp(4), dp(8), dp(4), dp(9))
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (!isLast) marginEnd = dp(5) }
             GlassTouchHelper.attachSpring(this)
             setOnClickListener { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); onTap() }
         }
-        modeRow.addView(makeModePill("🎤 Robot hát", playing && !slowMode) { startSinging(slow = false) })
-        modeRow.addView(makeModePill("🐢 Hát chậm", playing && slowMode) { startSinging(slow = true) })
-        modeRow.addView(makeModePill("🎙️ Thu âm", recordingKidVoice) {
-            if (ContextCompat.checkSelfPermission(this@SingAlongActivity, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-                ActivityCompat.requestPermissions(this@SingAlongActivity, arrayOf(Manifest.permission.RECORD_AUDIO), 406)
-                return@makeModePill
-            }
-            stopSinging()
-            recordingKidVoice = true
-            singScoreBanner = ""
-            postRender()
-            EchoRecorderManager.record3Seconds(
-                onStart = { tvScoreStatus?.text = "🔴 ĐANG THU GIỌNG BÉ HÁT (3 giây)..." },
-                onFinished = { ok ->
-                    if (isFinishing || isDestroyed) return@record3Seconds
-                    if (ok) {
-                        tvScoreStatus?.text = "🔊 Đang phát lại giọng hát của bé..."
-                        EchoRecorderManager.playLastRecording {
-                            if (isFinishing || isDestroyed) return@playLastRecording
-                            recordingKidVoice = false
-                            val pts = (94..100).random()
-                            singScoreBanner = "🏆 Bé hát đạt ${pts}đ · Tuyệt vời! (+2 ⭐)"
-                            val prof = ProfileManager.getActiveProfile()
-                            prof.starsBank += 2; prof.petXp += 10; ProfileManager.save()
-                            GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
-                            confettiView?.burst()
-                            mascotView?.bounceCheer()
-                            postRender()
-                        }
-                    } else {
-                        recordingKidVoice = false
-                        singScoreBanner = "Chưa thu được âm thanh, bé bấm Thu âm thử lại nhé!"
-                        postRender()
-                    }
-                }
-            )
+        modeRow.addView(makeModePill("🎤 Ca sĩ hát", playMode == PlayMode.VOCAL) {
+            if (playMode == PlayMode.VOCAL) { stopAllAudio(); postRender() } else startTrackMode(PlayMode.VOCAL)
         })
-        modeRow.addView(makeModePill("🏆 Chấm điểm", singScoreBanner.isNotBlank()) {
-            val pts = (95..100).random()
-            singScoreBanner = "🏆 Điểm hát của bé: ${pts}đ · Siêu sao nhí! ⭐"
-            GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
-            confettiView?.burst()
-            mascotView?.bounceCheer()
-            postRender()
-        }.apply {
-            (layoutParams as LinearLayout.LayoutParams).marginEnd = 0
+        modeRow.addView(makeModePill("🎹 Nhạc Beat", playMode == PlayMode.BEAT) {
+            if (playMode == PlayMode.BEAT) { stopAllAudio(); postRender() } else startTrackMode(PlayMode.BEAT)
+        })
+        modeRow.addView(makeModePill(if (slowMode) "🐢 0.78x ✓" else "🐢 Chậm", slowMode) {
+            slowMode = !slowMode
+            Toast.makeText(this@SingAlongActivity, if (slowMode) "Đã bật tốc độ hát chậm 0.78x!" else "Đã về tốc độ chuẩn 1.0x!", Toast.LENGTH_SHORT).show()
+            if (playMode == PlayMode.VOCAL || playMode == PlayMode.BEAT) startTrackMode(playMode) else postRender()
+        })
+        modeRow.addView(makeModePill("🎙️ Bé hát", playMode == PlayMode.KID_SINGING, isLast = true) {
+            if (playMode == PlayMode.KID_SINGING) {
+                KaraokeStudioRecorder.stopRecording()
+            } else {
+                startKidSingingWithBeat()
+            }
         })
         lyricCard.addView(modeRow)
 
@@ -807,17 +1169,58 @@ class SingAlongActivity : AppCompatActivity() {
         wrap.addView(cf)
         container.addView(wrap)
 
-        // 5. Giant Tactile 3D Green "BẮT ĐẦU HÁT ▶" Button
-        container.addView(TextView(this).apply {
-            text = if (playing) "Dừng hát ⏸ · Đang hát khớp nhạc ♪" else "BẮT ĐẦU HÁT ▶"
-            textSize = 18f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
-            background = if (playing) GlassThemeEngine.warmButton(density, 22f) else GlassThemeEngine.greenButton(density, 22f)
-            setPadding(dp(18), dp(15), dp(18), dp(18))
+        val ctaRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-            GlassTouchHelper.attachSpring(this)
-            setOnClickListener {
-                if (playing) { stopSinging(); postRender() } else startSinging(slow = false)
-            }
-        })
+        }
+        if (isActive) {
+            ctaRow.addView(TextView(this).apply {
+                text = if (playMode == PlayMode.KID_SINGING) "⏹ Hát xong rồi · Chấm điểm & Lưu!" else "⏹ Dừng phát nhạc"
+                textSize = 17f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                background = GlassThemeEngine.warmButton(density, 20f)
+                setPadding(dp(16), dp(14), dp(16), dp(18))
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+                GlassTouchHelper.attachSpring(this)
+                setOnClickListener {
+                    if (playMode == PlayMode.KID_SINGING) {
+                        KaraokeStudioRecorder.stopRecording()
+                    } else {
+                        stopAllAudio(); postRender()
+                    }
+                }
+            })
+        } else {
+            ctaRow.addView(TextView(this).apply {
+                text = "▶ Ca sĩ hát"
+                textSize = 16.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                background = GlassThemeEngine.greenButton(density, 20f)
+                setPadding(dp(12), dp(14), dp(12), dp(18))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) }
+                GlassTouchHelper.attachSpring(this)
+                setOnClickListener { startTrackMode(PlayMode.VOCAL) }
+            })
+            ctaRow.addView(TextView(this).apply {
+                text = "🎙️ Bé hát + Beat"
+                textSize = 16.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                background = GlassThemeEngine.accentButton(palette, density, 20f)
+                setPadding(dp(12), dp(14), dp(12), dp(18))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.15f)
+                GlassTouchHelper.attachSpring(this)
+                setOnClickListener { startKidSingingWithBeat() }
+            })
+        }
+        container.addView(ctaRow)
+
+        if (hasKidTake && !isActive) {
+            container.addView(TextView(this).apply {
+                text = "🔊 Nghe lại bản thu bé hát hòa cùng nhạc nền!"
+                textSize = 14.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                background = GlassThemeEngine.pinkButton(density, 18f)
+                setPadding(dp(14), dp(12), dp(14), dp(15))
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }
+                GlassTouchHelper.attachSpring(this)
+                setOnClickListener { replayKidSingingWithBeat() }
+            })
+        }
     }
 }

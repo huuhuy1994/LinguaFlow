@@ -15,6 +15,7 @@ import com.linguaflow.app.core.audio.NativeSpeechEngine
 import com.linguaflow.app.core.profile.ProfileManager
 import com.linguaflow.app.ui.theme.GlassThemeEngine
 import com.linguaflow.app.ui.visual.KidsUiIconView
+import com.linguaflow.app.ui.common.DoubleTapGuard
 import com.linguaflow.app.ui.theme.GlassTouchHelper
 import com.linguaflow.app.ui.visual.SmartVisualCardView
 
@@ -42,6 +43,9 @@ class PlacementTestActivity : AppCompatActivity() {
     private lateinit var container: LinearLayout
     private var idx = 0
     private var score = 0
+    private var resultAwarded = false
+    private val tapGuard = DoubleTapGuard(300L)
+    private val shuffledOpts by lazy { items.map { it.opts.shuffled() } }
     private val density get() = resources.displayMetrics.density
     private fun dp(v: Int): Int = (v * density).toInt()
 
@@ -61,7 +65,8 @@ class PlacementTestActivity : AppCompatActivity() {
     private fun render() {
         val palette = GlassThemeEngine.buildPalette(this)
         WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = !palette.isDark; isAppearanceLightNavigationBars = !palette.isDark }
-        rootLayout.background = GlassThemeEngine.auroraBackground(palette)
+        findViewById<com.linguaflow.app.ui.visual.ScenicBackdropView?>(R.id.shell_scenic_bg)?.setScenic("bg_home_sky", 0f, palette.isDark)
+        rootLayout.setBackgroundColor(Color.TRANSPARENT)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 16f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
         findViewById<TextView>(R.id.shell_title).apply { text = "🧭 Kiểm tra Xếp lớp 2 phút"; setTextColor(palette.textPrimary) }
@@ -80,9 +85,12 @@ class PlacementTestActivity : AppCompatActivity() {
                 score >= 3 -> Quad("5-7", "4-6", "Chặng 2: Khởi động (Starters · Thế giới 6–10)", "Bé nhận diện tốt màu sắc & con vật! Bắt đầu từ Thế giới 6 (Rừng xanh, Đại dương, Ẩm thực, Thành phố).")
                 else -> Quad("3-5", "4-6", "Chặng 1: Mầm non (Pre-A1 · Thế giới 1–5)", "Phù hợp nhất để bé làm quen từ đầu với Đảo Chữ Cái A–Z, Nông trại vui vẻ và Sắc màu!")
             }
-            val p = ProfileManager.getActiveProfile()
-            p.placementStage = recStage; p.ageGroup = recAgeGroup; p.starsBank += 5; ProfileManager.save()
-            GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
+            if (!resultAwarded) {
+                resultAwarded = true
+                val p = ProfileManager.getActiveProfile()
+                p.placementStage = recStage; p.ageGroup = recAgeGroup; p.starsBank += 5; ProfileManager.save()
+                GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
+            }
 
             card.addView(TextView(this).apply { text = "🎯"; textSize = 54f; gravity = Gravity.CENTER })
             card.addView(TextView(this).apply { text = "Kết quả: $score / ${items.size} câu đúng!"; textSize = 22f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary); gravity = Gravity.CENTER; setPadding(0, dp(6), 0, dp(4)) })
@@ -107,13 +115,14 @@ class PlacementTestActivity : AppCompatActivity() {
             bindSpec(q.visualSpec, "🧭", palette.isDark)
             setOnClickListener { speech.speakEnglish(q.speakWord) }
         })
-        q.opts.shuffled().forEach { opt ->
+        shuffledOpts[idx].forEach { opt ->
             card.addView(TextView(this).apply {
                 text = opt; textSize = 17f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(palette.textPrimary)
                 background = GlassThemeEngine.glassCard(palette, density, 14f); setPadding(dp(14), dp(14), dp(14), dp(14))
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
                 GlassTouchHelper.attachSpring(this)
                 setOnClickListener {
+                    if (!tapGuard.allow()) return@setOnClickListener
                     if (opt == q.answer) { score++; GlassSoundSynth.play(GlassSoundSynth.Kind.CORRECT, 2) }
                     else GlassSoundSynth.play(GlassSoundSynth.Kind.TICK)
                     idx++; postRender()

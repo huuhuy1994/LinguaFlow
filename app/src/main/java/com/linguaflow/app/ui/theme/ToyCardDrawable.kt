@@ -3,11 +3,6 @@ package com.linguaflow.app.ui.theme
 import android.graphics.*
 import android.graphics.drawable.Drawable
 
-/**
- * Tactile 3D Toy-Block Card / Button (v9.0):
- * - Chunky 3D colored bottom extruded base (depthPx) + contact shadow
- * - Top-edge specular sun-bevel highlight + crisp inner rim
- */
 class ToyCardDrawable(
     private val faceTop: Int,
     private val faceBottom: Int,
@@ -30,48 +25,48 @@ class ToyCardDrawable(
 
     override fun draw(canvas: Canvas) {
         val b = bounds
-        if (b.width() <= 0 || b.height() <= 0) return
+        val bw = b.width().toFloat()
+        val bh = b.height().toFloat()
+        if (bw <= 0f || bh <= 0f) return
         val inset = strokePx * 0.5f
 
-        // 0. Soft ambient ground shadow underneath extruded 3D block
-        shadowRect.set(b.left + inset + 2f, b.top + depthPx + 2f, b.right - inset - 2f, b.bottom.toFloat())
+        val effDepth = depthPx.coerceAtMost(bh * 0.16f).coerceAtLeast(2f)
+        val effCorner = cornerRadiusPx.coerceAtMost((bh - effDepth) * 0.48f)
+
+        shadowRect.set(b.left + inset + 1.5f, b.top + effDepth + 1.5f, b.right - inset - 1.5f, b.bottom.toFloat())
         fillPaint.shader = null
-        fillPaint.color = Color.argb(34, 15, 23, 52)
-        canvas.drawRoundRect(shadowRect, cornerRadiusPx, cornerRadiusPx, fillPaint)
+        fillPaint.color = Color.argb(30, 15, 23, 52)
+        canvas.drawRoundRect(shadowRect, effCorner, effCorner, fillPaint)
 
-        // 1. Chunky 3D Extruded Bottom Lip Base
-        lipRect.set(b.left + inset, b.top + depthPx * 0.72f, b.right - inset, (b.bottom - 2f).coerceAtLeast(b.top + depthPx))
+        lipRect.set(b.left + inset, b.top + effDepth * 0.72f, b.right - inset, (b.bottom - 1.5f).coerceAtLeast(b.top + effDepth))
         fillPaint.color = lipColor
-        canvas.drawRoundRect(lipRect, cornerRadiusPx, cornerRadiusPx, fillPaint)
+        canvas.drawRoundRect(lipRect, effCorner, effCorner, fillPaint)
 
-        // 2. Main Raised Glossy Face
-        faceRect.set(b.left + inset, b.top + inset, b.right - inset, (b.bottom - depthPx - 1f).coerceAtLeast(b.top + inset + 2f))
+        faceRect.set(b.left + inset, b.top + inset, b.right - inset, (b.bottom - effDepth - 1f).coerceAtLeast(b.top + inset + 2f))
         fillPaint.shader = LinearGradient(
             faceRect.left, faceRect.top, faceRect.left, faceRect.bottom,
             faceTop, faceBottom, Shader.TileMode.CLAMP
         )
-        canvas.drawRoundRect(faceRect, cornerRadiusPx, cornerRadiusPx, fillPaint)
+        canvas.drawRoundRect(faceRect, effCorner, effCorner, fillPaint)
         fillPaint.shader = null
 
-        // 3. Top Specular Sun-Bevel Highlight Strip
         val fh = faceRect.height()
         if (fh >= 26f) {
-            val glossH = (fh * 0.14f).coerceIn(3.5f, 11f)
+            val glossH = (fh * 0.13f).coerceIn(3f, 9.5f)
             glossRect.set(
-                faceRect.left + cornerRadiusPx * 0.58f,
-                faceRect.top + strokePx * 1.5f,
-                faceRect.right - cornerRadiusPx * 0.58f,
-                faceRect.top + strokePx * 1.5f + glossH
+                faceRect.left + effCorner * 0.58f,
+                faceRect.top + strokePx * 1.4f,
+                faceRect.right - effCorner * 0.58f,
+                faceRect.top + strokePx * 1.4f + glossH
             )
-            if (glossRect.width() > 14f) {
-                fillPaint.color = Color.argb(72, 255, 255, 255)
+            if (glossRect.width() > 12f) {
+                fillPaint.color = Color.argb(68, 255, 255, 255)
                 canvas.drawRoundRect(glossRect, glossH * 0.5f, glossH * 0.5f, fillPaint)
             }
         }
 
-        // 4. Crisp Rim Border
         strokePaint.color = borderColor
-        canvas.drawRoundRect(faceRect, cornerRadiusPx, cornerRadiusPx, strokePaint)
+        canvas.drawRoundRect(faceRect, effCorner, effCorner, strokePaint)
     }
 
     override fun setAlpha(alpha: Int) { fillPaint.alpha = alpha; strokePaint.alpha = alpha }

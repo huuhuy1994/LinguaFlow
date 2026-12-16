@@ -48,7 +48,6 @@ import android.animation.ObjectAnimator
 import com.linguaflow.app.ui.visual.SmartVisualCardView
 import com.linguaflow.app.ui.visual.StarFlightOverlayView
 import com.linguaflow.app.ui.visual.StorybookSkyView
-import com.linguaflow.app.ui.visual.SoundwaveVisualizerView
 import com.linguaflow.app.ui.visual.TreasureQuestBarView
 import com.linguaflow.app.widget.WordOfDayWidgetProvider
 
@@ -719,63 +718,41 @@ class MainActivity : AppCompatActivity() {
         }
         contentContainer.addView(chipRow)
 
-        // 3. Interactive 3D Robot Stage: Big Glossy 3D Robot on Floating Sky Pedestal +
-        //    Floating Interaction Bubbles (`Cù lét 😄`, `Đập tay ✋`, `Đố vui 🎲`) + Speech Bubble!
-        val stageRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
-        }
-
-        val leftActions = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-        }
-
+        // 3. Full-Width Pointer Speech Bubble ABOVE the 3D Robot (Zero Squished Text!)
         var tvRobotEnRef: TextView? = null
         var tvRobotViRef: TextView? = null
         var mascotRef: RobotMascotView? = null
 
-        fun makeBubblePill(label: String, cIdx: Int, onTap: () -> Unit) = TextView(this).apply {
-            text = label; textSize = 12f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
-            setTextColor(GlassThemeEngine.candyPalette(cIdx, palette.isDark).titleInk)
-            background = GlassThemeEngine.candyCard(cIdx, palette, density, 16f)
-            setPadding(dp(10), dp(7), dp(10), dp(9))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
+        val speechCol = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+            background = SpeechBubbleDrawable(Color.WHITE, Color.parseColor("#93C5FD"), 18f * density, tailOnLeft = false)
+            setPadding(dp(16), dp(12), dp(16), dp(18))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(4) }
             GlassTouchHelper.attachSpring(this)
-            setOnClickListener { onTap() }
+            setOnClickListener { speech.speakEnglish(turn.robotEn) }
+        }
+        val tvEn = TextView(this).apply {
+            text = turn.robotEn; textSize = 17f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#1E3A8A")); gravity = Gravity.CENTER
+        }
+        val tvVi = TextView(this).apply {
+            text = "(${turn.robotVi})"; textSize = 13f; setTextColor(Color.parseColor("#475569")); gravity = Gravity.CENTER; setPadding(0, dp(3), 0, dp(4))
+        }
+        tvRobotEnRef = tvEn
+        tvRobotViRef = tvVi
+        speechCol.addView(tvEn)
+        speechCol.addView(tvVi)
+        speechCol.addView(TextView(this).apply {
+            text = "🔊 Chạm để nghe Lingua nói"; textSize = 11.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#2563EB")); gravity = Gravity.CENTER
+        })
+        contentContainer.addView(speechCol)
+
+        val stageRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
         }
 
-        leftActions.addView(makeBubblePill("Cù lét 😄", 2) {
-            mascotRef?.triggerTickle()
-            GlassSoundSynth.play(GlassSoundSynth.Kind.POP)
-            tvRobotEnRef?.text = "Hehe! That tickles!"
-            tvRobotViRef?.text = "(Hi hi! Nhột quá đi mất!)"
-            speech.speakEnglish("Hehe! That tickles!")
-        })
-        leftActions.addView(makeBubblePill("Đập tay ✋", 1) {
-            mascotRef?.triggerHighFive()
-            GlassSoundSynth.play(GlassSoundSynth.Kind.BADGE)
-            tvRobotEnRef?.text = "High five! You're awesome!"
-            tvRobotViRef?.text = "(Đập tay nào! Bé siêu đỉnh!)"
-            speech.speakEnglish("High five! You're awesome!")
-        })
-        leftActions.addView(makeBubblePill("Đố vui 🎲", 4) {
-            mascotRef?.bounceCheer()
-            GlassSoundSynth.play(GlassSoundSynth.Kind.TICK)
-            val riddles = listOf(
-                Triple("What says 'Meow'?", "(Con gì kêu 'Meo meo'?)", "A cat!"),
-                Triple("What color is a banana?", "(Quả chuối màu gì nhỉ?)", "Yellow!"),
-                Triple("What flies in space?", "(Cái gì bay vào vũ trụ?)", "A rocket!")
-            )
-            val (qEn, qVi, ans) = riddles.random()
-            tvRobotEnRef?.text = "$qEn → $ans"
-            tvRobotViRef?.text = qVi
-            speech.speakEnglish("$qEn ... $ans")
-        })
-        stageRow.addView(leftActions)
-
         val mascot = RobotMascotView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(136), dp(156))
+            layoutParams = LinearLayout.LayoutParams(dp(148), dp(160)).apply { marginEnd = dp(12) }
             setAccessory(p.equippedAccessory)
             setRobotColor(p.robotColorId)
             setShowPedestal(true)
@@ -784,13 +761,13 @@ class MainActivity : AppCompatActivity() {
         mascot.onBodyTickled = {
             GlassSoundSynth.play(GlassSoundSynth.Kind.POP)
             tvRobotEnRef?.text = "Hehe! That tickles!"
-            tvRobotViRef?.text = "(Hi hi! Nhột quá!)"
+            tvRobotViRef?.text = "(Hi hi! Nhột quá đi mất!)"
             speech.speakEnglish("Hehe! That tickles!")
         }
         mascot.onHandHighFive = {
             GlassSoundSynth.play(GlassSoundSynth.Kind.BADGE)
             tvRobotEnRef?.text = "High five! Great job!"
-            tvRobotViRef?.text = "(Đập tay nào! Giỏi quá!)"
+            tvRobotViRef?.text = "(Đập tay nào! Bé giỏi quá!)"
             speech.speakEnglish("High five! Great job!")
         }
         mascot.setOnClickListener {
@@ -800,27 +777,48 @@ class MainActivity : AppCompatActivity() {
         mascotRef = mascot
         stageRow.addView(mascot)
 
-        val speechCol = LinearLayout(this).apply {
+        val actionCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            background = SpeechBubbleDrawable(Color.WHITE, Color.parseColor("#93C5FD"), 18f * density, tailOnLeft = true)
-            setPadding(dp(18), dp(12), dp(12), dp(12))
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            setOnClickListener { speech.speakEnglish(turn.robotEn) }
+            layoutParams = LinearLayout.LayoutParams(dp(122), LinearLayout.LayoutParams.WRAP_CONTENT)
         }
-        val tvEn = TextView(this).apply {
-            text = turn.robotEn; textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#1E3A8A")); gravity = Gravity.CENTER
+        fun makeBubblePill(label: String, cIdx: Int, onTap: () -> Unit) = TextView(this).apply {
+            text = label; textSize = 13f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+            setTextColor(GlassThemeEngine.candyPalette(cIdx, palette.isDark).titleInk)
+            background = GlassThemeEngine.candyCard(cIdx, palette, density, 16f)
+            setPadding(dp(10), dp(9), dp(10), dp(12))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
+            GlassTouchHelper.attachSpring(this)
+            setOnClickListener { onTap() }
         }
-        val tvVi = TextView(this).apply {
-            text = "(${turn.robotVi})"; textSize = 12f; setTextColor(Color.parseColor("#475569")); gravity = Gravity.CENTER; setPadding(0, dp(3), 0, dp(4))
-        }
-        tvRobotEnRef = tvEn
-        tvRobotViRef = tvVi
-        speechCol.addView(tvEn)
-        speechCol.addView(tvVi)
-        speechCol.addView(TextView(this).apply {
-            text = "🔊 Nghe lại"; textSize = 11f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#2563EB")); gravity = Gravity.CENTER
+        actionCol.addView(makeBubblePill("Cù lét 😄", 2) {
+            mascotRef?.triggerTickle()
+            GlassSoundSynth.play(GlassSoundSynth.Kind.POP)
+            tvRobotEnRef?.text = "Hehe! That tickles!"
+            tvRobotViRef?.text = "(Hi hi! Nhột quá đi mất!)"
+            speech.speakEnglish("Hehe! That tickles!")
         })
-        stageRow.addView(speechCol)
+        actionCol.addView(makeBubblePill("Đập tay ✋", 1) {
+            mascotRef?.triggerHighFive()
+            GlassSoundSynth.play(GlassSoundSynth.Kind.BADGE)
+            tvRobotEnRef?.text = "High five! You're awesome!"
+            tvRobotViRef?.text = "(Đập tay nào! Bé siêu đỉnh!)"
+            speech.speakEnglish("High five! You're awesome!")
+        })
+        actionCol.addView(makeBubblePill("Đố vui 🎲", 4) {
+            mascotRef?.bounceCheer()
+            GlassSoundSynth.play(GlassSoundSynth.Kind.TICK)
+            val riddles = listOf(
+                Triple("What says 'Meow'?", "(Con gì kêu 'Meo meo'?)", "A cat!"),
+                Triple("What color is a banana?", "(Quả chuối màu gì nhỉ?)", "Yellow!"),
+                Triple("What flies in space?", "(Cái gì bay vào vũ trụ?)", "A rocket!"),
+                Triple("What says 'Woof woof'?", "(Con gì sủa 'Gâu gâu'?)", "A dog!")
+            )
+            val (qEn, qVi, ans) = riddles.random()
+            tvRobotEnRef?.text = "$qEn → $ans"
+            tvRobotViRef?.text = qVi
+            speech.speakEnglish("$qEn ... $ans")
+        })
+        stageRow.addView(actionCol)
         contentContainer.addView(stageRow)
 
         // 4. 3 Chunky 3D Extruded Picture Answer Tiles
@@ -932,11 +930,10 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    // =========================================================================
     private fun onLinguaReply(replyEn: String, totalTopics: Int, totalTurns: Int) {
         GlassSoundSynth.play(GlassSoundSynth.Kind.CORRECT, 2)
         speech.speakEnglish(replyEn)
-        ProfileManager.markDailyQuestStep(2)
+        ProfileManager.markDailyQuestStep(2) // Step 3 (3. Lingua) on Daily Treasure Chest!
         ProfileManager.recordSkillProgress(speak = 3)
         ProfileManager.addXp(10)
 
@@ -961,6 +958,8 @@ class MainActivity : AppCompatActivity() {
             }
         }, 1200L)
     }
+
+    // =========================================================================
     // BEDTIME LOCK (21:00–06:30) & DAILY SCREEN CAP CALM NIGHT SCREEN
     // =========================================================================
     private fun renderSleepLockScreen(palette: GlassThemeEngine.Palette, isBedtime: Boolean) {
@@ -1004,8 +1003,12 @@ class MainActivity : AppCompatActivity() {
         val items = list.map { p -> "${if (p.id == activeId) "✓ " else ""}${p.avatarEmoji} ${p.name}" to "Level ${p.level} · ${p.starsBank} sao · ${p.completedLessons.size}/${LessonsDatabase.getTotalLessonCount(this)} bài" }
         StorybookDialog.showListPicker(
             this, "Chọn hồ sơ học viên", "home", "#3B82F6", items,
-            extraActionLabel = "+ Mở Góc Phụ Huynh",
-            onExtraAction = { startActivity(Intent(this, ParentHubActivity::class.java)) }
+            extraActionLabel = "🔒 Góc Phụ Huynh",
+            onExtraAction = {
+                ParentGateDialog.requireGate(this, "Góc Phụ Huynh") {
+                    startActivity(Intent(this, ParentHubActivity::class.java))
+                }
+            }
         ) { which ->
             ProfileManager.switchProfile(list[which].id)
             syncProfileDefaults()

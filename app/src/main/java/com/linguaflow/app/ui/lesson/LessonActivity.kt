@@ -89,14 +89,8 @@ class LessonActivity : AppCompatActivity() {
         ProfileManager.markDailyQuestStep(0) // Step 1 (1. Học)
         ProfileManager.recordSkillProgress(vocab = 1)
 
-        val outer = FrameLayout(this)
-        val bg = ScenicBackdropView(this).apply {
-            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
-        }
-        skyBackdrop = bg
-        val shell = layoutInflater.inflate(R.layout.activity_scroll_shell, outer, false)
-        outer.addView(bg); outer.addView(shell)
-        setContentView(outer)
+        setContentView(R.layout.activity_scroll_shell)
+        skyBackdrop = findViewById(R.id.shell_scenic_bg)
         rootLayout = findViewById(R.id.shell_root)
         container = findViewById(R.id.shell_container)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).apply { GlassTouchHelper.attachSpring(this) }.setOnClickListener {
@@ -276,7 +270,7 @@ class LessonActivity : AppCompatActivity() {
             background = GlassThemeEngine.candyCard(2, palette, density, 28f)
             rotation = -2.4f
             alpha = 0.78f
-            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(330)).apply {
+            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT).apply {
                 topMargin = dp(6); marginStart = dp(6); marginEnd = dp(6)
             }
         }
@@ -380,6 +374,8 @@ class LessonActivity : AppCompatActivity() {
         val cheerBot = RobotMascotView(this).apply {
             layoutParams = LinearLayout.LayoutParams(dp(74), dp(80)).apply { marginEnd = dp(6) }
             setAccessory(p.equippedAccessory)
+            setRobotColor(p.robotColorId)
+            setShowPedestal(false)
             setMood(if (isLast) RobotMascotView.Mood.STAR_EYES else RobotMascotView.Mood.HAPPY)
         }
         cheerBot.setOnClickListener { cheerBot.bounceCheer(); speech.speakEnglish(v.en) }

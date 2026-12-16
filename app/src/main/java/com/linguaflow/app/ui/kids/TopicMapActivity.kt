@@ -51,15 +51,8 @@ class TopicMapActivity : AppCompatActivity() {
         val cid = intent.getStringExtra("cluster_id") ?: "math_start"
         cluster = KidsTopicCatalog.findCluster(cid)
 
-        val outer = FrameLayout(this)
-        val bgView = ScenicBackdropView(this).apply {
-            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
-        }
-        mapBackdrop = bgView
-        val shell = layoutInflater.inflate(R.layout.activity_scroll_shell, outer, false)
-        outer.addView(bgView)
-        outer.addView(shell)
-        setContentView(outer)
+        setContentView(R.layout.activity_scroll_shell)
+        mapBackdrop = findViewById(R.id.shell_scenic_bg)
 
         rootLayout = findViewById(R.id.shell_root)
         container = findViewById(R.id.shell_container)

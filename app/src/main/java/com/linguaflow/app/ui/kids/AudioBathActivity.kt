@@ -168,9 +168,16 @@ class AudioBathActivity : AppCompatActivity() {
     }
 
     private fun render() {
-        // Soothing dim night-friendly gradient for eye safety!
-        val palette = GlassThemeEngine.buildPalette(this)
+        val basePalette = GlassThemeEngine.buildPalette(this)
+        val palette = basePalette.copy(
+            isDark = true,
+            cardTop = Color.parseColor("#1D2C56"),
+            cardBottom = Color.parseColor("#141F40"),
+            textPrimary = Color.WHITE,
+            textSecondary = Color.parseColor("#CBD5E1")
+        )
         WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = false }
+        findViewById<com.linguaflow.app.ui.visual.ScenicBackdropView?>(R.id.shell_scenic_bg)?.visibility = android.view.View.GONE
         rootLayout.setBackgroundColor(Color.parseColor("#0B132B"))
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 16f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)

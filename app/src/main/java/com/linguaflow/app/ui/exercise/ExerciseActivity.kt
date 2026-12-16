@@ -45,6 +45,7 @@ class ExerciseActivity : AppCompatActivity() {
     private var activeStory: ExerciseBankRepository.MiniStory? = null
     private var showStoryVi = true
     private var readingStoryStage = false
+    private var resultAwarded = false
     private var mode: ExerciseEngine.Mode = ExerciseEngine.Mode.MIX
     private var pathGroup: String = "4-6"
     private var questions: List<ExerciseEngine.Question> = emptyList()
@@ -109,7 +110,7 @@ class ExerciseActivity : AppCompatActivity() {
     }
 
     private fun initSessionData() {
-        qIndex = 0; score = 0; combo = 0; readingStoryStage = false
+        qIndex = 0; score = 0; combo = 0; readingStoryStage = false; resultAwarded = false
         when (mode) {
             ExerciseEngine.Mode.PATHTEST -> {
                 questions = ExerciseEngine.buildPathTest(CurriculumRepository.getLessonsByGroup(pathGroup))
@@ -212,7 +213,8 @@ class ExerciseActivity : AppCompatActivity() {
             isAppearanceLightStatusBars = !palette.isDark
             isAppearanceLightNavigationBars = !palette.isDark
         }
-        rootLayout.background = GlassThemeEngine.auroraBackground(palette)
+        findViewById<com.linguaflow.app.ui.visual.ScenicBackdropView?>(R.id.shell_scenic_bg)?.setScenic("bg_home_sky", 0f, palette.isDark)
+        rootLayout.setBackgroundColor(Color.TRANSPARENT)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 16f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
         findViewById<TextView>(R.id.shell_title).apply {
@@ -777,7 +779,13 @@ class ExerciseActivity : AppCompatActivity() {
                     orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
                     background = if (answered != null && isOk) GlassThemeEngine.greenButton(density, 22f)
                     else GlassThemeEngine.candyCard(tintIdx, palette, density, 22f)
-                    alpha = if (dismissed) 0.36f else 1f
+                    if (answered != null) {
+                        if (isOk) { scaleX = 1.05f; scaleY = 1.05f; elevation = dp(12).toFloat(); alpha = 1f }
+                        else { scaleX = 0.95f; scaleY = 0.95f; alpha = 0.55f }
+                    } else {
+                        alpha = if (dismissed) 0.36f else 1f
+                        elevation = dp(4).toFloat()
+                    }
                     setPadding(dp(10), dp(14), dp(10), dp(16))
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                     if (!dismissed) GlassTouchHelper.attachSpring(this)
@@ -1069,24 +1077,27 @@ class ExerciseActivity : AppCompatActivity() {
         val starReward = if (guidedMode) stars + 5 else stars + 2
 
         val p = ProfileManager.getActiveProfile()
-        p.exercisesDoneTotal++; p.starsBank += starReward; p.petXp += 15; ProfileManager.save()
-        if (mode == ExerciseEngine.Mode.PATHTEST) {
-            if (ratio >= 0.7) p.pathTestPassed = 1
-        } else lesson?.let { l ->
-            val key = "${l.id}:${mode.id}"
-            p.exerciseStars[key] = maxOf(p.exerciseStars[key] ?: 0, stars)
-            p.lessonStars[l.id] = maxOf(p.lessonStars[l.id] ?: 0, stars)
-            if (ratio >= 0.6) {
-                ProfileManager.setLessonGoal(l.id, 1, true)
-                p.completedLessons.add(l.id)
-                p.unlockedStickers.add(l.id)
-                ProfileManager.save()
+        if (!resultAwarded) {
+            resultAwarded = true
+            p.exercisesDoneTotal++; p.starsBank += starReward; p.petXp += 15; ProfileManager.save()
+            if (mode == ExerciseEngine.Mode.PATHTEST) {
+                if (ratio >= 0.7) p.pathTestPassed = 1
+            } else lesson?.let { l ->
+                val key = "${l.id}:${mode.id}"
+                p.exerciseStars[key] = maxOf(p.exerciseStars[key] ?: 0, stars)
+                p.lessonStars[l.id] = maxOf(p.lessonStars[l.id] ?: 0, stars)
+                if (ratio >= 0.6) {
+                    ProfileManager.setLessonGoal(l.id, 1, true)
+                    p.completedLessons.add(l.id)
+                    p.unlockedStickers.add(l.id)
+                    ProfileManager.save()
+                }
             }
+            ProfileManager.addXp(xpGain)
+            if (mode == ExerciseEngine.Mode.STORY_COMP) ProfileManager.markDailyQuestStep(1) else ProfileManager.markDailyQuestStep(0)
+            ProfileManager.recordSkillProgress(listen = 3, read = 2, vocab = 3)
+            GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
         }
-        ProfileManager.addXp(xpGain)
-        if (mode == ExerciseEngine.Mode.STORY_COMP) ProfileManager.markDailyQuestStep(1) else ProfileManager.markDailyQuestStep(0)
-        ProfileManager.recordSkillProgress(listen = 3, read = 2, vocab = 3)
-        GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
 
         val wrapper = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
@@ -1140,12 +1151,14 @@ class ExerciseActivity : AppCompatActivity() {
         text = t; textSize = 15f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
         background = GlassThemeEngine.accentButton(p, density, 14f); setPadding(dp(14), dp(13), dp(14), dp(13))
         layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) }
+        GlassTouchHelper.attachSpring(this)
         setOnClickListener { onClick() }
     }
     private fun makeSmallBtn(t: String, p: GlassThemeEngine.Palette, onClick: () -> Unit) = TextView(this).apply {
         text = t; textSize = 13f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(p.textPrimary)
         background = GlassThemeEngine.glassCard(p, density, 12f); setPadding(dp(10), dp(10), dp(10), dp(10))
         layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        GlassTouchHelper.attachSpring(this)
         setOnClickListener { onClick() }
     }
     private fun makeOptionBtn(label: String, p: GlassThemeEngine.Palette, isCorrect: Boolean, onClick: () -> Unit) = TextView(this).apply {
@@ -1156,6 +1169,7 @@ class ExerciseActivity : AppCompatActivity() {
         setPadding(dp(14), dp(14), dp(14), dp(14))
         layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }
         isEnabled = answered == null
+        if (answered == null) GlassTouchHelper.attachSpring(this)
         setOnClickListener { onClick() }
     }
 }

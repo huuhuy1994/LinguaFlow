@@ -151,21 +151,38 @@ class RobotMascotView @JvmOverloads constructor(
         }
     }
 
+    private var downTouchX = 0f
+    private var downTouchY = 0f
+
     override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (event.action == MotionEvent.ACTION_UP && width > 0 && height > 0) {
-            val rx = event.x / width.toFloat()
-            val ry = event.y / height.toFloat()
-            if ((rx < 0.28f || rx > 0.72f) && ry in 0.35f..0.72f && onHandHighFive != null) {
-                triggerHighFive()
-                onHandHighFive?.invoke()
-                performClick()
-                return true
-            } else if (ry in 0.48f..0.78f && onBodyTickled != null) {
-                triggerTickle()
-                onBodyTickled?.invoke()
-                performClick()
+        val hasCustomZones = onHandHighFive != null || onBodyTickled != null
+        if (!hasCustomZones) return super.onTouchEvent(event)
+
+        when (event.action) {
+            MotionEvent.ACTION_DOWN -> {
+                downTouchX = event.x; downTouchY = event.y
                 return true
             }
+            MotionEvent.ACTION_UP -> {
+                val dx = event.x - downTouchX; val dy = event.y - downTouchY
+                if (dx * dx + dy * dy < 36f * 36f && width > 0 && height > 0) {
+                    val rx = event.x / width.toFloat()
+                    val ry = event.y / height.toFloat()
+                    when {
+                        (rx < 0.28f || rx > 0.72f) && ry in 0.32f..0.74f && onHandHighFive != null -> {
+                            triggerHighFive()
+                            onHandHighFive?.invoke()
+                        }
+                        ry in 0.46f..0.82f && onBodyTickled != null -> {
+                            triggerTickle()
+                            onBodyTickled?.invoke()
+                        }
+                        else -> performClick()
+                    }
+                }
+                return true
+            }
+            MotionEvent.ACTION_CANCEL -> return true
         }
         return super.onTouchEvent(event)
     }

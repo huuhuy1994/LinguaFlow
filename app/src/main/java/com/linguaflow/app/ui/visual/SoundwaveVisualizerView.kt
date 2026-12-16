@@ -22,6 +22,7 @@ class SoundwaveVisualizerView @JvmOverloads constructor(
 
     private var active = false
     private var phase = 0f
+    private var micBoost = 0f
     private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val wavePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -46,6 +47,11 @@ class SoundwaveVisualizerView @JvmOverloads constructor(
             phase = it.animatedValue as Float
             invalidate()
         }
+    }
+
+    fun setLiveMicLevel(level: Float) {
+        micBoost = level.coerceIn(0f, 1f)
+        if (active) invalidate()
     }
 
     fun setPlaying(isPlaying: Boolean) {
@@ -95,7 +101,7 @@ class SoundwaveVisualizerView @JvmOverloads constructor(
             val normDist = 1f - abs((i - (bars - 1) * 0.5f) / (bars * 0.5f))
             val env = 0.35f + 0.65f * normDist
             val wave = if (active) {
-                0.28f + 0.72f * abs(sin(phase * 1.5 + i * 0.58)).toFloat()
+                ((0.26f + 0.58f * abs(sin(phase * 1.5 + i * 0.58)).toFloat()) * (0.72f + 0.55f * micBoost)).coerceIn(0.18f, 1.0f)
             } else {
                 0.16f
             }

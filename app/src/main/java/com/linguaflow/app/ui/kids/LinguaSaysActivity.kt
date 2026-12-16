@@ -76,14 +76,8 @@ class LinguaSaysActivity : AppCompatActivity() {
         speech = NativeSpeechEngine(this)
         deck = commands.shuffled()
 
-        val outer = FrameLayout(this)
-        val bg = ScenicBackdropView(this).apply {
-            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
-        }
-        skyBackdrop = bg
-        val shell = layoutInflater.inflate(R.layout.activity_scroll_shell, outer, false)
-        outer.addView(bg); outer.addView(shell)
-        setContentView(outer)
+        setContentView(R.layout.activity_scroll_shell)
+        skyBackdrop = findViewById(R.id.shell_scenic_bg)
 
         rootLayout = findViewById(R.id.shell_root)
         container = findViewById(R.id.shell_container)

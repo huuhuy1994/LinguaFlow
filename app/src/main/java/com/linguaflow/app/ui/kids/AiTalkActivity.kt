@@ -68,7 +68,8 @@ class AiTalkActivity : AppCompatActivity() {
     private fun render() {
         val palette = GlassThemeEngine.buildPalette(this); val p = ProfileManager.getActiveProfile()
         WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = !palette.isDark; isAppearanceLightNavigationBars = !palette.isDark }
-        rootLayout.background = GlassThemeEngine.auroraBackground(palette)
+        findViewById<com.linguaflow.app.ui.visual.ScenicBackdropView?>(R.id.shell_scenic_bg)?.setScenic("bg_home_sky", 0f, palette.isDark)
+        rootLayout.setBackgroundColor(Color.TRANSPARENT)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 16f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
         findViewById<TextView>(R.id.shell_title).apply { text = "🤖 Trò chuyện cùng Robot Lingua"; setTextColor(palette.textPrimary) }
@@ -94,7 +95,7 @@ class AiTalkActivity : AppCompatActivity() {
             background = GlassThemeEngine.glassCard(palette, density, 18f); setPadding(dp(12), dp(10), dp(12), dp(10))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
         }
-        botCard.addView(RobotMascotView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(72), dp(78)); setAccessory(p.equippedAccessory) })
+        botCard.addView(RobotMascotView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(72), dp(78)); setAccessory(p.equippedAccessory); setRobotColor(p.robotColorId); setShowPedestal(false) })
         val botCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(10) } }
         botCol.addView(TextView(this).apply { text = topic.title; textSize = 16.5f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary) })
         botCol.addView(TextView(this).apply { text = if (ProfileManager.geminiApiKey.isNotBlank()) "✨ Chế độ AI thông minh (Gemini) đang bật" else "✨ Chế độ An toàn cho Bé (100% Ngoại tuyến)"; textSize = 12f; setTextColor(palette.textSecondary) })

@@ -160,7 +160,7 @@ object GlassThemeEngine {
             lipColor = lip,
             borderColor = border,
             cornerRadiusPx = cornerDp * density,
-            depthPx = 6.5f * density,
+            depthPx = 5.0f * density,
             strokePx = 1.5f * density
         )
     }
@@ -173,7 +173,7 @@ object GlassThemeEngine {
             lipColor = c.lip,
             borderColor = c.border,
             cornerRadiusPx = cornerDp * density,
-            depthPx = 7.5f * density,
+            depthPx = 6.0f * density,
             strokePx = 1.6f * density
         )
     }
@@ -184,7 +184,7 @@ object GlassThemeEngine {
         lipColor = Color.parseColor("#1D4ED8"),
         borderColor = Color.parseColor("#60A5FA"),
         cornerRadiusPx = cornerDp * density,
-        depthPx = 7.5f * density,
+        depthPx = 6.0f * density,
         strokePx = 1.4f * density
     )
 
@@ -194,7 +194,7 @@ object GlassThemeEngine {
         lipColor = Color.parseColor("#1E9656"),
         borderColor = Color.parseColor("#86EFAC"),
         cornerRadiusPx = cornerDp * density,
-        depthPx = 7.5f * density,
+        depthPx = 6.0f * density,
         strokePx = 1.4f * density
     )
 
@@ -204,7 +204,7 @@ object GlassThemeEngine {
         lipColor = Color.parseColor("#C2410C"),
         borderColor = Color.parseColor("#FDE68A"),
         cornerRadiusPx = cornerDp * density,
-        depthPx = 7.5f * density,
+        depthPx = 6.0f * density,
         strokePx = 1.4f * density
     )
 
@@ -214,7 +214,7 @@ object GlassThemeEngine {
         lipColor = Color.parseColor("#BE185D"),
         borderColor = Color.parseColor("#FBCFE8"),
         cornerRadiusPx = cornerDp * density,
-        depthPx = 7.5f * density,
+        depthPx = 6.0f * density,
         strokePx = 1.4f * density
     )
 

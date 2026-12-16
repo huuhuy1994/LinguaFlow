@@ -37,6 +37,8 @@ class MemoryFlipActivity : AppCompatActivity() {
     private var tiles = listOf<Tile>()
     private var firstIdx = -1
     private var lockInput = false
+    private var deckGen = 0
+    private var justFlippedIdx = -1
     private var moves = 0
     private var currentLessonId = "animals"
     private var currentWords = listOf<VocabItem>()
@@ -77,7 +79,7 @@ class MemoryFlipActivity : AppCompatActivity() {
             list.add(Tile(id++, w, showWord = true))
         }
         tiles = list.shuffled()
-        firstIdx = -1; lockInput = false; moves = 0
+        deckGen++; justFlippedIdx = -1; firstIdx = -1; lockInput = false; moves = 0
     }
 
     private fun render() {
@@ -85,7 +87,8 @@ class MemoryFlipActivity : AppCompatActivity() {
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = !palette.isDark; isAppearanceLightNavigationBars = !palette.isDark
         }
-        rootLayout.background = GlassThemeEngine.auroraBackground(palette)
+        findViewById<com.linguaflow.app.ui.visual.ScenicBackdropView?>(R.id.shell_scenic_bg)?.setScenic("bg_home_sky", 0f, palette.isDark)
+        rootLayout.setBackgroundColor(Color.TRANSPARENT)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 16f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
         findViewById<TextView>(R.id.shell_title).apply { text = "Memory Flip · $lessonTitle"; setTextColor(palette.textPrimary) }
@@ -180,6 +183,10 @@ class MemoryFlipActivity : AppCompatActivity() {
                     })
                 }
                 cardViews[globalIdx] = card
+                if (globalIdx == justFlippedIdx) {
+                    card.rotationY = -90f
+                    ObjectAnimator.ofFloat(card, "rotationY", -90f, 0f).setDuration(130L).start()
+                }
                 row.addView(card)
             }
             container.addView(row)
@@ -215,6 +222,7 @@ class MemoryFlipActivity : AppCompatActivity() {
     private fun completeTileFlip(idx: Int) {
         val t = tiles.getOrNull(idx) ?: return
         t.faceUp = true
+        justFlippedIdx = idx
 
         if (firstIdx < 0) { firstIdx = idx; postRender(); return }
 
@@ -231,10 +239,11 @@ class MemoryFlipActivity : AppCompatActivity() {
             postRender()
         } else {
             lockInput = true; postRender()
-            val prevIdx = firstIdx; firstIdx = -1
+            val prevIdx = firstIdx; firstIdx = -1; val myGen = deckGen
             container.postDelayed({
-                tiles[prevIdx].faceUp = false; t.faceUp = false; lockInput = false
-                if (!isFinishing && !isDestroyed) render()
+                if (myGen != deckGen || isFinishing || isDestroyed) return@postDelayed
+                tiles.getOrNull(prevIdx)?.faceUp = false; t.faceUp = false; justFlippedIdx = -1; lockInput = false
+                render()
             }, 850L)
         }
     }
