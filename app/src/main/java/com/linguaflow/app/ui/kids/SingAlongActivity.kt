@@ -897,7 +897,7 @@ class SingAlongActivity : AppCompatActivity() {
             title = "📂 Nạp Nhạc MP3/OGG Cho Bé",
             iconName = "sing",
             badgeColorHex = "#8B5CF6",
-            contentView = content,
+            bodyView = content,
             primaryLabel = "Xong",
             secondaryLabel = null,
             onPrimary = { postRender() }
