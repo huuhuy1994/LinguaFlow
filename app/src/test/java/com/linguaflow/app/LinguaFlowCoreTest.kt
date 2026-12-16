@@ -3,6 +3,7 @@ package com.linguaflow.app
 import com.linguaflow.app.core.data.CurriculumRepository
 import com.linguaflow.app.core.data.ExerciseBankRepository
 import com.linguaflow.app.core.audio.PitchLockedVocalVocoder
+import com.linguaflow.app.core.audio.SongAudioManager
 import com.linguaflow.app.core.data.KidsTopicCatalog
 import com.linguaflow.app.core.engine.ExerciseEngine
 import com.linguaflow.app.core.engine.SpeechDiffEvaluator
@@ -108,11 +109,26 @@ class LinguaFlowCoreTest {
         assertEquals(100, exact.accuracyPercent)
         assertTrue(exact.passed)
 
-        assertEquals(90000, InAppUpdateManager.parseVersionCodeFromTag("v9.0.0"))
+        assertEquals(90100, InAppUpdateManager.parseVersionCodeFromTag("v9.1.0"))
         val helloLesson = CurriculumRepository.getLesson("hello")!!
         assertFalse("Hello lesson should now have full picture art", helloLesson.isAbstractLesson)
         assertEquals("ART:hello", helloLesson.vocab.first { it.en == "hello" }.visualSpec)
         assertNotNull(CurriculumRepository.findDictWord("butterfly"))
+    }
+
+    @Test
+    fun lrcParserHandlesStandardTimestamps() {
+        val sample = """
+            [00:02.50] Twinkle, twinkle, little star,
+            [00:06.10] How I wonder what you are!
+            [00:10.00] Up above the world so high,
+        """.trimIndent()
+        val parsed = SongAudioManager.parseLrcText(sample)
+        assertEquals(3, parsed.size)
+        assertEquals(2500L, parsed[0].timeMs)
+        assertEquals("Twinkle, twinkle, little star,", parsed[0].text)
+        assertEquals(6100L, parsed[1].timeMs)
+        assertEquals(10000L, parsed[2].timeMs)
     }
 
     @Test
