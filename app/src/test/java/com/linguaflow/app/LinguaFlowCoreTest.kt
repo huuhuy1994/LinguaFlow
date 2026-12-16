@@ -108,7 +108,7 @@ class LinguaFlowCoreTest {
         assertEquals(100, exact.accuracyPercent)
         assertTrue(exact.passed)
 
-        assertEquals(80400, InAppUpdateManager.parseVersionCodeFromTag("v8.4.0"))
+        assertEquals(90000, InAppUpdateManager.parseVersionCodeFromTag("v9.0.0"))
         val helloLesson = CurriculumRepository.getLesson("hello")!!
         assertFalse("Hello lesson should now have full picture art", helloLesson.isAbstractLesson)
         assertEquals("ART:hello", helloLesson.vocab.first { it.en == "hello" }.visualSpec)
@@ -117,23 +117,29 @@ class LinguaFlowCoreTest {
 
     @Test
     fun vocoderPitchLockProducesValidSungAudio() {
-        // Synthetic 220Hz voiced test sine wave -> tune to C5 (MIDI 72) & G4 (MIDI 67)
+        // Synthetic 160Hz flat spoken wave -> sing 3 syllables locked to C4 (60), G4 (67), C5 (72)
         val sr = PitchLockedVocalVocoder.TARGET_SR
-        val spoken = FloatArray(sr / 2) { i -> kotlin.math.sin(2.0 * Math.PI * 220.0 * i / sr).toFloat() * 0.6f }
-        val tuned = PitchLockedVocalVocoder.tunePhraseToMelody(
-            spoken = spoken,
-            melodyMidi = intArrayOf(60, 67, 72),
-            noteBeats = intArrayOf(1, 1, 2),
-            totalOutputSamples = sr
+        val spoken = FloatArray(sr) { i -> kotlin.math.sin(2.0 * Math.PI * 160.0 * i / sr).toFloat() * 0.6f }
+        val notes = listOf(
+            PitchLockedVocalVocoder.SyllableNote("Twin", 60, 1, 'i'),
+            PitchLockedVocalVocoder.SyllableNote("kle", 67, 1, 'e'),
+            PitchLockedVocalVocoder.SyllableNote("star", 72, 2, 'a')
         )
-        assertEquals(sr, tuned.size)
+        val beatSamples = sr / 2
+        val tuned = PitchLockedVocalVocoder.singSyllablesToMelody(spoken, notes, beatSamples)
+        assertEquals(4 * beatSamples, tuned.size)
         val maxAmp = tuned.maxOf { kotlin.math.abs(it) }
-        assertTrue("Tuned vocal output must be audible and non-clipping ($maxAmp)", maxAmp in 0.2f..0.95f)
+        assertTrue("LPC sung vocal output must be audible and non-clipping ($maxAmp)", maxAmp in 0.2f..0.96f)
+
+        // Also verify Pure Formant Singing fallback produces non-silent melodic output
+        val formantSung = PitchLockedVocalVocoder.synthesizePureFormantSinging(notes, beatSamples)
+        assertEquals(4 * beatSamples, formantSung.size)
+        assertTrue(formantSung.maxOf { kotlin.math.abs(it) } > 0.08f)
     }
 
     @Test
     fun kidReadinessAuditV71Ensures531ArtPackZeroRawEmojisZeroDupsAcrossAllKidsContent() {
-        val packFile = File(assetsDir, "linguaflow_art_25d_v83.zip")
+        val packFile = File(assetsDir, "linguaflow_art_25d_v90.zip")
         assertTrue("Single 531-art WebP pack must exist", packFile.exists() && packFile.length() > 4_000_000L)
 
         val bundledKeys = mutableSetOf<String>()
@@ -148,7 +154,7 @@ class LinguaFlowCoreTest {
                 }
             }
         }
-        assertEquals("Must bundle all 540 verified 2.5D Storybook WebPs (531 art + 9 scenic backdrops)", 540, bundledKeys.size)
+        assertEquals("Must bundle all 546 verified 2.5D/3D Storybook WebPs (531 art + 9 scenic + 6 3D robot poses)", 546, bundledKeys.size)
 
         // 1. Verify 100% of all 25 mini-stories artKeys are covered by the 531 WebP pack
         val missingStoryKeys = ExerciseBankRepository.getAllStories().flatMap { st ->
