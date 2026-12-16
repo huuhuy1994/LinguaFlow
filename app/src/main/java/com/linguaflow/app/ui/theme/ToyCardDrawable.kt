@@ -4,9 +4,9 @@ import android.graphics.*
 import android.graphics.drawable.Drawable
 
 /**
- * Tactile 3D Storybook Kids Card / Button (v5.1):
- * - Raised 3D colored bottom lip (depthPx)
- * - Clean specular top-edge sheen (strictly capped so tall cards NEVER get a giant floating oval blob!)
+ * Tactile 3D Toy-Block Card / Button (v9.0):
+ * - Chunky 3D colored bottom extruded base (depthPx) + contact shadow
+ * - Top-edge specular sun-bevel highlight + crisp inner rim
  */
 class ToyCardDrawable(
     private val faceTop: Int,
@@ -18,6 +18,7 @@ class ToyCardDrawable(
     private val strokePx: Float
 ) : Drawable() {
 
+    private val shadowRect = RectF()
     private val lipRect = RectF()
     private val faceRect = RectF()
     private val glossRect = RectF()
@@ -32,14 +33,19 @@ class ToyCardDrawable(
         if (b.width() <= 0 || b.height() <= 0) return
         val inset = strokePx * 0.5f
 
-        // 1. 3D Bottom Lip Base
-        lipRect.set(b.left + inset, b.top + depthPx, b.right - inset, b.bottom - inset)
+        // 0. Soft ambient ground shadow underneath extruded 3D block
+        shadowRect.set(b.left + inset + 2f, b.top + depthPx + 2f, b.right - inset - 2f, b.bottom.toFloat())
         fillPaint.shader = null
+        fillPaint.color = Color.argb(34, 15, 23, 52)
+        canvas.drawRoundRect(shadowRect, cornerRadiusPx, cornerRadiusPx, fillPaint)
+
+        // 1. Chunky 3D Extruded Bottom Lip Base
+        lipRect.set(b.left + inset, b.top + depthPx * 0.72f, b.right - inset, (b.bottom - 2f).coerceAtLeast(b.top + depthPx))
         fillPaint.color = lipColor
         canvas.drawRoundRect(lipRect, cornerRadiusPx, cornerRadiusPx, fillPaint)
 
-        // 2. Main Raised Face
-        faceRect.set(b.left + inset, b.top + inset, b.right - inset, (b.bottom - depthPx).coerceAtLeast(b.top + inset + 2f))
+        // 2. Main Raised Glossy Face
+        faceRect.set(b.left + inset, b.top + inset, b.right - inset, (b.bottom - depthPx - 1f).coerceAtLeast(b.top + inset + 2f))
         fillPaint.shader = LinearGradient(
             faceRect.left, faceRect.top, faceRect.left, faceRect.bottom,
             faceTop, faceBottom, Shader.TileMode.CLAMP
@@ -47,18 +53,18 @@ class ToyCardDrawable(
         canvas.drawRoundRect(faceRect, cornerRadiusPx, cornerRadiusPx, fillPaint)
         fillPaint.shader = null
 
-        // 3. Subtle top specular strip ONLY on compact buttons/pills (height <= 220px), strictly capped at <= 10px!
+        // 3. Top Specular Sun-Bevel Highlight Strip
         val fh = faceRect.height()
-        if (fh in 28f..220f) {
-            val glossH = (fh * 0.14f).coerceIn(3f, 10f)
+        if (fh >= 26f) {
+            val glossH = (fh * 0.14f).coerceIn(3.5f, 11f)
             glossRect.set(
-                faceRect.left + cornerRadiusPx * 0.65f,
-                faceRect.top + strokePx * 1.6f,
-                faceRect.right - cornerRadiusPx * 0.65f,
-                faceRect.top + strokePx * 1.6f + glossH
+                faceRect.left + cornerRadiusPx * 0.58f,
+                faceRect.top + strokePx * 1.5f,
+                faceRect.right - cornerRadiusPx * 0.58f,
+                faceRect.top + strokePx * 1.5f + glossH
             )
             if (glossRect.width() > 14f) {
-                fillPaint.color = Color.argb(38, 255, 255, 255)
+                fillPaint.color = Color.argb(72, 255, 255, 255)
                 canvas.drawRoundRect(glossRect, glossH * 0.5f, glossH * 0.5f, fillPaint)
             }
         }

@@ -124,8 +124,10 @@ class StickerWardrobeActivity : AppCompatActivity() {
             layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
         }
         val robot = RobotMascotView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(106), dp(114)).apply { marginEnd = dp(16) }
+            layoutParams = LinearLayout.LayoutParams(dp(112), dp(124)).apply { marginEnd = dp(14) }
             setAccessory(p.equippedAccessory)
+            setRobotColor(p.robotColorId)
+            setShowPedestal(false)
             setMood(RobotMascotView.Mood.HAPPY)
         }
         val petArt = SmartVisualCardView(this).apply {
@@ -276,9 +278,39 @@ class StickerWardrobeActivity : AppCompatActivity() {
             }
         })
 
-        // 2. Wardrobe Accessories for Robot Lingua
+        // 2. Robot 3D Porcelain Color Customizer + 3D Accessories
         val wardCard = makeCard(palette)
-        wardCard.addView(makeTitle("Tủ phụ kiện cho Robot Lingua", palette, 16.5f))
+        wardCard.addView(makeTitle("Xưởng Đổi Màu & Phụ Kiện Robot 3D", palette, 16.5f))
+        wardCard.addView(makeSub("Chạm để đổi màu vỏ sứ 3D cho Robot Lingua (Miễn phí!):", palette, 12.5f))
+
+        val colorRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8); bottomMargin = dp(10) }
+        }
+        val robotColors = listOf(
+            Triple("sky_white", "Trắng Sứ", 0),
+            Triple("cotton_pink", "Hồng Kẹo", 3),
+            Triple("mint_aqua", "Xanh Bạc Hà", 1),
+            Triple("honey_gold", "Vàng Ong", 2)
+        )
+        robotColors.forEachIndexed { idx, (cid, cname, cIdx) ->
+            val sel = p.robotColorId == cid
+            colorRow.addView(TextView(this).apply {
+                text = if (sel) "✓ $cname" else cname
+                textSize = 11.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; maxLines = 1
+                setTextColor(if (sel) Color.WHITE else GlassThemeEngine.candyPalette(cIdx, palette.isDark).titleInk)
+                background = if (sel) GlassThemeEngine.greenButton(density, 14f) else GlassThemeEngine.candyCard(cIdx, palette, density, 14f)
+                setPadding(dp(4), dp(8), dp(4), dp(10))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (idx < 3) marginEnd = dp(5) }
+                GlassTouchHelper.attachSpring(this)
+                setOnClickListener {
+                    p.robotColorId = cid; ProfileManager.save()
+                    GlassSoundSynth.play(GlassSoundSynth.Kind.POP)
+                    postRender()
+                }
+            })
+        }
+        wardCard.addView(colorRow)
         CurriculumRepository.accessories.forEach { acc ->
             val unlocked = p.unlockedAccessories.contains(acc.id)
             val equipped = p.equippedAccessory == acc.id
@@ -289,6 +321,7 @@ class StickerWardrobeActivity : AppCompatActivity() {
             }
             val accArt = when (acc.id) {
                 "crown" -> "ART:crown"
+                "wings" -> "ART:butterfly"
                 "glasses" -> "ART:glasses"
                 "hat" -> "ART:hat"
                 "cape" -> "ART:cape"

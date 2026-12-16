@@ -45,18 +45,23 @@ object EchoRecorderManager {
         }
     }
 
-    fun playLastRecording(onDone: () -> Unit = {}) {
+    fun playLastRecording(onDone: () -> Unit = {}) = playInternal(SAMPLE_RATE, onDone)
+
+    /** Plays the child's recorded voice back in a cute, bouncy high-pitched Robot Lingua voice! */
+    fun playLastRecordingRobotPitch(onDone: () -> Unit = {}) = playInternal((SAMPLE_RATE * 1.26f).toInt(), onDone)
+
+    private fun playInternal(playbackRate: Int, onDone: () -> Unit) {
         val data = lastPcm ?: run { mainHandler.post(onDone); return }
         executor.execute {
             try {
-                val minBuf = AudioTrack.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT).coerceAtLeast(4096)
+                val minBuf = AudioTrack.getMinBufferSize(playbackRate, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT).coerceAtLeast(4096)
                 val track = AudioTrack.Builder()
                     .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-                    .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(SAMPLE_RATE).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                    .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(playbackRate).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
                     .setBufferSizeInBytes(maxOf(minBuf, data.size))
                     .setTransferMode(AudioTrack.MODE_STATIC).build()
                 track.write(data, 0, data.size); track.play()
-                Thread.sleep((data.size * 1000L) / (SAMPLE_RATE * 2L) + 120L)
+                Thread.sleep((data.size * 1000L) / (playbackRate * 2L) + 120L)
                 track.stop(); track.release()
             } catch (_: Throwable) {}
             mainHandler.post(onDone)

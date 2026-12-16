@@ -332,8 +332,10 @@ class ExerciseActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         }
         val bot = RobotMascotView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(62), dp(68))
+            layoutParams = LinearLayout.LayoutParams(dp(68), dp(74))
             setAccessory(p.equippedAccessory)
+            setRobotColor(p.robotColorId)
+            setShowPedestal(false)
             setMood(when {
                 answered == true || combo >= 2 -> RobotMascotView.Mood.STAR_EYES
                 gentleRetryActive -> RobotMascotView.Mood.ENCOURAGING

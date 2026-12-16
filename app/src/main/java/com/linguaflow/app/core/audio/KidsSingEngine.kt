@@ -12,9 +12,11 @@ import android.speech.tts.UtteranceProgressListener
 import com.linguaflow.app.core.profile.ProfileManager
 import java.io.File
 import java.util.Locale
+import java.util.concurrent.Callable
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.math.PI
@@ -22,12 +24,12 @@ import kotlin.math.exp
 import kotlin.math.sin
 
 /**
- * LinguaFlow Kids v8.3 — True Pitch-Locked Singing Mode Engine:
- * - Synthesizes each lyric phrase via TTS to WAV, runs PitchLockedVocalVocoder (TD-PSOLA Auto-Tune)
- *   to lock every sung vowel onto the exact MIDI melody notes with 5.2 Hz vibrato & sustained half-notes,
- *   then mixes the tuned singing voice + Xylophone + Piano/Ukulele Chords + Warm Bass + Light Shaker
- *   into ONE single unified AudioTrack per musical bar -> ZERO ms voice-vs-music drift!
- * - Automatically falls back cleanly to bar-locked live TTS if an OEM TTS cannot write WAV files.
+ * LinguaFlow Kids v9.0 — Zero-Drift Syllable-Locked Singing Engine:
+ * - Pre-warms Android TTS in onCreate() so even an immediate Play tap uses full LPC singing synthesis.
+ * - Uses parallel look-ahead rendering: while Bar N plays on AudioTrack, Bar N+1 is synthesized &
+ *   pitch-locked in parallel, eliminating any pause or cumulative beat drift between phrases!
+ * - Mixes LPC-tuned singing voice + Piano/Ukulele Chords + Xylophone Melody + Marimba Bass + Shaker
+ *   into ONE unified 22,050 Hz PCM stream.
  */
 class KidsSingEngine(context: Context) : TextToSpeech.OnInitListener {
 
@@ -36,25 +38,24 @@ class KidsSingEngine(context: Context) : TextToSpeech.OnInitListener {
         val fullLineEn: String,
         val fullLineVi: String,
         val charOffsetInLine: Int,
-        val pitchFactor: Float,
-        val melodyMidi: IntArray,
-        val noteBeats: IntArray = IntArray(melodyMidi.size) { 1 },
+        val syllableNotes: List<PitchLockedVocalVocoder.SyllableNote>,
         val chordMidi: IntArray = intArrayOf(48, 52, 55)
     ) {
-        val totalBeats: Int get() = noteBeats.sum().coerceAtLeast(1)
+        val totalBeats: Int get() = syllableNotes.sumOf { it.beats.coerceAtLeast(1) }.coerceAtLeast(1)
     }
 
     private val appContext = context.applicationContext
     private var tts: TextToSpeech? = null
     @Volatile private var ttsReady = false
+    private val ttsInitLatch = CountDownLatch(1)
+
     @Volatile private var singing = false
     private var slowMode = false
-    private var phrases: List<SingPhrase> = emptyList()
-    private var phraseIdx = 0
 
     private val sessionGen = AtomicInteger(0)
     private val mainHandler = Handler(Looper.getMainLooper())
-    private val synthExecutor = Executors.newSingleThreadExecutor()
+    private val playbackExecutor = Executors.newSingleThreadExecutor()
+    private val renderExecutor = Executors.newSingleThreadExecutor()
     private val synthLatches = ConcurrentHashMap<String, CountDownLatch>()
     @Volatile private var activeTrack: AudioTrack? = null
 
@@ -65,7 +66,9 @@ class KidsSingEngine(context: Context) : TextToSpeech.OnInitListener {
     init {
         try {
             tts = TextToSpeech(appContext, this)
-        } catch (_: Throwable) {}
+        } catch (_: Throwable) {
+            ttsInitLatch.countDown()
+        }
     }
 
     override fun onInit(status: Int) {
@@ -85,6 +88,7 @@ class KidsSingEngine(context: Context) : TextToSpeech.OnInitListener {
                 }
             })
         }
+        ttsInitLatch.countDown()
     }
 
     fun startSong(
@@ -96,16 +100,14 @@ class KidsSingEngine(context: Context) : TextToSpeech.OnInitListener {
     ) {
         stop()
         if (songPhrases.isEmpty()) return
-        phrases = songPhrases
         slowMode = slow
-        phraseIdx = 0
         singing = true
         onWordRangeChanged = onRange
         onBeatPulse = onBeat
         onSongFinished = onComplete
 
         val gen = sessionGen.incrementAndGet()
-        synthExecutor.execute {
+        playbackExecutor.execute {
             runSingingSession(gen, songPhrases, slow)
         }
     }
@@ -125,49 +127,52 @@ class KidsSingEngine(context: Context) : TextToSpeech.OnInitListener {
     fun release() {
         stop()
         try { tts?.shutdown(); tts = null } catch (_: Throwable) {}
-        try { synthExecutor.shutdownNow() } catch (_: Throwable) {}
+        try { playbackExecutor.shutdownNow() } catch (_: Throwable) {}
+        try { renderExecutor.shutdownNow() } catch (_: Throwable) {}
     }
 
     private fun runSingingSession(gen: Int, songPhrases: List<SingPhrase>, slow: Boolean) {
+        // Wait briefly for TTS engine initialization if user pressed Play immediately
+        if (!ttsReady) {
+            try { ttsInitLatch.await(2800L, TimeUnit.MILLISECONDS) } catch (_: Throwable) {}
+        }
+        if (!singing || sessionGen.get() != gen) return
+
         val sampleRate = PitchLockedVocalVocoder.TARGET_SR
-        val beatMs = if (slow) 540L else 390L
+        val beatMs = if (slow) 520L else 380L
         val beatSec = beatMs / 1000.0
-        val cacheDir = File(appContext.cacheDir, "sing_wavs").apply { mkdirs() }
+        val beatSamples = (beatSec * sampleRate).toInt().coerceAtLeast(1024)
+        val cacheDir = File(appContext.cacheDir, "sing_wavs_v9").apply { mkdirs() }
 
-        for ((idx, p) in songPhrases.withIndex()) {
+        // Submit Bar 0 render immediately, then look-ahead render Bar N+1 while Bar N plays!
+        var nextBarFuture: Future<ShortArray>? = renderExecutor.submit(Callable {
+            buildUnifiedBarPcm(gen, 0, songPhrases[0], beatSamples, beatSec, sampleRate, cacheDir)
+        })
+
+        for (idx in songPhrases.indices) {
             if (!singing || sessionGen.get() != gen) return
-            phraseIdx = idx
-
-            val totalBeats = p.totalBeats
-            val barDurationMs = totalBeats * beatMs
-            val totalSamples = (totalBeats * beatSec * sampleRate).toInt().coerceAtLeast(1024)
-
-            // 1. Synthesize spoken phrase to WAV & Auto-Tune to EXACT MIDI melody via TD-PSOLA!
-            val sungVocal: FloatArray? = synthesizeAndAutoTune(gen, idx, p, totalSamples, cacheDir)
-
-            if (!singing || sessionGen.get() != gen) return
-
-            // 2. Render lush musical accompaniment (Piano/Ukulele Chords + Xylophone Melody + Warm Bass + Shaker)
-            val musicBuf = renderBarAccompanimentFloat(p, beatSec, totalSamples, sampleRate)
-
-            // 3. Mix Pitch-Locked Singing Voice + Musical Backing into ONE unified zero-drift PCM track!
-            val mixedPcm = ShortArray(totalSamples)
-            if (sungVocal != null) {
-                for (i in 0 until totalSamples) {
-                    val v = (sungVocal[i] * 0.78f) + (musicBuf[i] * 0.56f)
-                    mixedPcm[i] = (v.coerceIn(-0.96f, 0.96f) * Short.MAX_VALUE).toInt().toShort()
-                }
-            } else {
-                // Fallback: play music + live calibrated TTS if synthesizeToFile was unavailable
-                for (i in 0 until totalSamples) {
-                    mixedPcm[i] = (musicBuf[i].coerceIn(-0.95f, 0.95f) * Short.MAX_VALUE).toInt().toShort()
-                }
-                mainHandler.post {
-                    if (singing && sessionGen.get() == gen) speakFallbackLive(gen, idx, p, barDurationMs)
-                }
+            val p = songPhrases[idx]
+            val mixedPcm = try {
+                nextBarFuture?.get() ?: buildUnifiedBarPcm(gen, idx, p, beatSamples, beatSec, sampleRate, cacheDir)
+            } catch (_: Throwable) {
+                buildUnifiedBarPcm(gen, idx, p, beatSamples, beatSec, sampleRate, cacheDir)
             }
 
-            // 4. Schedule exact beat-locked Karaoke word highlights & podium bounce pulses on UI thread
+            if (!singing || sessionGen.get() != gen) return
+
+            // Kick off look-ahead synthesis for Bar idx + 1 right before playing Bar idx!
+            nextBarFuture = if (idx + 1 < songPhrases.size) {
+                val nextIdx = idx + 1
+                val nextPhrase = songPhrases[nextIdx]
+                renderExecutor.submit(Callable {
+                    buildUnifiedBarPcm(gen, nextIdx, nextPhrase, beatSamples, beatSec, sampleRate, cacheDir)
+                })
+            } else {
+                null
+            }
+
+            // Schedule exact beat-locked Karaoke word highlights & podium bounces on UI thread
+            val totalBeats = p.totalBeats
             val wordSpans = computeWordSpans(p.textEn, p.charOffsetInLine)
             for (beat in 0 until totalBeats) {
                 val delayMs = beat * beatMs
@@ -191,7 +196,7 @@ class KidsSingEngine(context: Context) : TextToSpeech.OnInitListener {
                 }, delayMs)
             }
 
-            // 5. Play the unified bar synchronously so voice & music NEVER drift by even 1ms!
+            // Play the unified bar synchronously (0ms drift between voice & music!)
             playPcmBlocking(gen, mixedPcm, sampleRate)
         }
 
@@ -209,36 +214,57 @@ class KidsSingEngine(context: Context) : TextToSpeech.OnInitListener {
         }
     }
 
-    private fun synthesizeAndAutoTune(
+    private fun buildUnifiedBarPcm(
         gen: Int,
         idx: Int,
         p: SingPhrase,
-        totalSamples: Int,
+        beatSamples: Int,
+        beatSec: Double,
+        sampleRate: Int,
         cacheDir: File
-    ): FloatArray? {
+    ): ShortArray {
+        val totalSamples = p.totalBeats * beatSamples
+        val spokenFloats = synthesizeTtsToFloats(gen, idx, p, cacheDir)
+        val sungVocal = PitchLockedVocalVocoder.singSyllablesToMelody(
+            spoken = spokenFloats,
+            syllableNotes = p.syllableNotes,
+            beatSamples = beatSamples
+        )
+        val musicBuf = renderBarAccompanimentFloat(p, beatSec, totalSamples, sampleRate)
+
+        val mixed = ShortArray(totalSamples)
+        val len = minOf(sungVocal.size, musicBuf.size, totalSamples)
+        for (i in 0 until len) {
+            val v = (sungVocal[i] * 0.80f) + (musicBuf[i] * 0.54f)
+            mixed[i] = (v.coerceIn(-0.96f, 0.96f) * Short.MAX_VALUE).toInt().toShort()
+        }
+        return mixed
+    }
+
+    private fun synthesizeTtsToFloats(gen: Int, idx: Int, p: SingPhrase, cacheDir: File): FloatArray? {
         val engine = tts ?: return null
         if (!ttsReady) return null
         val singable = p.textEn.replace(",", " ").replace(Regex("\\s+"), " ").trim()
         if (singable.isBlank()) return null
 
-        val wavFile = File(cacheDir, "phr_${gen}_$idx.wav")
+        val wavFile = File(cacheDir, "s9_${gen}_$idx.wav")
         if (wavFile.exists()) wavFile.delete()
 
-        val uid = "wav_${gen}_$idx"
+        val uid = "s9_${gen}_$idx"
         val latch = CountDownLatch(1)
         synthLatches[uid] = latch
 
-        try {
+        return try {
             val prof = ProfileManager.getActiveProfile()
             engine.language = if (prof.accentUk) Locale.UK else Locale.US
-            engine.setPitch(1.08f)
-            engine.setSpeechRate(if (slowMode) 0.80f else 0.96f)
+            engine.setPitch(1.06f)
+            engine.setSpeechRate(if (slowMode) 0.78f else 0.94f)
             val rc = engine.synthesizeToFile(singable, Bundle(), wavFile, uid)
             if (rc != TextToSpeech.SUCCESS) {
                 synthLatches.remove(uid)
                 return null
             }
-            val done = latch.await(2600L, TimeUnit.MILLISECONDS)
+            val done = latch.await(2400L, TimeUnit.MILLISECONDS)
             synthLatches.remove(uid)
             if (!done || !wavFile.exists() || wavFile.length() < 200L) {
                 try { wavFile.delete() } catch (_: Throwable) {}
@@ -246,18 +272,11 @@ class KidsSingEngine(context: Context) : TextToSpeech.OnInitListener {
             }
             val wav = PitchLockedVocalVocoder.readWavToFloatMono(wavFile)
             try { wavFile.delete() } catch (_: Throwable) {}
-            if (wav == null) return null
-
-            return PitchLockedVocalVocoder.tunePhraseToMelody(
-                spoken = wav.samples,
-                melodyMidi = p.melodyMidi,
-                noteBeats = p.noteBeats,
-                totalOutputSamples = totalSamples
-            )
+            wav?.samples
         } catch (_: Throwable) {
             synthLatches.remove(uid)
             try { wavFile.delete() } catch (_: Throwable) {}
-            return null
+            null
         }
     }
 
@@ -270,47 +289,45 @@ class KidsSingEngine(context: Context) : TextToSpeech.OnInitListener {
         val buf = FloatArray(totalSamples)
         if (!ProfileManager.soundEnabled) return buf
 
-        // 1. Warm Ukulele / Piano Chords on Beat 1 & Beat 3 + Gentle Bass Root
-        for (chordBeat in listOf(0, 2, 4)) {
+        // 1. Warm Ukulele/Piano Chords on Beats 0, 2, 4 + Bouncy Marimba Bass Root
+        for (chordBeat in listOf(0, 2, 4, 6)) {
             if (chordBeat >= p.totalBeats) continue
             val startS = (chordBeat * beatSec * sampleRate).toInt()
             val chordLen = ((p.totalBeats - chordBeat) * beatSec * sampleRate).toInt().coerceAtMost(totalSamples - startS)
-            val gain = if (chordBeat == 0) 0.14f else 0.09f
-            for (midi in p.chordMidi) {
+            val gain = if (chordBeat % 4 == 0) 0.13f else 0.085f
+            for ((cIdx, midi) in p.chordMidi.withIndex()) {
                 val freq = 440.0 * Math.pow(2.0, (midi - 69) / 12.0)
+                val bassMult = if (cIdx == 0) 1.35f else 1.0f
                 for (i in 0 until chordLen) {
                     val t = i.toDouble() / sampleRate
-                    val env = ((1.0 - exp(-t * 60.0)) * exp(-t * 2.6)).toFloat()
+                    val env = ((1.0 - exp(-t * 65.0)) * exp(-t * 2.7)).toFloat()
                     val tone = (sin(2.0 * PI * freq * t) + 0.22 * sin(4.0 * PI * freq * t)).toFloat()
-                    buf[startS + i] += tone * env * gain
+                    buf[startS + i] += tone * env * gain * bassMult
                 }
             }
         }
 
-        // 2. Cheerful Xylophone / Music-Box Melody Guide Notes (matches sung melody 1:1!)
+        // 2. Bright Glockenspiel/Xylophone Melody Guide matching EVERY SyllableNote 1:1!
         var cursorBeats = 0
-        for (nIdx in p.melodyMidi.indices) {
-            val midi = p.melodyMidi[nIdx]
-            val nBeats = p.noteBeats.getOrElse(nIdx) { 1 }.coerceAtLeast(1)
+        for (sn in p.syllableNotes) {
+            val nBeats = sn.beats.coerceAtLeast(1)
             val startS = (cursorBeats * beatSec * sampleRate).toInt()
             val noteLen = (nBeats * beatSec * sampleRate).toInt().coerceAtMost(totalSamples - startS)
-            val freq = 440.0 * Math.pow(2.0, (midi - 69) / 12.0)
-            val decay = if (nBeats >= 2) 3.0 else 5.0
+            val freq = PitchLockedVocalVocoder.midiToFreq(sn.midi)
+            val decay = if (nBeats >= 2) 3.0 else 5.2
 
             for (i in 0 until noteLen) {
                 val t = i.toDouble() / sampleRate
-                val env = ((1.0 - exp(-t * 110.0)) * exp(-t * decay)).toFloat()
-                val bell = (sin(2.0 * PI * freq * t) + 0.28 * sin(4.0 * PI * freq * t) + 0.08 * sin(6.0 * PI * freq * t)).toFloat()
-                buf[startS + i] += bell * env * 0.24f
+                val env = ((1.0 - exp(-t * 115.0)) * exp(-t * decay)).toFloat()
+                val bell = (sin(2.0 * PI * freq * t) + 0.26 * sin(4.0 * PI * freq * t)).toFloat()
+                buf[startS + i] += bell * env * 0.21f
             }
 
-            // Light playful shaker sparkle on off-beats
             if (cursorBeats % 2 == 1) {
-                val sparkLen = minOf(900, totalSamples - startS)
+                val sparkLen = minOf(850, totalSamples - startS)
                 for (i in 0 until sparkLen) {
                     val t = i.toDouble() / sampleRate
-                    val sEnv = exp(-t * 65.0).toFloat()
-                    buf[startS + i] += (sin(2.0 * PI * 2637.0 * t).toFloat() * sEnv * 0.08f)
+                    buf[startS + i] += (sin(2.0 * PI * 2637.0 * t) * exp(-t * 68.0) * 0.075).toFloat()
                 }
             }
             cursorBeats += nBeats
@@ -351,7 +368,7 @@ class KidsSingEngine(context: Context) : TextToSpeech.OnInitListener {
             val durMs = (pcm.size * 1000L / sampleRate)
             var waited = 0L
             while (waited < durMs && singing && sessionGen.get() == gen) {
-                val step = minOf(30L, durMs - waited)
+                val step = minOf(25L, durMs - waited)
                 Thread.sleep(step)
                 waited += step
             }
@@ -360,21 +377,6 @@ class KidsSingEngine(context: Context) : TextToSpeech.OnInitListener {
             try { track?.stop(); track?.release() } catch (_: Throwable) {}
             if (activeTrack === track) activeTrack = null
         }
-    }
-
-    private fun speakFallbackLive(gen: Int, idx: Int, p: SingPhrase, barDurationMs: Long) {
-        val engine = tts ?: return
-        if (!ttsReady) return
-        try {
-            val prof = ProfileManager.getActiveProfile()
-            engine.language = if (prof.accentUk) Locale.UK else Locale.US
-            val singable = p.textEn.replace(",", " ").replace(Regex("\\s+"), " ").trim()
-            val targetSec = (barDurationMs * 0.78f) / 1000f
-            val naturalSec = (singable.length * 0.068f).coerceAtLeast(0.55f)
-            engine.setPitch(p.pitchFactor.coerceIn(0.88f, 1.38f))
-            engine.setSpeechRate((naturalSec / targetSec).coerceIn(0.68f, 1.28f))
-            engine.speak(singable, TextToSpeech.QUEUE_FLUSH, null, "fb_${gen}_$idx")
-        } catch (_: Throwable) {}
     }
 
     private fun computeWordSpans(phraseText: String, baseOffset: Int): List<Pair<Int, Int>> {

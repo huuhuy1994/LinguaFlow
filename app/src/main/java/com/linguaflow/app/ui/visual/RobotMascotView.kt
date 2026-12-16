@@ -3,7 +3,12 @@ package com.linguaflow.app.ui.visual
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.*
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.util.AttributeSet
+import android.view.MotionEvent
 import android.view.View
 import android.view.animation.LinearInterpolator
 import kotlin.math.PI
@@ -12,37 +17,50 @@ import kotlin.math.min
 import kotlin.math.sin
 
 /**
- * LinguaFlow Kids v8.4 — High-Craft 2.5D Shaded Glossy Storybook Robot Lingua (6 Expressive Moods):
- * - Multi-stop porcelain radial/linear shading, diagonal visor glass reflection, glowing cyan heart core,
- *   cute floating boots, soft ground shadow, jeweled golden crown, and 6 animated moods:
- *   HAPPY, STAR_EYES, SINGING (with golden concert microphone!), LISTENING (pulsing soundwaves!),
- *   ENCOURAGING (gentle head tilt), SLEEPY (starry nightcap + Zzz).
+ * LinguaFlow Kids v9.0 — Glossy 3D Porcelain Robot Lingua on Floating 3D Sky Pedestal:
+ * - Renders real Pixar-style 3D porcelain robot WebP poses (`robot_3d_happy`, `robot_3d_star`,
+ *   `robot_3d_singing`, `robot_3d_listening`, `robot_3d_tickle`, `robot_3d_sleepy`) with
+ *   customizable 4 porcelain body colors (`sky_white`, `cotton_pink`, `mint_aqua`, `honey_gold`),
+ *   3D accessories (`crown`, `wings`, `headphones`, `astronaut`, `goggles`, `wizard`, `cape`),
+ *   subtle accelerometer parallax tilt, and direct touch reactions (Tickle vs High-Five)!
  */
 class RobotMascotView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
     defStyleAttr: Int = 0
-) : View(context, attrs, defStyleAttr) {
+) : View(context, attrs, defStyleAttr), SensorEventListener {
 
-    enum class Mood { HAPPY, STAR_EYES, SINGING, LISTENING, ENCOURAGING, SLEEPY }
+    enum class Mood { HAPPY, STAR_EYES, SINGING, LISTENING, TICKLE, ENCOURAGING, SLEEPY }
 
     private var accessoryId: String = "none"
+    private var colorId: String = "sky_white"
+    private var showPedestal: Boolean = true
     private var mood: Mood = Mood.HAPPY
     private var hopOffset = 0f
+    private var wiggleDeg = 0f
     private var animPhase = 0f
+    private var tiltX = 0f
+    private var tiltY = 0f
+
+    var onBodyTickled: (() -> Unit)? = null
+    var onHandHighFive: (() -> Unit)? = null
+
+    private val bmpPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
         strokeJoin = Paint.Join.ROUND
     }
-    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER
-        typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-    }
+    private val srcRect = Rect()
+    private val dstRect = RectF()
+    private val pedRect = RectF()
+
+    private val sensorMgr = context.getSystemService(Context.SENSOR_SERVICE) as? SensorManager
+    private val accelSensor = sensorMgr?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
 
     private val idleAnimator = ValueAnimator.ofFloat(0f, (2.0 * PI).toFloat()).apply {
-        duration = 2600L
+        duration = 2800L
         repeatCount = ValueAnimator.INFINITE
         interpolator = LinearInterpolator()
         addUpdateListener {
@@ -54,15 +72,41 @@ class RobotMascotView @JvmOverloads constructor(
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         if (!idleAnimator.isStarted) idleAnimator.start()
+        try {
+            if (accelSensor != null) {
+                sensorMgr?.registerListener(this, accelSensor, SensorManager.SENSOR_DELAY_UI)
+            }
+        } catch (_: Throwable) {}
     }
 
     override fun onDetachedFromWindow() {
         idleAnimator.cancel()
+        try { sensorMgr?.unregisterListener(this) } catch (_: Throwable) {}
         super.onDetachedFromWindow()
     }
 
+    override fun onSensorChanged(event: SensorEvent?) {
+        val vals = event?.values ?: return
+        if (vals.size >= 2) {
+            tiltX = (vals[0] * -1.4f).coerceIn(-10f, 10f)
+            tiltY = ((vals[1] - 5f) * 1.1f).coerceIn(-8f, 8f)
+        }
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) {}
+
     fun setAccessory(id: String) {
         accessoryId = id
+        invalidate()
+    }
+
+    fun setRobotColor(id: String) {
+        colorId = id
+        invalidate()
+    }
+
+    fun setShowPedestal(show: Boolean) {
+        showPedestal = show
         invalidate()
     }
 
@@ -83,310 +127,211 @@ class RobotMascotView @JvmOverloads constructor(
         }
     }
 
+    fun triggerTickle() {
+        mood = Mood.TICKLE
+        ValueAnimator.ofFloat(0f, -12f, 12f, -9f, 9f, 0f).apply {
+            duration = 560L
+            addUpdateListener {
+                wiggleDeg = it.animatedValue as Float
+                invalidate()
+            }
+            start()
+        }
+    }
+
+    fun triggerHighFive() {
+        mood = Mood.STAR_EYES
+        ValueAnimator.ofFloat(0f, -24f, 0f).apply {
+            duration = 480L
+            addUpdateListener {
+                hopOffset = it.animatedValue as Float
+                invalidate()
+            }
+            start()
+        }
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        if (event.action == MotionEvent.ACTION_UP && width > 0 && height > 0) {
+            val rx = event.x / width.toFloat()
+            val ry = event.y / height.toFloat()
+            if ((rx < 0.28f || rx > 0.72f) && ry in 0.35f..0.72f && onHandHighFive != null) {
+                triggerHighFive()
+                onHandHighFive?.invoke()
+                performClick()
+                return true
+            } else if (ry in 0.48f..0.78f && onBodyTickled != null) {
+                triggerTickle()
+                onBodyTickled?.invoke()
+                performClick()
+                return true
+            }
+        }
+        return super.onTouchEvent(event)
+    }
+
+    override fun performClick(): Boolean = super.performClick()
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val w = width.toFloat(); val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
         val s = min(w, h)
-        val floatY = sin(animPhase) * (s * if (mood == Mood.SLEEPY) 0.012f else 0.022f)
-        val cx = w * 0.5f
-        val cy = h * 0.54f + hopOffset + floatY
-        val outlineInk = Color.parseColor("#334E7B")
+        val floatY = sin(animPhase) * (s * if (mood == Mood.SLEEPY) 0.012f else 0.024f)
+        val cx = w * 0.5f + tiltX * 0.45f
+        val baseBotY = if (showPedestal) h * 0.85f else h * 0.94f
 
-        // 0. Soft Ground Shadow (shrinks slightly when robot hops!)
+        // 1. Floating 3D Sky-Blue Pedestal + Soft Ground Contact Shadow
+        if (showPedestal) {
+            val pedCx = w * 0.5f
+            val pedCy = h * 0.86f
+            val pw = s * 0.58f
+            val ph = s * 0.14f
+            val lipH = s * 0.048f
+
+            // Ground shadow below floating pedestal
+            paint.shader = null
+            paint.color = Color.argb(38, 15, 23, 52)
+            canvas.drawOval(pedCx - pw * 0.52f, pedCy + ph * 0.55f, pedCx + pw * 0.52f, pedCy + ph * 0.98f, paint)
+
+            // 3D Extruded Pedestal Lip
+            pedRect.set(pedCx - pw * 0.5f, pedCy - ph * 0.5f + lipH, pedCx + pw * 0.5f, pedCy + ph * 0.5f + lipH)
+            paint.color = Color.parseColor("#2563EB")
+            canvas.drawRoundRect(pedRect, ph * 0.5f, ph * 0.5f, paint)
+
+            // 3D Pedestal Top Face
+            pedRect.set(pedCx - pw * 0.5f, pedCy - ph * 0.5f, pedCx + pw * 0.5f, pedCy + ph * 0.5f)
+            paint.shader = LinearGradient(pedRect.left, pedRect.top, pedRect.right, pedRect.bottom, Color.parseColor("#BAE6FD"), Color.parseColor("#38BDF8"), Shader.TileMode.CLAMP)
+            canvas.drawRoundRect(pedRect, ph * 0.5f, ph * 0.5f, paint)
+            paint.shader = null
+            strokePaint.color = Color.WHITE; strokePaint.strokeWidth = s * 0.015f
+            canvas.drawRoundRect(pedRect, ph * 0.5f, ph * 0.5f, strokePaint)
+        }
+
+        // Contact shadow right under robot feet
+        val shadowScale = (1f - (-hopOffset / 52f)).coerceIn(0.62f, 1.05f)
         paint.shader = null
-        val shadowScale = (1f - (-hopOffset / 48f)).coerceIn(0.65f, 1.05f)
-        paint.color = Color.argb(38, 15, 23, 52)
+        paint.color = Color.argb(46, 15, 23, 52)
         canvas.drawOval(
-            cx - s * 0.24f * shadowScale, h * 0.89f,
-            cx + s * 0.24f * shadowScale, h * 0.96f, paint
+            cx - s * 0.22f * shadowScale, baseBotY - s * 0.045f,
+            cx + s * 0.22f * shadowScale, baseBotY + s * 0.025f, paint
         )
 
-        // 1. Flowing Superhero Cape behind body (shaded crimson-coral)
-        if (accessoryId == "cape") {
-            val flap = sin(animPhase * 1.6f) * s * 0.03f
-            paint.shader = LinearGradient(cx, cy + s * 0.04f, cx, cy + s * 0.42f, Color.parseColor("#F87171"), Color.parseColor("#DC2626"), Shader.TileMode.CLAMP)
-            val capePath = Path().apply {
-                moveTo(cx - s * 0.21f, cy + s * 0.05f)
-                lineTo(cx + s * 0.21f, cy + s * 0.05f)
-                quadTo(cx + s * 0.36f + flap, cy + s * 0.24f, cx + s * 0.38f + flap, cy + s * 0.42f)
-                lineTo(cx - s * 0.38f - flap, cy + s * 0.42f)
-                quadTo(cx - s * 0.36f - flap, cy + s * 0.24f, cx - s * 0.21f, cy + s * 0.05f)
+        // 2. Back Accessories (3D Angel Wings or Superhero Cape)
+        val robotTopY = baseBotY - s * 0.80f + hopOffset + floatY + tiltY * 0.35f
+        val robotBotY = baseBotY + hopOffset + floatY + tiltY * 0.35f
+        val midY = (robotTopY + robotBotY) * 0.54f
+
+        canvas.save()
+        canvas.rotate(wiggleDeg, cx, midY)
+
+        if (accessoryId == "wings") {
+            val flap = sin(animPhase * 2.4f) * s * 0.035f
+            paint.shader = LinearGradient(cx, midY - s * 0.12f, cx, midY + s * 0.14f, Color.WHITE, Color.parseColor("#BAE6FD"), Shader.TileMode.CLAMP)
+            val leftWing = Path().apply {
+                moveTo(cx - s * 0.14f, midY)
+                cubicTo(cx - s * 0.42f, midY - s * 0.22f - flap, cx - s * 0.46f, midY + s * 0.06f, cx - s * 0.18f, midY + s * 0.10f)
                 close()
             }
-            canvas.drawPath(capePath, paint)
+            val rightWing = Path().apply {
+                moveTo(cx + s * 0.14f, midY)
+                cubicTo(cx + s * 0.42f, midY - s * 0.22f - flap, cx + s * 0.46f, midY + s * 0.06f, cx + s * 0.18f, midY + s * 0.10f)
+                close()
+            }
+            canvas.drawPath(leftWing, paint); canvas.drawPath(rightWing, paint)
             paint.shader = null
-            strokePaint.color = Color.parseColor("#991B1B"); strokePaint.strokeWidth = s * 0.018f
-            canvas.drawPath(capePath, strokePaint)
+            strokePaint.color = Color.parseColor("#38BDF8"); strokePaint.strokeWidth = s * 0.016f
+            canvas.drawPath(leftWing, strokePaint); canvas.drawPath(rightWing, strokePaint)
+        } else if (accessoryId == "cape") {
+            val flap = sin(animPhase * 1.8f) * s * 0.03f
+            paint.shader = LinearGradient(cx, midY - s * 0.05f, cx, robotBotY, Color.parseColor("#F87171"), Color.parseColor("#DC2626"), Shader.TileMode.CLAMP)
+            val cape = Path().apply {
+                moveTo(cx - s * 0.18f, midY - s * 0.04f); lineTo(cx + s * 0.18f, midY - s * 0.04f)
+                lineTo(cx + s * 0.34f + flap, robotBotY - s * 0.03f); lineTo(cx - s * 0.34f - flap, robotBotY - s * 0.03f); close()
+            }
+            canvas.drawPath(cape, paint); paint.shader = null
         }
 
-        // 2. Cute Glossy Rounded Boots/Feet
-        paint.shader = LinearGradient(cx, cy + s * 0.32f, cx, cy + s * 0.44f, Color.parseColor("#60A5FA"), Color.parseColor("#2563EB"), Shader.TileMode.CLAMP)
-        val leftFoot = RectF(cx - s * 0.17f, cy + s * 0.31f, cx - s * 0.03f, cy + s * 0.42f)
-        val rightFoot = RectF(cx + s * 0.03f, cy + s * 0.31f, cx + s * 0.17f, cy + s * 0.42f)
-        canvas.drawRoundRect(leftFoot, s * 0.06f, s * 0.06f, paint)
-        canvas.drawRoundRect(rightFoot, s * 0.06f, s * 0.06f, paint)
-        paint.shader = null
-        strokePaint.color = outlineInk; strokePaint.strokeWidth = s * 0.018f
-        canvas.drawRoundRect(leftFoot, s * 0.06f, s * 0.06f, strokePaint)
-        canvas.drawRoundRect(rightFoot, s * 0.06f, s * 0.06f, strokePaint)
-
-        // 3. Articulated 2.5D Arms (Waving, Cheering, or Holding Golden Concert Mic!)
-        val rightArmAngle = when (mood) {
-            Mood.STAR_EYES -> -48f + sin(animPhase * 3f) * 16f
-            Mood.SINGING -> -26f + sin(animPhase * 2.5f) * 8f
-            Mood.SLEEPY -> 20f
-            else -> -28f + sin(animPhase * 2.2f) * 15f
-        }
-        val leftArmAngle = if (mood == Mood.STAR_EYES) 45f - sin(animPhase * 3f) * 14f else 22f
-
-        // Left arm
-        canvas.save()
-        canvas.rotate(leftArmAngle, cx - s * 0.21f, cy + s * 0.11f)
-        drawLimb(canvas, cx - s * 0.32f, cy + s * 0.08f, cx - s * 0.19f, cy + s * 0.27f, s, outlineInk)
-        canvas.restore()
-
-        // Right arm (+ Golden Concert Microphone when SINGING!)
-        canvas.save()
-        canvas.rotate(rightArmAngle, cx + s * 0.21f, cy + s * 0.11f)
-        drawLimb(canvas, cx + s * 0.19f, cy + s * 0.07f, cx + s * 0.32f, cy + s * 0.26f, s, outlineInk)
-        if (mood == Mood.SINGING) {
-            // Golden handheld concert microphone
-            paint.shader = null
-            paint.color = Color.parseColor("#334155")
-            canvas.drawRoundRect(cx + s * 0.24f, cy - s * 0.03f, cx + s * 0.30f, cy + s * 0.13f, s * 0.02f, s * 0.02f, paint)
-            paint.shader = RadialGradient(cx + s * 0.25f, cy - s * 0.06f, s * 0.07f, Color.parseColor("#FEF08A"), Color.parseColor("#D97706"), Shader.TileMode.CLAMP)
-            canvas.drawCircle(cx + s * 0.27f, cy - s * 0.05f, s * 0.058f, paint)
-            paint.shader = null
-            strokePaint.color = Color.parseColor("#92400E"); strokePaint.strokeWidth = s * 0.014f
-            canvas.drawCircle(cx + s * 0.27f, cy - s * 0.05f, s * 0.058f, strokePaint)
-        }
-        canvas.restore()
-
-        // 4. Shaded Porcelain 2.5D Torso + Sky-Blue Heart Emblem
-        val bodyRect = RectF(cx - s * 0.21f, cy + s * 0.04f, cx + s * 0.21f, cy + s * 0.35f)
-        paint.shader = LinearGradient(bodyRect.left, bodyRect.top, bodyRect.right, bodyRect.bottom, Color.WHITE, Color.parseColor("#CBE1FF"), Shader.TileMode.CLAMP)
-        canvas.drawRoundRect(bodyRect, s * 0.14f, s * 0.14f, paint)
-        paint.shader = null
-        strokePaint.color = outlineInk; strokePaint.strokeWidth = s * 0.020f
-        canvas.drawRoundRect(bodyRect, s * 0.14f, s * 0.14f, strokePaint)
-
-        // Glowing chest panel + heart/star core
-        paint.color = Color.parseColor("#E0F2FE")
-        canvas.drawRoundRect(cx - s * 0.10f, cy + s * 0.12f, cx + s * 0.10f, cy + s * 0.27f, s * 0.05f, s * 0.05f, paint)
-        paint.color = if (mood == Mood.STAR_EYES || mood == Mood.SINGING) Color.parseColor("#38BDF8") else Color.parseColor("#3B82F6")
-        drawMiniHeart(canvas, cx, cy + s * 0.195f, s * 0.055f)
-
-        // 5. Shaded 2.5D Head with Mood Tilt
-        val tiltDeg = when (mood) {
-            Mood.ENCOURAGING -> -7.5f
-            Mood.SLEEPY -> 6f
-            Mood.STAR_EYES, Mood.SINGING -> sin(animPhase * 2f) * 4.5f
-            else -> sin(animPhase) * 2f
-        }
-        canvas.save()
-        canvas.rotate(tiltDeg, cx, cy - s * 0.14f)
-
-        // Top cute glowing antenna (if no crown/wizard hat covers it)
-        if (accessoryId != "crown" && accessoryId != "wizard" && accessoryId != "hat" && mood != Mood.SLEEPY) {
-            strokePaint.color = outlineInk; strokePaint.strokeWidth = s * 0.024f
-            canvas.drawLine(cx, cy - s * 0.34f, cx, cy - s * 0.43f, strokePaint)
-            paint.shader = RadialGradient(cx - s * 0.015f, cy - s * 0.455f, s * 0.055f, Color.parseColor("#BAE6FD"), Color.parseColor("#0284C7"), Shader.TileMode.CLAMP)
-            canvas.drawCircle(cx, cy - s * 0.445f, s * 0.044f, paint)
-            paint.shader = null
-            strokePaint.strokeWidth = s * 0.016f
-            canvas.drawCircle(cx, cy - s * 0.445f, s * 0.044f, strokePaint)
+        // 3. Draw Glossy 3D Porcelain Robot WebP Pose!
+        val poseKey = when (mood) {
+            Mood.STAR_EYES -> "robot_3d_star"
+            Mood.SINGING -> "robot_3d_singing"
+            Mood.LISTENING, Mood.ENCOURAGING -> "robot_3d_listening"
+            Mood.TICKLE -> "robot_3d_tickle"
+            Mood.SLEEPY -> "robot_3d_sleepy"
+            else -> "robot_3d_happy"
         }
 
-        // 2.5D Glossy Headphone Ear-Cups
-        val earTop = Color.parseColor(if (mood == Mood.LISTENING) "#38BDF8" else "#60A5FA")
-        val earBot = Color.parseColor(if (mood == Mood.LISTENING) "#0284C7" else "#2563EB")
-        paint.shader = LinearGradient(cx, cy - s * 0.25f, cx, cy - s * 0.04f, earTop, earBot, Shader.TileMode.CLAMP)
-        val leftEar = RectF(cx - s * 0.39f, cy - s * 0.25f, cx - s * 0.29f, cy - s * 0.04f)
-        val rightEar = RectF(cx + s * 0.29f, cy - s * 0.25f, cx + s * 0.39f, cy - s * 0.04f)
-        canvas.drawRoundRect(leftEar, s * 0.06f, s * 0.06f, paint)
-        canvas.drawRoundRect(rightEar, s * 0.06f, s * 0.06f, paint)
-        paint.shader = null
-        strokePaint.color = outlineInk; strokePaint.strokeWidth = s * 0.018f
-        canvas.drawRoundRect(leftEar, s * 0.06f, s * 0.06f, strokePaint)
-        canvas.drawRoundRect(rightEar, s * 0.06f, s * 0.06f, strokePaint)
+        bmpPaint.colorFilter = when (colorId) {
+            "cotton_pink" -> PorterDuffColorFilter(Color.argb(42, 244, 114, 182), PorterDuff.Mode.SRC_ATOP)
+            "mint_aqua" -> PorterDuffColorFilter(Color.argb(42, 52, 211, 153), PorterDuff.Mode.SRC_ATOP)
+            "honey_gold" -> PorterDuffColorFilter(Color.argb(46, 251, 191, 36), PorterDuff.Mode.SRC_ATOP)
+            else -> null
+        }
 
-        // Animated Soundwave Arcs around Ears when LISTENING
+        val robotSize = s * 0.84f
+        dstRect.set(cx - robotSize * 0.5f, robotBotY - robotSize, cx + robotSize * 0.5f, robotBotY)
+
+        val bmp = ArtBitmapCache.getRobot3dBitmap(context, poseKey)
+        if (bmp != null) {
+            srcRect.set(0, 0, bmp.width, bmp.height)
+            canvas.drawBitmap(bmp, srcRect, dstRect, bmpPaint)
+        }
+        bmpPaint.colorFilter = null
+
+        // 4. Layered 3D Head Accessories (Golden Crown, DJ Headphones, Astronaut Bubble, Goggles, Wizard Hat)
+        val headTopY = dstRect.top + robotSize * 0.13f
+        val headCenterY = dstRect.top + robotSize * 0.34f
+        when (accessoryId) {
+            "crown" -> {
+                paint.shader = LinearGradient(cx, headTopY - s * 0.16f, cx, headTopY + s * 0.02f, Color.parseColor("#FEF08A"), Color.parseColor("#EAB308"), Shader.TileMode.CLAMP)
+                val crown = Path().apply {
+                    moveTo(cx - s * 0.15f, headTopY + s * 0.01f); lineTo(cx - s * 0.18f, headTopY - s * 0.13f)
+                    lineTo(cx - s * 0.07f, headTopY - s * 0.05f); lineTo(cx, headTopY - s * 0.16f)
+                    lineTo(cx + s * 0.07f, headTopY - s * 0.05f); lineTo(cx + s * 0.18f, headTopY - s * 0.13f)
+                    lineTo(cx + s * 0.15f, headTopY + s * 0.01f); close()
+                }
+                canvas.drawPath(crown, paint); paint.shader = null
+                strokePaint.color = Color.parseColor("#B45309"); strokePaint.strokeWidth = s * 0.016f
+                canvas.drawPath(crown, strokePaint)
+                paint.color = Color.parseColor("#EF4444"); canvas.drawCircle(cx, headTopY - s * 0.04f, s * 0.020f, paint)
+            }
+            "headphones" -> {
+                strokePaint.color = Color.parseColor("#2563EB"); strokePaint.strokeWidth = s * 0.042f
+                canvas.drawArc(cx - s * 0.28f, headTopY - s * 0.06f, cx + s * 0.28f, headCenterY + s * 0.08f, 180f, 180f, false, strokePaint)
+            }
+            "astronaut" -> {
+                strokePaint.color = Color.argb(195, 125, 211, 252); strokePaint.strokeWidth = s * 0.028f
+                canvas.drawCircle(cx, headCenterY, s * 0.30f, strokePaint)
+            }
+            "goggles", "glasses" -> {
+                strokePaint.color = Color.parseColor("#F59E0B"); strokePaint.strokeWidth = s * 0.028f
+                canvas.drawCircle(cx - s * 0.07f, headCenterY - s * 0.01f, s * 0.055f, strokePaint)
+                canvas.drawCircle(cx + s * 0.07f, headCenterY - s * 0.01f, s * 0.055f, strokePaint)
+            }
+            "wizard", "hat" -> {
+                paint.shader = LinearGradient(cx, headTopY - s * 0.22f, cx, headTopY + s * 0.02f, Color.parseColor("#A78BFA"), Color.parseColor("#6D28D9"), Shader.TileMode.CLAMP)
+                val hat = Path().apply {
+                    moveTo(cx - s * 0.22f, headTopY + s * 0.01f); lineTo(cx + s * 0.22f, headTopY + s * 0.01f); lineTo(cx, headTopY - s * 0.22f); close()
+                }
+                canvas.drawPath(hat, paint); paint.shader = null
+                strokePaint.color = Color.parseColor("#4C1D95"); strokePaint.strokeWidth = s * 0.016f
+                canvas.drawPath(hat, strokePaint)
+            }
+        }
+
+        // 5. Pulsing Soundwave Arcs when LISTENING
         if (mood == Mood.LISTENING) {
-            val pulse = (sin(animPhase * 2.6f) + 1f) * 0.5f
-            strokePaint.strokeWidth = s * 0.024f
+            val pulse = (sin(animPhase * 2.8f) + 1f) * 0.5f
+            strokePaint.strokeWidth = s * 0.022f
             for (k in 0..1) {
-                strokePaint.color = Color.argb((180 - k * 55 + 50 * pulse).toInt().coerceIn(40, 255), 56, 189, 248)
-                val rr = s * (0.075f + k * 0.055f + pulse * 0.03f)
-                canvas.drawArc(cx - s * 0.40f - rr, cy - s * 0.145f - rr, cx - s * 0.40f + rr, cy - s * 0.145f + rr, 118f, 124f, false, strokePaint)
-                canvas.drawArc(cx + s * 0.40f - rr, cy - s * 0.145f - rr, cx + s * 0.40f + rr, cy - s * 0.145f + rr, -62f, 124f, false, strokePaint)
+                strokePaint.color = Color.argb((190 - k * 55 + 45 * pulse).toInt().coerceIn(40, 255), 56, 189, 248)
+                val rr = s * (0.06f + k * 0.048f + pulse * 0.025f)
+                canvas.drawArc(cx - s * 0.30f - rr, headCenterY - rr, cx - s * 0.30f + rr, headCenterY + rr, 118f, 124f, false, strokePaint)
+                canvas.drawArc(cx + s * 0.30f - rr, headCenterY - rr, cx + s * 0.30f + rr, headCenterY + rr, -62f, 124f, false, strokePaint)
             }
         }
 
-        // 2.5D Porcelain Head Shell with Soft Top-Left Specular Shine
-        val headRect = RectF(cx - s * 0.32f, cy - s * 0.34f, cx + s * 0.32f, cy + s * 0.06f)
-        paint.shader = LinearGradient(headRect.left, headRect.top, headRect.right, headRect.bottom, Color.WHITE, Color.parseColor("#D4E6FF"), Shader.TileMode.CLAMP)
-        canvas.drawRoundRect(headRect, s * 0.18f, s * 0.18f, paint)
-        paint.shader = null
-        // Glossy top-left porcelain highlight
-        paint.color = Color.argb(185, 255, 255, 255)
-        canvas.drawOval(cx - s * 0.24f, cy - s * 0.31f, cx + s * 0.05f, cy - s * 0.25f, paint)
-        strokePaint.color = outlineInk; strokePaint.strokeWidth = s * 0.022f
-        canvas.drawRoundRect(headRect, s * 0.18f, s * 0.18f, strokePaint)
-
-        // Deep Glossy Sapphire Visor Screen with Diagonal Reflection
-        val visorRect = RectF(cx - s * 0.24f, cy - s * 0.265f, cx + s * 0.24f, cy - s * 0.01f)
-        paint.shader = LinearGradient(visorRect.left, visorRect.top, visorRect.right, visorRect.bottom, Color.parseColor("#1E3A6D"), Color.parseColor("#0B1636"), Shader.TileMode.CLAMP)
-        canvas.drawRoundRect(visorRect, s * 0.12f, s * 0.12f, paint)
-        paint.shader = null
-        // Glass reflection streak
-        paint.color = Color.argb(38, 255, 255, 255)
-        canvas.drawPath(Path().apply {
-            moveTo(visorRect.left + s * 0.06f, visorRect.top + s * 0.02f)
-            lineTo(visorRect.left + s * 0.18f, visorRect.top + s * 0.02f)
-            lineTo(visorRect.left + s * 0.09f, visorRect.bottom - s * 0.02f)
-            lineTo(visorRect.left + s * 0.02f, visorRect.bottom - s * 0.02f)
-            close()
-        }, paint)
-
-        // Warm Rosy Cheeks
-        paint.color = Color.argb(150, 244, 114, 182)
-        canvas.drawOval(cx - s * 0.19f, cy - s * 0.105f, cx - s * 0.12f, cy - s * 0.065f, paint)
-        canvas.drawOval(cx + s * 0.12f, cy - s * 0.105f, cx + s * 0.19f, cy - s * 0.065f, paint)
-
-        // Expressive Glowing LED Eyes & Mouth per Mood
-        when (mood) {
-            Mood.STAR_EYES -> {
-                paint.color = Color.parseColor("#FACC15")
-                drawMiniStar(canvas, cx - s * 0.095f, cy - s * 0.16f, s * 0.058f)
-                drawMiniStar(canvas, cx + s * 0.095f, cy - s * 0.16f, s * 0.058f)
-                paint.color = Color.parseColor("#38BDF8")
-                canvas.drawArc(cx - s * 0.085f, cy - s * 0.125f, cx + s * 0.085f, cy - s * 0.025f, 0f, 180f, true, paint)
-            }
-            Mood.SINGING -> {
-                // Joyful arched singing eyes + open singing mouth + floating golden notes!
-                strokePaint.color = Color.parseColor("#38BDF8"); strokePaint.strokeWidth = s * 0.032f
-                canvas.drawArc(cx - s * 0.145f, cy - s * 0.195f, cx - s * 0.045f, cy - s * 0.115f, 195f, 150f, false, strokePaint)
-                canvas.drawArc(cx + s * 0.045f, cy - s * 0.195f, cx + s * 0.145f, cy - s * 0.115f, 195f, 150f, false, strokePaint)
-                paint.color = Color.parseColor("#38BDF8")
-                canvas.drawOval(cx - s * 0.055f, cy - s * 0.11f, cx + s * 0.055f, cy - s * 0.03f, paint)
-                paint.color = Color.parseColor("#F472B6")
-                canvas.drawOval(cx - s * 0.032f, cy - s * 0.07f, cx + s * 0.032f, cy - s * 0.035f, paint)
-                textPaint.color = Color.parseColor("#FDE047")
-                textPaint.textSize = s * 0.12f
-                canvas.drawText("♪", cx - s * 0.34f, cy - s * 0.34f - sin(animPhase * 2f) * s * 0.03f, textPaint)
-                canvas.drawText("♫", cx + s * 0.35f, cy - s * 0.28f + cos(animPhase * 2f) * s * 0.03f, textPaint)
-            }
-            Mood.SLEEPY -> {
-                strokePaint.color = Color.parseColor("#7DD3FC"); strokePaint.strokeWidth = s * 0.028f
-                canvas.drawArc(cx - s * 0.14f, cy - s * 0.185f, cx - s * 0.04f, cy - s * 0.115f, 15f, 150f, false, strokePaint)
-                canvas.drawArc(cx + s * 0.04f, cy - s * 0.185f, cx + s * 0.14f, cy - s * 0.115f, 15f, 150f, false, strokePaint)
-                canvas.drawCircle(cx, cy - s * 0.068f, s * 0.022f, strokePaint)
-                textPaint.color = Color.parseColor("#93C5FD"); textPaint.textSize = s * 0.115f
-                canvas.drawText("Zzz", cx + s * 0.34f, cy - s * 0.34f, textPaint)
-            }
-            else -> {
-                paint.color = Color.parseColor("#38BDF8")
-                canvas.drawCircle(cx - s * 0.092f, cy - s * 0.155f, s * 0.044f, paint)
-                canvas.drawCircle(cx + s * 0.092f, cy - s * 0.155f, s * 0.044f, paint)
-                paint.color = Color.WHITE
-                canvas.drawCircle(cx - s * 0.105f, cy - s * 0.170f, s * 0.016f, paint)
-                canvas.drawCircle(cx + s * 0.079f, cy - s * 0.170f, s * 0.016f, paint)
-                strokePaint.color = Color.parseColor("#38BDF8"); strokePaint.strokeWidth = s * 0.030f
-                canvas.drawArc(cx - s * 0.08f, cy - s * 0.135f, cx + s * 0.08f, cy - s * 0.045f, 15f, 150f, false, strokePaint)
-            }
-        }
-
-        // 6. Shaded 2.5D Head Accessories
-        if (mood == Mood.SLEEPY) {
-            paint.shader = LinearGradient(cx - s * 0.24f, cy - s * 0.54f, cx + s * 0.34f, cy - s * 0.32f, Color.parseColor("#818CF8"), Color.parseColor("#4F46E5"), Shader.TileMode.CLAMP)
-            val cap = Path().apply {
-                moveTo(cx - s * 0.24f, cy - s * 0.33f)
-                lineTo(cx + s * 0.24f, cy - s * 0.33f)
-                lineTo(cx + s * 0.34f, cy - s * 0.54f)
-                close()
-            }
-            canvas.drawPath(cap, paint); paint.shader = null
-            paint.color = Color.parseColor("#FACC15")
-            canvas.drawCircle(cx + s * 0.35f, cy - s * 0.54f, s * 0.045f, paint)
-        } else {
-            when (accessoryId) {
-                "headphones" -> {
-                    strokePaint.color = Color.parseColor("#2563EB"); strokePaint.strokeWidth = s * 0.055f
-                    canvas.drawArc(cx - s * 0.36f, cy - s * 0.41f, cx + s * 0.36f, cy + s * 0.02f, 180f, 180f, false, strokePaint)
-                }
-                "astronaut" -> {
-                    strokePaint.color = Color.argb(190, 125, 211, 252); strokePaint.strokeWidth = s * 0.035f
-                    canvas.drawCircle(cx, cy - s * 0.14f, s * 0.40f, strokePaint)
-                }
-                "goggles", "glasses" -> {
-                    strokePaint.color = Color.parseColor("#F59E0B"); strokePaint.strokeWidth = s * 0.035f
-                    canvas.drawCircle(cx - s * 0.092f, cy - s * 0.155f, s * 0.072f, strokePaint)
-                    canvas.drawCircle(cx + s * 0.092f, cy - s * 0.155f, s * 0.072f, strokePaint)
-                }
-                "crown" -> {
-                    paint.shader = LinearGradient(cx, cy - s * 0.55f, cx, cy - s * 0.33f, Color.parseColor("#FEF08A"), Color.parseColor("#EAB308"), Shader.TileMode.CLAMP)
-                    val crown = Path().apply {
-                        moveTo(cx - s * 0.20f, cy - s * 0.33f); lineTo(cx - s * 0.23f, cy - s * 0.51f)
-                        lineTo(cx - s * 0.09f, cy - s * 0.41f); lineTo(cx, cy - s * 0.56f)
-                        lineTo(cx + s * 0.09f, cy - s * 0.41f); lineTo(cx + s * 0.23f, cy - s * 0.51f)
-                        lineTo(cx + s * 0.20f, cy - s * 0.33f); close()
-                    }
-                    canvas.drawPath(crown, paint); paint.shader = null
-                    strokePaint.color = Color.parseColor("#B45309"); strokePaint.strokeWidth = s * 0.018f
-                    canvas.drawPath(crown, strokePaint)
-                    // Crown ruby & sapphire gems
-                    paint.color = Color.parseColor("#EF4444"); canvas.drawCircle(cx, cy - s * 0.39f, s * 0.026f, paint)
-                    paint.color = Color.parseColor("#3B82F6")
-                    canvas.drawCircle(cx - s * 0.11f, cy - s * 0.38f, s * 0.020f, paint)
-                    canvas.drawCircle(cx + s * 0.11f, cy - s * 0.38f, s * 0.020f, paint)
-                }
-                "wizard", "hat" -> {
-                    paint.shader = LinearGradient(cx, cy - s * 0.62f, cx, cy - s * 0.32f, Color.parseColor("#A78BFA"), Color.parseColor("#6D28D9"), Shader.TileMode.CLAMP)
-                    val hat = Path().apply {
-                        moveTo(cx - s * 0.29f, cy - s * 0.33f); lineTo(cx + s * 0.29f, cy - s * 0.33f); lineTo(cx, cy - s * 0.63f); close()
-                    }
-                    canvas.drawPath(hat, paint); paint.shader = null
-                    strokePaint.color = Color.parseColor("#4C1D95"); strokePaint.strokeWidth = s * 0.018f
-                    canvas.drawPath(hat, strokePaint)
-                    paint.color = Color.parseColor("#FACC15")
-                    drawMiniStar(canvas, cx, cy - s * 0.44f, s * 0.048f)
-                }
-            }
-        }
         canvas.restore()
-    }
-
-    private fun drawLimb(canvas: Canvas, l: Float, t: Float, r: Float, b: Float, s: Float, outline: Int) {
-        paint.shader = LinearGradient(l, t, r, b, Color.WHITE, Color.parseColor("#CBDDF7"), Shader.TileMode.CLAMP)
-        canvas.drawRoundRect(l, t, r, b, s * 0.06f, s * 0.06f, paint)
-        paint.shader = null
-        strokePaint.color = outline; strokePaint.strokeWidth = s * 0.016f
-        canvas.drawRoundRect(l, t, r, b, s * 0.06f, s * 0.06f, strokePaint)
-        paint.color = Color.parseColor("#38BDF8")
-        canvas.drawCircle((l + r) * 0.5f, b, s * 0.046f, paint)
-        canvas.drawCircle((l + r) * 0.5f, b, s * 0.046f, strokePaint)
-    }
-
-    private fun drawMiniStar(canvas: Canvas, cx: Float, cy: Float, r: Float) {
-        val p = Path()
-        for (i in 0 until 10) {
-            val rad = if (i % 2 == 0) r else r * 0.42f
-            val a = -PI / 2 + i * PI / 5
-            val x = cx + (rad * cos(a)).toFloat(); val y = cy + (rad * sin(a)).toFloat()
-            if (i == 0) p.moveTo(x, y) else p.lineTo(x, y)
-        }
-        p.close()
-        canvas.drawPath(p, paint)
-    }
-
-    private fun drawMiniHeart(canvas: Canvas, cx: Float, cy: Float, r: Float) {
-        val p = Path().apply {
-            moveTo(cx, cy + r * 0.72f)
-            cubicTo(cx - r * 1.15f, cy + r * 0.05f, cx - r * 0.95f, cy - r * 0.95f, cx, cy - r * 0.25f)
-            cubicTo(cx + r * 0.95f, cy - r * 0.95f, cx + r * 1.15f, cy + r * 0.05f, cx, cy + r * 0.72f)
-            close()
-        }
-        canvas.drawPath(p, paint)
     }
 }

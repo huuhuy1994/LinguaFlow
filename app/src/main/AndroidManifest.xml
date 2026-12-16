@@ -83,6 +83,8 @@
         <activity android:name=".ui.kids.SingAlongActivity" android:exported="false" />
         <activity android:name=".ui.kids.TreasureHuntActivity" android:exported="false" />
         <activity android:name=".ui.kids.StickerSceneActivity" android:exported="false" />
+        <activity android:name=".ui.kids.LinguaSaysActivity" android:exported="false" />
+        <activity android:name=".ui.kids.LuckyWheelActivity" android:exported="false" />
         <activity android:name=".ui.kids.MemoryFlipActivity" android:exported="false" />
         <activity android:name=".ui.kids.StickerWardrobeActivity" android:exported="false" />
         <activity android:name=".ui.kids.LetterTracingActivity" android:exported="false" />

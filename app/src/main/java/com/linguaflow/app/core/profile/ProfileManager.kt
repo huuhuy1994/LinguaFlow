@@ -39,6 +39,7 @@ object ProfileManager {
     var v71DaylightMigrated: Boolean = false
     var v81DaylightMigrated: Boolean = false
     var v83DaylightMigrated: Boolean = false
+    var v90DaylightMigrated: Boolean = false
     var geminiApiKey: String = ""
     var dailyScreenCapMinutes: Int = 0 // 0 = Off, 15 / 20 / 30 min cap
     var bedtimeLockEnabled: Boolean = false
@@ -330,7 +331,7 @@ object ProfileManager {
         root.put("reminderHour", reminderHour)
         root.put("reminderMinute", reminderMinute)
         root.put("eyeBreakMinutes", eyeBreakMinutes)
-        root.put("githubRepo", githubRepo); root.put("appIconStyle", appIconStyle); root.put("hapticEnabled", hapticEnabled); root.put("v61DaylightMigrated", v61DaylightMigrated); root.put("v70DaylightMigrated", v70DaylightMigrated); root.put("v71DaylightMigrated", v71DaylightMigrated); root.put("v81DaylightMigrated", v81DaylightMigrated); root.put("v83DaylightMigrated", v83DaylightMigrated); root.put("geminiApiKey", geminiApiKey); root.put("dailyScreenCapMinutes", dailyScreenCapMinutes); root.put("bedtimeLockEnabled", bedtimeLockEnabled); root.put("bedtimeStartHour", bedtimeStartHour); root.put("bedtimeEndHour", bedtimeEndHour)
+        root.put("githubRepo", githubRepo); root.put("appIconStyle", appIconStyle); root.put("hapticEnabled", hapticEnabled); root.put("v61DaylightMigrated", v61DaylightMigrated); root.put("v70DaylightMigrated", v70DaylightMigrated); root.put("v71DaylightMigrated", v71DaylightMigrated); root.put("v81DaylightMigrated", v81DaylightMigrated); root.put("v83DaylightMigrated", v83DaylightMigrated); root.put("v90DaylightMigrated", v90DaylightMigrated); root.put("geminiApiKey", geminiApiKey); root.put("dailyScreenCapMinutes", dailyScreenCapMinutes); root.put("bedtimeLockEnabled", bedtimeLockEnabled); root.put("bedtimeStartHour", bedtimeStartHour); root.put("bedtimeEndHour", bedtimeEndHour)
         val arr = JSONArray()
         profiles.forEach { arr.put(serializeProfile(it)) }
         root.put("profiles", arr)
@@ -356,7 +357,7 @@ object ProfileManager {
             reminderHour = root.optInt("reminderHour", reminderHour)
             reminderMinute = root.optInt("reminderMinute", reminderMinute)
             eyeBreakMinutes = root.optInt("eyeBreakMinutes", eyeBreakMinutes)
-            githubRepo = root.optString("githubRepo", githubRepo); appIconStyle = root.optString("appIconStyle", appIconStyle); hapticEnabled = root.optBoolean("hapticEnabled", hapticEnabled); v61DaylightMigrated = root.optBoolean("v61DaylightMigrated", false); v70DaylightMigrated = root.optBoolean("v70DaylightMigrated", false); v71DaylightMigrated = root.optBoolean("v71DaylightMigrated", false); v81DaylightMigrated = root.optBoolean("v81DaylightMigrated", false); v83DaylightMigrated = root.optBoolean("v83DaylightMigrated", false); geminiApiKey = root.optString("geminiApiKey", geminiApiKey); dailyScreenCapMinutes = root.optInt("dailyScreenCapMinutes", dailyScreenCapMinutes); bedtimeLockEnabled = root.optBoolean("bedtimeLockEnabled", bedtimeLockEnabled); bedtimeStartHour = root.optInt("bedtimeStartHour", bedtimeStartHour); bedtimeEndHour = root.optInt("bedtimeEndHour", bedtimeEndHour)
+            githubRepo = root.optString("githubRepo", githubRepo); appIconStyle = root.optString("appIconStyle", appIconStyle); hapticEnabled = root.optBoolean("hapticEnabled", hapticEnabled); v61DaylightMigrated = root.optBoolean("v61DaylightMigrated", false); v70DaylightMigrated = root.optBoolean("v70DaylightMigrated", false); v71DaylightMigrated = root.optBoolean("v71DaylightMigrated", false); v81DaylightMigrated = root.optBoolean("v81DaylightMigrated", false); v83DaylightMigrated = root.optBoolean("v83DaylightMigrated", false); v90DaylightMigrated = root.optBoolean("v90DaylightMigrated", false); geminiApiKey = root.optString("geminiApiKey", geminiApiKey); dailyScreenCapMinutes = root.optInt("dailyScreenCapMinutes", dailyScreenCapMinutes); bedtimeLockEnabled = root.optBoolean("bedtimeLockEnabled", bedtimeLockEnabled); bedtimeStartHour = root.optInt("bedtimeStartHour", bedtimeStartHour); bedtimeEndHour = root.optInt("bedtimeEndHour", bedtimeEndHour)
             save()
             true
         } catch (_: Exception) {
@@ -372,12 +373,13 @@ object ProfileManager {
     private fun load() {
         val raw = prefs.getString(KEY_STATE_JSON, null)
         if (!raw.isNullOrBlank() && importAllFromJson(raw)) {
-            if (!v83DaylightMigrated) {
+            if (!v90DaylightMigrated) {
                 v61DaylightMigrated = true
                 v70DaylightMigrated = true
                 v71DaylightMigrated = true
                 v81DaylightMigrated = true
                 v83DaylightMigrated = true
+                v90DaylightMigrated = true
                 themeMode = 1
                 glassPreset = 0
                 save()
@@ -389,6 +391,7 @@ object ProfileManager {
         v71DaylightMigrated = true
         v81DaylightMigrated = true
         v83DaylightMigrated = true
+        v90DaylightMigrated = true
         themeMode = 1
         glassPreset = 0
 
@@ -444,7 +447,7 @@ object ProfileManager {
         o.put("avatarEmoji", p.avatarEmoji); o.put("kidsUiEnabled", p.kidsUiEnabled)
         o.put("xp", p.xp); o.put("level", p.level); o.put("starsBank", p.starsBank)
         o.put("goalMinutes", p.goalMinutes); o.put("speechRate", p.speechRate.toDouble())
-        o.put("accentUk", p.accentUk); o.put("equippedAccessory", p.equippedAccessory)
+        o.put("accentUk", p.accentUk); o.put("equippedAccessory", p.equippedAccessory); o.put("robotColorId", p.robotColorId)
         o.put("unlockedAccessories", JSONArray(p.unlockedAccessories.toList()))
         o.put("unlockedStickers", JSONArray(p.unlockedStickers.toList()))
         o.put("completedLessons", JSONArray(p.completedLessons.toList()))
@@ -454,7 +457,7 @@ object ProfileManager {
         o.put("lookedUpWords", JSONArray(p.lookedUpWords.toList()))
         o.put("earnedBadges", JSONArray(p.earnedBadges.toList()))
         o.put("quizCorrectTotal", p.quizCorrectTotal); o.put("speakSuccessTotal", p.speakSuccessTotal)
-        o.put("exercisesDoneTotal", p.exercisesDoneTotal); o.put("pathTestPassed", p.pathTestPassed); o.put("selectedPetId", p.selectedPetId); o.put("petXp", p.petXp); o.put("skillListen", p.skillListen); o.put("skillSpeak", p.skillSpeak); o.put("skillRead", p.skillRead); o.put("skillVocab", p.skillVocab); o.put("dailyQuestDate", p.dailyQuestDate); o.put("dailyChestClaimed", p.dailyChestClaimed); o.put("dailyQuestDone", JSONArray(p.dailyQuestDone)); o.put("placementStage", p.placementStage); o.put("screenCapOverrideDate", p.screenCapOverrideDate)
+        o.put("exercisesDoneTotal", p.exercisesDoneTotal); o.put("pathTestPassed", p.pathTestPassed); o.put("selectedPetId", p.selectedPetId); o.put("petXp", p.petXp); o.put("skillListen", p.skillListen); o.put("skillSpeak", p.skillSpeak); o.put("skillRead", p.skillRead); o.put("skillVocab", p.skillVocab); o.put("dailyQuestDate", p.dailyQuestDate); o.put("dailyChestClaimed", p.dailyChestClaimed); o.put("dailyQuestDone", JSONArray(p.dailyQuestDone)); o.put("placementStage", p.placementStage); o.put("screenCapOverrideDate", p.screenCapOverrideDate); o.put("lastLuckyWheelDate", p.lastLuckyWheelDate)
 
         o.put("lessonGoals", JSONObject().apply { p.lessonGoals.forEach { (k, l) -> put(k, JSONArray(l)) } })
         o.put("lessonStars", JSONObject().apply { p.lessonStars.forEach { (k, v) -> put(k, v) } })
@@ -487,14 +490,14 @@ object ProfileManager {
             kidsUiEnabled = o.optBoolean("kidsUiEnabled", true),
             xp = o.optInt("xp", 0), level = o.optInt("level", 1), starsBank = o.optInt("starsBank", 20),
             goalMinutes = o.optInt("goalMinutes", 10), speechRate = o.optDouble("speechRate", 0.85).toFloat(),
-            accentUk = o.optBoolean("accentUk", false), equippedAccessory = o.optString("equippedAccessory", "none"),
+            accentUk = o.optBoolean("accentUk", false), equippedAccessory = o.optString("equippedAccessory", "none"), robotColorId = o.optString("robotColorId", "sky_white"),
             unlockedAccessories = strSet("unlockedAccessories").apply { add("none") },
             unlockedStickers = strSet("unlockedStickers"), completedLessons = strSet("completedLessons"),
             activeDays = strSet("activeDays"), reviewWords = strSet("reviewWords"),
             savedDictWords = strSet("savedDictWords"), lookedUpWords = strSet("lookedUpWords"),
             earnedBadges = strSet("earnedBadges"),
             quizCorrectTotal = o.optInt("quizCorrectTotal", 0), speakSuccessTotal = o.optInt("speakSuccessTotal", 0),
-            exercisesDoneTotal = o.optInt("exercisesDoneTotal", 0), pathTestPassed = o.optInt("pathTestPassed", 0), selectedPetId = o.optString("selectedPetId", "cloud_cat"), petXp = o.optInt("petXp", 20), skillListen = o.optInt("skillListen", 48), skillSpeak = o.optInt("skillSpeak", 42), skillRead = o.optInt("skillRead", 45), skillVocab = o.optInt("skillVocab", 55), dailyQuestDate = o.optString("dailyQuestDate", ""), dailyChestClaimed = o.optBoolean("dailyChestClaimed", false), placementStage = o.optString("placementStage", ""), screenCapOverrideDate = o.optString("screenCapOverrideDate", "")
+            exercisesDoneTotal = o.optInt("exercisesDoneTotal", 0), pathTestPassed = o.optInt("pathTestPassed", 0), selectedPetId = o.optString("selectedPetId", "cloud_cat"), petXp = o.optInt("petXp", 20), skillListen = o.optInt("skillListen", 48), skillSpeak = o.optInt("skillSpeak", 42), skillRead = o.optInt("skillRead", 45), skillVocab = o.optInt("skillVocab", 55), dailyQuestDate = o.optString("dailyQuestDate", ""), dailyChestClaimed = o.optBoolean("dailyChestClaimed", false), placementStage = o.optString("placementStage", ""), screenCapOverrideDate = o.optString("screenCapOverrideDate", ""), lastLuckyWheelDate = o.optString("lastLuckyWheelDate", "")
         )
         o.optJSONObject("lessonGoals")?.let { lg ->
             lg.keys().forEach { k ->

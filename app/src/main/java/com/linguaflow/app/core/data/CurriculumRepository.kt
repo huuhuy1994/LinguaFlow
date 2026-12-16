@@ -21,6 +21,7 @@ object CurriculumRepository {
         AccessoryItem("astronaut", "Mũ Phi hành gia", "👩‍🚀", 10, "Thám hiểm vũ trụ"),
         AccessoryItem("goggles", "Kính lặn Đại dương", "🤿", 12, "Bơi cùng cá heo và san hô"),
         AccessoryItem("crown", "Vương miện Sao vàng", "👑", 18, "Siêu sao chăm học"),
+        AccessoryItem("wings", "Cánh Thiên thần 3D", "🪽", 15, "Đôi cánh bay vào vũ trụ"),
         AccessoryItem("wizard", "Mũ Phù thủy Cổ tích", "🧙", 20, "Phép màu từ vựng"),
         AccessoryItem("cape", "Áo choàng Siêu anh hùng", "🦸", 25, "Siêu anh hùng tiếng Anh")
     )

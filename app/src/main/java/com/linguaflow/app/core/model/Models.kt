@@ -156,6 +156,7 @@ data class UserProfile(
     var speechRate: Float = 0.85f,
     var accentUk: Boolean = false,
     var equippedAccessory: String = "none",
+    var robotColorId: String = "sky_white",
     val unlockedAccessories: MutableSet<String> = mutableSetOf("none"),
     val unlockedStickers: MutableSet<String> = mutableSetOf(),
     val lessonGoals: MutableMap<String, MutableList<Boolean>> = mutableMapOf(),
@@ -186,5 +187,6 @@ data class UserProfile(
     var skillRead: Int = 45,
     var skillVocab: Int = 55,
     var placementStage: String = "",
-    var screenCapOverrideDate: String = ""
+    var screenCapOverrideDate: String = "",
+    var lastLuckyWheelDate: String = ""
 )

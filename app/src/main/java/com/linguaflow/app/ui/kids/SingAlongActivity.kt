@@ -1,7 +1,9 @@
 package com.linguaflow.app.ui.kids
 
+import android.Manifest
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
+import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
@@ -18,34 +20,31 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
-import androidx.core.view.WindowCompat
-import com.linguaflow.app.R
-import android.Manifest
-import android.content.pm.PackageManager
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import com.linguaflow.app.R
 import com.linguaflow.app.core.audio.EchoRecorderManager
 import com.linguaflow.app.core.audio.GlassSoundSynth
 import com.linguaflow.app.core.audio.KidsSingEngine
 import com.linguaflow.app.core.audio.NativeSpeechEngine
+import com.linguaflow.app.core.audio.PitchLockedVocalVocoder
 import com.linguaflow.app.core.profile.ProfileManager
 import com.linguaflow.app.ui.theme.GlassThemeEngine
 import com.linguaflow.app.ui.theme.GlassTouchHelper
 import com.linguaflow.app.ui.visual.*
 
 /**
- * LinguaFlow Kids v8.1 — Musical Concert Sing-Along Stage ("Sân khấu Hát & Vè Tiếng Anh"):
- * - Sings with real Music-Box / Xylophone + Bass melody accompaniment & pitch-modulated singing phrases!
- * - TheaterStageView backdrop (crimson curtains, golden spotlights, wooden stage, 3 bouncing podiums).
- * - Live 24-bar Rainbow Soundwave Visualizer + exact onRangeStart karaoke highlight + Star Progress Bar!
+ * LinguaFlow Kids v9.0 — Pitch-Locked Syllable-Synchronized Concert Sing-Along Stage:
+ * - Every phrase has exact 1-to-1 SyllableNote alignment (`syllable`, `midiNote`, `beats`, `vowel`)
+ *   so every sung syllable lands squarely on its musical beat & pitch!
+ * - Pre-warms KidsSingEngine in onCreate() so even an immediate Play tap uses LPC singing synthesis.
  */
 class SingAlongActivity : AppCompatActivity() {
 
     private data class PhraseSpec(
         val text: String,
-        val pitch: Float,
-        val midi: IntArray,
-        val beats: IntArray,
+        val syllables: List<PitchLockedVocalVocoder.SyllableNote>,
         val chord: IntArray
     )
 
@@ -64,6 +63,9 @@ class SingAlongActivity : AppCompatActivity() {
         val bars: List<LyricBar>
     )
 
+    private fun sn(syl: String, midi: Int, beats: Int = 1, vowel: Char = 'a') =
+        PitchLockedVocalVocoder.SyllableNote(syl, midi, beats, vowel)
+
     private val C_MAJ = intArrayOf(48, 52, 55)
     private val F_MAJ = intArrayOf(53, 57, 60)
     private val G_MAJ = intArrayOf(43, 47, 50)
@@ -76,29 +78,29 @@ class SingAlongActivity : AppCompatActivity() {
                 LyricBar(
                     "Twinkle, twinkle, little star,", "Lấp lánh, lấp lánh ngôi sao nhỏ,",
                     listOf(
-                        PhraseSpec("Twinkle, twinkle,", 1.04f, intArrayOf(60, 60, 67, 67), intArrayOf(1, 1, 1, 1), C_MAJ),
-                        PhraseSpec("little star,", 1.24f, intArrayOf(69, 69, 67), intArrayOf(1, 1, 2), F_MAJ)
+                        PhraseSpec("Twinkle, twinkle,", listOf(sn("Twin", 60, 1, 'i'), sn("kle", 60, 1, 'e'), sn("twin", 67, 1, 'i'), sn("kle", 67, 1, 'e')), C_MAJ),
+                        PhraseSpec("little star,", listOf(sn("lit", 69, 1, 'i'), sn("tle", 69, 1, 'e'), sn("star", 67, 2, 'a')), F_MAJ)
                     )
                 ),
                 LyricBar(
                     "How I wonder what you are!", "Tớ tự hỏi bạn là ai thế nhỉ!",
                     listOf(
-                        PhraseSpec("How I wonder", 1.16f, intArrayOf(65, 65, 64, 64), intArrayOf(1, 1, 1, 1), F_MAJ),
-                        PhraseSpec("what you are!", 1.00f, intArrayOf(62, 62, 60), intArrayOf(1, 1, 2), G_MAJ)
+                        PhraseSpec("How I wonder", listOf(sn("How", 65, 1, 'a'), sn("I", 65, 1, 'i'), sn("won", 64, 1, 'o'), sn("der", 64, 1, 'e')), F_MAJ),
+                        PhraseSpec("what you are!", listOf(sn("what", 62, 1, 'a'), sn("you", 62, 1, 'u'), sn("are", 60, 2, 'a')), G_MAJ)
                     )
                 ),
                 LyricBar(
                     "Up above the world so high,", "Trên cao tít tận bầu trời xanh,",
                     listOf(
-                        PhraseSpec("Up above", 1.20f, intArrayOf(67, 67, 65, 65), intArrayOf(1, 1, 1, 1), C_MAJ),
-                        PhraseSpec("the world so high,", 1.10f, intArrayOf(64, 64, 62), intArrayOf(1, 1, 2), G_MAJ)
+                        PhraseSpec("Up above", listOf(sn("Up", 67, 1, 'a'), sn("a", 67, 1, 'a'), sn("bove", 65, 2, 'a')), C_MAJ),
+                        PhraseSpec("the world so high,", listOf(sn("the", 65, 1, 'e'), sn("world", 64, 1, 'e'), sn("so", 64, 1, 'o'), sn("high", 62, 2, 'i')), G_MAJ)
                     )
                 ),
                 LyricBar(
                     "Like a diamond in the sky!", "Như viên kim cương tỏa sáng lung linh!",
                     listOf(
-                        PhraseSpec("Like a diamond", 1.20f, intArrayOf(67, 67, 65, 65), intArrayOf(1, 1, 1, 1), C_MAJ),
-                        PhraseSpec("in the sky!", 1.04f, intArrayOf(64, 64, 62, 60), intArrayOf(1, 1, 1, 2), G_MAJ)
+                        PhraseSpec("Like a diamond", listOf(sn("Like", 67, 1, 'i'), sn("a", 67, 1, 'a'), sn("dia", 65, 1, 'i'), sn("mond", 65, 1, 'o')), C_MAJ),
+                        PhraseSpec("in the sky!", listOf(sn("in", 64, 1, 'i'), sn("the", 64, 1, 'e'), sn("sky", 60, 2, 'i')), G_MAJ)
                     )
                 )
             )
@@ -110,29 +112,29 @@ class SingAlongActivity : AppCompatActivity() {
                 LyricBar(
                     "Head, shoulders, knees and toes!", "Đầu, vai, đầu gối và ngón chân!",
                     listOf(
-                        PhraseSpec("Head, shoulders,", 1.22f, intArrayOf(67, 64, 60), intArrayOf(1, 1, 2), C_MAJ),
-                        PhraseSpec("knees and toes!", 1.10f, intArrayOf(62, 64, 62, 60), intArrayOf(1, 1, 1, 2), G_MAJ)
+                        PhraseSpec("Head, shoulders,", listOf(sn("Head", 67, 2, 'e'), sn("shoul", 64, 1, 'o'), sn("ders", 60, 1, 'e')), C_MAJ),
+                        PhraseSpec("knees and toes!", listOf(sn("knees", 62, 1, 'i'), sn("and", 64, 1, 'a'), sn("toes", 60, 2, 'o')), G_MAJ)
                     )
                 ),
                 LyricBar(
                     "Knees and toes! Knees and toes!", "Đầu gối và ngón chân!",
                     listOf(
-                        PhraseSpec("Knees and toes!", 1.18f, intArrayOf(64, 65, 64, 62), intArrayOf(1, 1, 1, 1), G_MAJ),
-                        PhraseSpec("Knees and toes!", 1.26f, intArrayOf(65, 67, 69, 67), intArrayOf(1, 1, 1, 2), C_MAJ)
+                        PhraseSpec("Knees and toes!", listOf(sn("Knees", 64, 1, 'i'), sn("and", 65, 1, 'a'), sn("toes", 62, 2, 'o')), G_MAJ),
+                        PhraseSpec("Knees and toes!", listOf(sn("Knees", 65, 1, 'i'), sn("and", 67, 1, 'a'), sn("toes", 69, 2, 'o')), C_MAJ)
                     )
                 ),
                 LyricBar(
                     "And eyes, and ears, and mouth, and nose!", "Và mắt, và tai, và miệng, và mũi!",
                     listOf(
-                        PhraseSpec("And eyes, and ears,", 1.24f, intArrayOf(67, 69, 67, 64), intArrayOf(1, 1, 1, 1), C_MAJ),
-                        PhraseSpec("and mouth, and nose!", 1.14f, intArrayOf(65, 67, 64, 60), intArrayOf(1, 1, 1, 2), F_MAJ)
+                        PhraseSpec("And eyes, and ears,", listOf(sn("And", 67, 1, 'a'), sn("eyes", 69, 1, 'i'), sn("and", 67, 1, 'a'), sn("ears", 64, 1, 'i')), C_MAJ),
+                        PhraseSpec("and mouth, and nose!", listOf(sn("and", 65, 1, 'a'), sn("mouth", 67, 1, 'a'), sn("and", 64, 1, 'a'), sn("nose", 60, 2, 'o')), F_MAJ)
                     )
                 ),
                 LyricBar(
                     "Head, shoulders, knees and toes!", "Đầu, vai, đầu gối và ngón chân!",
                     listOf(
-                        PhraseSpec("Head, shoulders,", 1.22f, intArrayOf(67, 64, 60), intArrayOf(1, 1, 2), C_MAJ),
-                        PhraseSpec("knees and toes!", 1.06f, intArrayOf(62, 64, 62, 60), intArrayOf(1, 1, 1, 2), G_MAJ)
+                        PhraseSpec("Head, shoulders,", listOf(sn("Head", 67, 2, 'e'), sn("shoul", 64, 1, 'o'), sn("ders", 60, 1, 'e')), C_MAJ),
+                        PhraseSpec("knees and toes!", listOf(sn("knees", 62, 1, 'i'), sn("and", 64, 1, 'a'), sn("toes", 60, 2, 'o')), G_MAJ)
                     )
                 )
             )
@@ -144,29 +146,29 @@ class SingAlongActivity : AppCompatActivity() {
                 LyricBar(
                     "A B C D E F G", "A B C D E F G",
                     listOf(
-                        PhraseSpec("A B C D", 1.06f, intArrayOf(60, 60, 67, 67), intArrayOf(1, 1, 1, 1), C_MAJ),
-                        PhraseSpec("E F G", 1.24f, intArrayOf(69, 69, 67), intArrayOf(1, 1, 2), F_MAJ)
+                        PhraseSpec("A B C D", listOf(sn("A", 60, 1, 'e'), sn("B", 60, 1, 'i'), sn("C", 67, 1, 'i'), sn("D", 67, 1, 'i')), C_MAJ),
+                        PhraseSpec("E F G", listOf(sn("E", 69, 1, 'i'), sn("F", 69, 1, 'e'), sn("G", 67, 2, 'i')), F_MAJ)
                     )
                 ),
                 LyricBar(
                     "H I J K L M N O P", "H I J K L M N O P",
                     listOf(
-                        PhraseSpec("H I J K", 1.16f, intArrayOf(65, 65, 64, 64), intArrayOf(1, 1, 1, 1), F_MAJ),
-                        PhraseSpec("L M N O P", 1.04f, intArrayOf(62, 62, 62, 62, 60), intArrayOf(1, 1, 1, 1, 2), G_MAJ)
+                        PhraseSpec("H I J K", listOf(sn("H", 65, 1, 'e'), sn("I", 65, 1, 'i'), sn("J", 64, 1, 'e'), sn("K", 64, 1, 'e')), F_MAJ),
+                        PhraseSpec("L M N O P", listOf(sn("L", 62, 1, 'e'), sn("M", 62, 1, 'e'), sn("N", 62, 1, 'e'), sn("O", 62, 1, 'o'), sn("P", 60, 2, 'i')), G_MAJ)
                     )
                 ),
                 LyricBar(
                     "Q R S T U and V", "Q R S T U và V",
                     listOf(
-                        PhraseSpec("Q R S", 1.20f, intArrayOf(67, 67, 65), intArrayOf(1, 1, 2), C_MAJ),
-                        PhraseSpec("T U and V", 1.12f, intArrayOf(64, 64, 62, 62), intArrayOf(1, 1, 1, 2), G_MAJ)
+                        PhraseSpec("Q R S", listOf(sn("Q", 67, 1, 'u'), sn("R", 67, 1, 'a'), sn("S", 65, 2, 'e')), C_MAJ),
+                        PhraseSpec("T U and V", listOf(sn("T", 64, 1, 'i'), sn("U", 64, 1, 'u'), sn("and", 62, 1, 'a'), sn("V", 62, 2, 'i')), G_MAJ)
                     )
                 ),
                 LyricBar(
                     "W X Y and Z! Now I know my ABCs!", "W X Y và Z! Giờ bé thuộc ABC rồi!",
                     listOf(
-                        PhraseSpec("W X Y and Z!", 1.22f, intArrayOf(67, 65, 64, 62), intArrayOf(1, 1, 1, 2), C_MAJ),
-                        PhraseSpec("Now I know my ABCs!", 1.10f, intArrayOf(64, 65, 67, 64, 60), intArrayOf(1, 1, 1, 1, 2), G_MAJ)
+                        PhraseSpec("W X Y and Z!", listOf(sn("Dou", 67, 1, 'a'), sn("ble", 67, 1, 'e'), sn("U", 65, 1, 'u'), sn("X", 64, 1, 'e'), sn("Y", 62, 1, 'i'), sn("and", 62, 1, 'a'), sn("Z", 60, 2, 'i')), C_MAJ),
+                        PhraseSpec("Now I know my ABCs!", listOf(sn("Now", 64, 1, 'a'), sn("I", 65, 1, 'i'), sn("know", 67, 1, 'o'), sn("my", 64, 1, 'i'), sn("A", 62, 1, 'e'), sn("B", 62, 1, 'i'), sn("Cs", 60, 2, 'i')), G_MAJ)
                     )
                 )
             )
@@ -178,29 +180,22 @@ class SingAlongActivity : AppCompatActivity() {
                 LyricBar(
                     "Old MacDonald had a farm, E-I-E-I-O!", "Bác MacDonald có một nông trại vui!",
                     listOf(
-                        PhraseSpec("Old MacDonald had a farm,", 1.12f, intArrayOf(67, 67, 67, 62, 64, 64, 62), intArrayOf(1, 1, 1, 1, 1, 1, 2), G_MAJ),
-                        PhraseSpec("E-I-E-I-O!", 1.28f, intArrayOf(71, 71, 69, 69, 67), intArrayOf(1, 1, 1, 1, 2), C_MAJ)
+                        PhraseSpec("Old MacDonald had a farm,", listOf(sn("Old", 67, 1, 'o'), sn("Mac", 67, 1, 'a'), sn("Don", 67, 1, 'o'), sn("ald", 62, 1, 'a'), sn("had", 64, 1, 'a'), sn("a", 64, 1, 'a'), sn("farm", 62, 2, 'a')), G_MAJ),
+                        PhraseSpec("E-I-E-I-O!", listOf(sn("E", 71, 1, 'i'), sn("I", 71, 1, 'i'), sn("E", 69, 1, 'i'), sn("I", 69, 1, 'i'), sn("O", 67, 2, 'o')), C_MAJ)
                     )
                 ),
                 LyricBar(
                     "And on his farm he had a cow, E-I-E-I-O!", "Trên nông trại có một chú bò sữa,",
                     listOf(
-                        PhraseSpec("And on his farm he had a cow,", 1.14f, intArrayOf(62, 67, 67, 67, 62, 64, 64, 62), intArrayOf(1, 1, 1, 1, 1, 1, 1, 2), G_MAJ),
-                        PhraseSpec("E-I-E-I-O!", 1.28f, intArrayOf(71, 71, 69, 69, 67), intArrayOf(1, 1, 1, 1, 2), C_MAJ)
+                        PhraseSpec("And on his farm he had a cow,", listOf(sn("And", 62, 1, 'a'), sn("on", 67, 1, 'o'), sn("his", 67, 1, 'i'), sn("farm", 67, 1, 'a'), sn("he", 62, 1, 'i'), sn("had", 64, 1, 'a'), sn("a", 64, 1, 'a'), sn("cow", 62, 2, 'a')), G_MAJ),
+                        PhraseSpec("E-I-E-I-O!", listOf(sn("E", 71, 1, 'i'), sn("I", 71, 1, 'i'), sn("E", 69, 1, 'i'), sn("I", 69, 1, 'i'), sn("O", 67, 2, 'o')), C_MAJ)
                     )
                 ),
                 LyricBar(
                     "With a moo-moo here and a moo-moo there!", "Kêu ò ó bên này, ùm bò bên kia!",
                     listOf(
-                        PhraseSpec("With a moo-moo here", 1.18f, intArrayOf(62, 62, 67, 67, 67), intArrayOf(1, 1, 1, 1, 2), G_MAJ),
-                        PhraseSpec("and a moo-moo there!", 1.12f, intArrayOf(62, 62, 67, 67, 67), intArrayOf(1, 1, 1, 1, 2), G_MAJ)
-                    )
-                ),
-                LyricBar(
-                    "Old MacDonald had a farm, E-I-E-I-O!", "Nông trại của bác thật rộn ràng!",
-                    listOf(
-                        PhraseSpec("Old MacDonald had a farm,", 1.12f, intArrayOf(67, 67, 67, 62, 64, 64, 62), intArrayOf(1, 1, 1, 1, 1, 1, 2), G_MAJ),
-                        PhraseSpec("E-I-E-I-O!", 1.28f, intArrayOf(71, 71, 69, 69, 67), intArrayOf(1, 1, 1, 1, 2), C_MAJ)
+                        PhraseSpec("With a moo-moo here", listOf(sn("With", 62, 1, 'i'), sn("a", 62, 1, 'a'), sn("moo", 67, 1, 'u'), sn("moo", 67, 1, 'u'), sn("here", 67, 2, 'i')), G_MAJ),
+                        PhraseSpec("and a moo-moo there!", listOf(sn("and", 62, 1, 'a'), sn("a", 62, 1, 'a'), sn("moo", 67, 1, 'u'), sn("moo", 67, 1, 'u'), sn("there", 67, 2, 'e')), G_MAJ)
                     )
                 )
             )
@@ -212,29 +207,29 @@ class SingAlongActivity : AppCompatActivity() {
                 LyricBar(
                     "Rain, rain, go away,", "Mưa ơi, mưa ơi hãy tạnh đi,",
                     listOf(
-                        PhraseSpec("Rain, rain,", 1.22f, intArrayOf(67, 64), intArrayOf(2, 2), C_MAJ),
-                        PhraseSpec("go away,", 1.14f, intArrayOf(67, 67, 64), intArrayOf(1, 1, 2), C_MAJ)
+                        PhraseSpec("Rain, rain,", listOf(sn("Rain", 67, 2, 'e'), sn("rain", 64, 2, 'e')), C_MAJ),
+                        PhraseSpec("go away,", listOf(sn("go", 67, 1, 'o'), sn("a", 67, 1, 'a'), sn("way", 64, 2, 'e')), C_MAJ)
                     )
                 ),
                 LyricBar(
                     "Come again another day!", "Hôm khác mưa hãy quay lại nhé!",
                     listOf(
-                        PhraseSpec("Come again", 1.20f, intArrayOf(67, 67, 64), intArrayOf(1, 1, 2), F_MAJ),
-                        PhraseSpec("another day!", 1.10f, intArrayOf(69, 67, 67, 64), intArrayOf(1, 1, 1, 2), G_MAJ)
+                        PhraseSpec("Come again", listOf(sn("Come", 67, 1, 'a'), sn("a", 67, 1, 'a'), sn("gain", 64, 2, 'e')), F_MAJ),
+                        PhraseSpec("another day!", listOf(sn("a", 69, 1, 'a'), sn("no", 67, 1, 'a'), sn("ther", 67, 1, 'e'), sn("day", 64, 2, 'e')), G_MAJ)
                     )
                 ),
                 LyricBar(
                     "Little children want to play,", "Các bạn nhỏ đang muốn ra sân chơi,",
                     listOf(
-                        PhraseSpec("Little children", 1.24f, intArrayOf(67, 67, 64, 64), intArrayOf(1, 1, 1, 1), C_MAJ),
-                        PhraseSpec("want to play,", 1.16f, intArrayOf(69, 67, 64), intArrayOf(1, 1, 2), F_MAJ)
+                        PhraseSpec("Little children", listOf(sn("Lit", 67, 1, 'i'), sn("tle", 67, 1, 'e'), sn("chil", 64, 1, 'i'), sn("dren", 64, 1, 'e')), C_MAJ),
+                        PhraseSpec("want to play,", listOf(sn("want", 69, 1, 'o'), sn("to", 67, 1, 'u'), sn("play", 64, 2, 'e')), F_MAJ)
                     )
                 ),
                 LyricBar(
                     "Rain, rain, go away!", "Mưa ơi mau tạnh cho nắng lên!",
                     listOf(
-                        PhraseSpec("Rain, rain,", 1.22f, intArrayOf(67, 64), intArrayOf(2, 2), C_MAJ),
-                        PhraseSpec("go away!", 1.06f, intArrayOf(67, 64, 60), intArrayOf(1, 1, 2), G_MAJ)
+                        PhraseSpec("Rain, rain,", listOf(sn("Rain", 67, 2, 'e'), sn("rain", 64, 2, 'e')), C_MAJ),
+                        PhraseSpec("go away!", listOf(sn("go", 67, 1, 'o'), sn("a", 64, 1, 'a'), sn("way", 60, 2, 'e')), G_MAJ)
                     )
                 )
             )
@@ -246,29 +241,29 @@ class SingAlongActivity : AppCompatActivity() {
                 LyricBar(
                     "Five little ducks went out one day,", "Năm chú vịt con đi dạo một ngày,",
                     listOf(
-                        PhraseSpec("Five little ducks", 1.14f, intArrayOf(60, 64, 67, 67), intArrayOf(1, 1, 1, 1), C_MAJ),
-                        PhraseSpec("went out one day,", 1.22f, intArrayOf(69, 69, 67), intArrayOf(1, 1, 2), F_MAJ)
+                        PhraseSpec("Five little ducks", listOf(sn("Five", 60, 1, 'i'), sn("lit", 64, 1, 'i'), sn("tle", 67, 1, 'e'), sn("ducks", 67, 1, 'a')), C_MAJ),
+                        PhraseSpec("went out one day,", listOf(sn("went", 69, 1, 'e'), sn("out", 69, 1, 'a'), sn("one", 67, 1, 'a'), sn("day", 67, 2, 'e')), F_MAJ)
                     )
                 ),
                 LyricBar(
                     "Over the hill and far away!", "Vượt qua ngọn đồi ra tận đằng xa!",
                     listOf(
-                        PhraseSpec("Over the hill", 1.18f, intArrayOf(65, 65, 64, 64), intArrayOf(1, 1, 1, 1), F_MAJ),
-                        PhraseSpec("and far away!", 1.08f, intArrayOf(62, 62, 60), intArrayOf(1, 1, 2), G_MAJ)
+                        PhraseSpec("Over the hill", listOf(sn("O", 65, 1, 'o'), sn("ver", 65, 1, 'e'), sn("the", 64, 1, 'e'), sn("hill", 64, 1, 'i')), F_MAJ),
+                        PhraseSpec("and far away!", listOf(sn("and", 62, 1, 'a'), sn("far", 62, 1, 'a'), sn("a", 60, 1, 'a'), sn("way", 60, 2, 'e')), G_MAJ)
                     )
                 ),
                 LyricBar(
-                    "Mother duck said: Quack, quack, quack, quack!", "Vịt mẹ gọi to: Cạp, cạp, cạp, cạp!",
+                    "Mother duck said: Quack, quack, quack!", "Vịt mẹ gọi to: Cạp, cạp, cạp!",
                     listOf(
-                        PhraseSpec("Mother duck said:", 1.16f, intArrayOf(67, 67, 65, 64), intArrayOf(1, 1, 1, 1), C_MAJ),
-                        PhraseSpec("Quack, quack, quack, quack!", 1.30f, intArrayOf(69, 69, 67, 67), intArrayOf(1, 1, 1, 2), G_MAJ)
+                        PhraseSpec("Mother duck said:", listOf(sn("Mo", 67, 1, 'a'), sn("ther", 67, 1, 'e'), sn("duck", 65, 1, 'a'), sn("said", 64, 1, 'e')), C_MAJ),
+                        PhraseSpec("Quack, quack, quack!", listOf(sn("Quack", 69, 1, 'a'), sn("quack", 69, 1, 'a'), sn("quack", 67, 2, 'a')), G_MAJ)
                     )
                 ),
                 LyricBar(
-                    "And all five little ducks came swimming back!", "Thế là cả năm chú vịt bơi về!",
+                    "And all five ducks came swimming back!", "Thế là cả năm chú vịt bơi về!",
                     listOf(
-                        PhraseSpec("And all five little ducks", 1.18f, intArrayOf(60, 64, 67, 69, 67), intArrayOf(1, 1, 1, 1, 1), C_MAJ),
-                        PhraseSpec("came swimming back!", 1.08f, intArrayOf(65, 64, 62, 60), intArrayOf(1, 1, 1, 2), G_MAJ)
+                        PhraseSpec("And all five ducks", listOf(sn("And", 60, 1, 'a'), sn("all", 64, 1, 'o'), sn("five", 67, 1, 'i'), sn("ducks", 69, 1, 'a')), C_MAJ),
+                        PhraseSpec("came swimming back!", listOf(sn("came", 67, 1, 'e'), sn("swim", 65, 1, 'i'), sn("ming", 64, 1, 'i'), sn("back", 60, 2, 'a')), G_MAJ)
                     )
                 )
             )
@@ -280,22 +275,22 @@ class SingAlongActivity : AppCompatActivity() {
                 LyricBar(
                     "If you're happy and you know it, clap your hands!", "Nếu bạn thấy vui hãy vỗ đôi bàn tay!",
                     listOf(
-                        PhraseSpec("If you're happy and you know it,", 1.14f, intArrayOf(60, 60, 65, 65, 65, 65, 65), intArrayOf(1, 1, 1, 1, 1, 1, 1), F_MAJ),
-                        PhraseSpec("clap your hands!", 1.26f, intArrayOf(64, 65, 67), intArrayOf(1, 1, 2), C_MAJ)
+                        PhraseSpec("If you're happy and you know it,", listOf(sn("If", 60, 1, 'i'), sn("you're", 60, 1, 'u'), sn("hap", 65, 1, 'a'), sn("py", 65, 1, 'i'), sn("and", 65, 1, 'a'), sn("you", 65, 1, 'u'), sn("know", 65, 1, 'o'), sn("it", 65, 1, 'i')), F_MAJ),
+                        PhraseSpec("clap your hands!", listOf(sn("clap", 64, 1, 'a'), sn("your", 65, 1, 'o'), sn("hands", 67, 2, 'a')), C_MAJ)
                     )
                 ),
                 LyricBar(
                     "If you're happy and you know it, smile so bright!", "Nếu bạn thấy vui hãy cười thật tươi!",
                     listOf(
-                        PhraseSpec("If you're happy and you know it,", 1.16f, intArrayOf(60, 60, 67, 67, 67, 67, 67), intArrayOf(1, 1, 1, 1, 1, 1, 1), C_MAJ),
-                        PhraseSpec("smile so bright!", 1.28f, intArrayOf(65, 67, 69), intArrayOf(1, 1, 2), F_MAJ)
+                        PhraseSpec("If you're happy and you know it,", listOf(sn("If", 60, 1, 'i'), sn("you're", 60, 1, 'u'), sn("hap", 67, 1, 'a'), sn("py", 67, 1, 'i'), sn("and", 67, 1, 'a'), sn("you", 67, 1, 'u'), sn("know", 67, 1, 'o'), sn("it", 67, 1, 'i')), C_MAJ),
+                        PhraseSpec("smile so bright!", listOf(sn("smile", 65, 1, 'i'), sn("so", 67, 1, 'o'), sn("bright", 69, 2, 'i')), F_MAJ)
                     )
                 ),
                 LyricBar(
                     "If you're happy and you know it, jump up high!", "Nếu bạn thấy vui hãy nhảy thật cao!",
                     listOf(
-                        PhraseSpec("If you're happy and you know it,", 1.18f, intArrayOf(69, 69, 70, 70, 70, 70, 65), intArrayOf(1, 1, 1, 1, 1, 1, 1), F_MAJ),
-                        PhraseSpec("jump up high!", 1.24f, intArrayOf(69, 67, 65), intArrayOf(1, 1, 2), C_MAJ)
+                        PhraseSpec("If you're happy and you know it,", listOf(sn("If", 69, 1, 'i'), sn("you're", 69, 1, 'u'), sn("hap", 70, 1, 'a'), sn("py", 70, 1, 'i'), sn("and", 70, 1, 'a'), sn("you", 70, 1, 'u'), sn("know", 65, 1, 'o'), sn("it", 65, 1, 'i')), F_MAJ),
+                        PhraseSpec("jump up high!", listOf(sn("jump", 69, 1, 'a'), sn("up", 67, 1, 'a'), sn("high", 65, 2, 'i')), C_MAJ)
                     )
                 )
             )
@@ -307,22 +302,22 @@ class SingAlongActivity : AppCompatActivity() {
                 LyricBar(
                     "The wheels on the bus go round and round,", "Bánh xe buýt quay tròn quay tròn,",
                     listOf(
-                        PhraseSpec("The wheels on the bus", 1.12f, intArrayOf(60, 65, 65, 65, 65), intArrayOf(1, 1, 1, 1, 1), F_MAJ),
-                        PhraseSpec("go round and round,", 1.24f, intArrayOf(69, 72, 69, 65), intArrayOf(1, 1, 1, 2), C_MAJ)
+                        PhraseSpec("The wheels on the bus", listOf(sn("The", 60, 1, 'e'), sn("wheels", 65, 1, 'i'), sn("on", 65, 1, 'o'), sn("the", 65, 1, 'e'), sn("bus", 65, 1, 'a')), F_MAJ),
+                        PhraseSpec("go round and round,", listOf(sn("go", 69, 1, 'o'), sn("round", 72, 1, 'a'), sn("and", 69, 1, 'a'), sn("round", 65, 2, 'a')), C_MAJ)
                     )
                 ),
                 LyricBar(
                     "Round and round, round and round!", "Quay tròn đều trên phố xinh!",
                     listOf(
-                        PhraseSpec("Round and round,", 1.20f, intArrayOf(67, 64, 60), intArrayOf(1, 1, 2), C_MAJ),
-                        PhraseSpec("round and round!", 1.28f, intArrayOf(72, 69, 65), intArrayOf(1, 1, 2), F_MAJ)
+                        PhraseSpec("Round and round,", listOf(sn("Round", 67, 1, 'a'), sn("and", 64, 1, 'a'), sn("round", 60, 2, 'a')), C_MAJ),
+                        PhraseSpec("round and round!", listOf(sn("round", 72, 1, 'a'), sn("and", 69, 1, 'a'), sn("round", 65, 2, 'a')), F_MAJ)
                     )
                 ),
                 LyricBar(
-                    "The horn on the bus goes beep, beep, beep,", "Còi xe buýt kêu bíp, bíp, bíp,",
+                    "The horn on the bus goes beep, beep, beep!", "Còi xe buýt kêu bíp, bíp, bíp!",
                     listOf(
-                        PhraseSpec("The horn on the bus", 1.14f, intArrayOf(60, 65, 65, 65, 65), intArrayOf(1, 1, 1, 1, 1), F_MAJ),
-                        PhraseSpec("goes beep, beep, beep!", 1.30f, intArrayOf(69, 72, 69, 65), intArrayOf(1, 1, 1, 2), C_MAJ)
+                        PhraseSpec("The horn on the bus", listOf(sn("The", 60, 1, 'e'), sn("horn", 65, 1, 'o'), sn("on", 65, 1, 'o'), sn("the", 65, 1, 'e'), sn("bus", 65, 1, 'a')), F_MAJ),
+                        PhraseSpec("goes beep, beep, beep!", listOf(sn("goes", 69, 1, 'o'), sn("beep", 72, 1, 'i'), sn("beep", 69, 1, 'i'), sn("beep", 65, 2, 'i')), C_MAJ)
                     )
                 )
             )
@@ -334,22 +329,22 @@ class SingAlongActivity : AppCompatActivity() {
                 LyricBar(
                     "Baa, baa, black sheep, have you any wool?", "Be be cừu đen ơi, bạn có len không?",
                     listOf(
-                        PhraseSpec("Baa, baa, black sheep,", 1.08f, intArrayOf(60, 60, 67, 67), intArrayOf(1, 1, 1, 1), C_MAJ),
-                        PhraseSpec("have you any wool?", 1.24f, intArrayOf(69, 71, 72, 69, 67), intArrayOf(1, 1, 1, 1, 2), F_MAJ)
+                        PhraseSpec("Baa, baa, black sheep,", listOf(sn("Baa", 60, 1, 'a'), sn("baa", 60, 1, 'a'), sn("black", 67, 1, 'a'), sn("sheep", 67, 1, 'i')), C_MAJ),
+                        PhraseSpec("have you any wool?", listOf(sn("have", 69, 1, 'a'), sn("you", 71, 1, 'u'), sn("a", 72, 1, 'e'), sn("ny", 69, 1, 'i'), sn("wool", 67, 2, 'u')), F_MAJ)
                     )
                 ),
                 LyricBar(
                     "Yes sir, yes sir, three bags full!", "Dạ có ạ, ba túi đầy ắp luôn!",
                     listOf(
-                        PhraseSpec("Yes sir, yes sir,", 1.18f, intArrayOf(65, 65, 64, 64), intArrayOf(1, 1, 1, 1), F_MAJ),
-                        PhraseSpec("three bags full!", 1.06f, intArrayOf(62, 62, 60), intArrayOf(1, 1, 2), G_MAJ)
+                        PhraseSpec("Yes sir, yes sir,", listOf(sn("Yes", 65, 1, 'e'), sn("sir", 65, 1, 'e'), sn("yes", 64, 1, 'e'), sn("sir", 64, 1, 'e')), F_MAJ),
+                        PhraseSpec("three bags full!", listOf(sn("three", 62, 1, 'i'), sn("bags", 62, 1, 'a'), sn("full", 60, 2, 'u')), G_MAJ)
                     )
                 ),
                 LyricBar(
                     "One for the master, one for the dame,", "Một túi cho ông chủ, một túi cho bà,",
                     listOf(
-                        PhraseSpec("One for the master,", 1.20f, intArrayOf(67, 67, 65, 65), intArrayOf(1, 1, 1, 1), C_MAJ),
-                        PhraseSpec("one for the dame,", 1.12f, intArrayOf(64, 64, 62), intArrayOf(1, 1, 2), G_MAJ)
+                        PhraseSpec("One for the master,", listOf(sn("One", 67, 1, 'a'), sn("for", 67, 1, 'o'), sn("the", 65, 1, 'e'), sn("mas", 65, 1, 'a'), sn("ter", 65, 1, 'e')), C_MAJ),
+                        PhraseSpec("one for the dame,", listOf(sn("one", 64, 1, 'a'), sn("for", 64, 1, 'o'), sn("the", 62, 1, 'e'), sn("dame", 62, 2, 'e')), G_MAJ)
                     )
                 )
             )
@@ -361,29 +356,29 @@ class SingAlongActivity : AppCompatActivity() {
                 LyricBar(
                     "Row, row, row your boat,", "Chèo, chèo, chèo chiếc thuyền xinh,",
                     listOf(
-                        PhraseSpec("Row, row,", 1.04f, intArrayOf(60, 60), intArrayOf(2, 2), C_MAJ),
-                        PhraseSpec("row your boat,", 1.14f, intArrayOf(60, 62, 64), intArrayOf(1, 1, 2), C_MAJ)
+                        PhraseSpec("Row, row,", listOf(sn("Row", 60, 2, 'o'), sn("row", 60, 2, 'o')), C_MAJ),
+                        PhraseSpec("row your boat,", listOf(sn("row", 60, 1, 'o'), sn("your", 62, 1, 'o'), sn("boat", 64, 2, 'o')), C_MAJ)
                     )
                 ),
                 LyricBar(
                     "Gently down the stream!", "Nhẹ nhàng xuôi theo dòng suối mát!",
                     listOf(
-                        PhraseSpec("Gently down", 1.18f, intArrayOf(64, 62, 64), intArrayOf(1, 1, 2), C_MAJ),
-                        PhraseSpec("the stream!", 1.26f, intArrayOf(65, 67), intArrayOf(1, 3), G_MAJ)
+                        PhraseSpec("Gently down", listOf(sn("Gent", 64, 1, 'e'), sn("ly", 62, 1, 'i'), sn("down", 64, 2, 'a')), C_MAJ),
+                        PhraseSpec("the stream!", listOf(sn("the", 65, 1, 'e'), sn("stream", 67, 3, 'i')), G_MAJ)
                     )
                 ),
                 LyricBar(
                     "Merrily, merrily, merrily, merrily,", "Vui vẻ, hân hoan, rộn tiếng cười,",
                     listOf(
-                        PhraseSpec("Merrily, merrily,", 1.32f, intArrayOf(72, 72, 72, 67, 67, 67), intArrayOf(1, 1, 1, 1, 1, 1), C_MAJ),
-                        PhraseSpec("merrily, merrily,", 1.20f, intArrayOf(64, 64, 64, 60, 60, 60), intArrayOf(1, 1, 1, 1, 1, 1), C_MAJ)
+                        PhraseSpec("Merrily, merrily,", listOf(sn("Mer", 72, 1, 'e'), sn("ri", 72, 1, 'i'), sn("ly", 72, 1, 'i'), sn("mer", 67, 1, 'e'), sn("ri", 67, 1, 'i'), sn("ly", 67, 1, 'i')), C_MAJ),
+                        PhraseSpec("merrily, merrily,", listOf(sn("mer", 64, 1, 'e'), sn("ri", 64, 1, 'i'), sn("ly", 64, 1, 'i'), sn("mer", 60, 1, 'e'), sn("ri", 60, 1, 'i'), sn("ly", 60, 1, 'i')), C_MAJ)
                     )
                 ),
                 LyricBar(
                     "Life is but a dream!", "Cuộc sống đẹp như một giấc mơ!",
                     listOf(
-                        PhraseSpec("Life is but", 1.16f, intArrayOf(67, 65, 64), intArrayOf(1, 1, 2), G_MAJ),
-                        PhraseSpec("a dream!", 1.04f, intArrayOf(62, 60), intArrayOf(1, 3), C_MAJ)
+                        PhraseSpec("Life is but", listOf(sn("Life", 67, 1, 'i'), sn("is", 65, 1, 'i'), sn("but", 64, 2, 'a')), G_MAJ),
+                        PhraseSpec("a dream!", listOf(sn("a", 62, 1, 'a'), sn("dream", 60, 3, 'i')), C_MAJ)
                     )
                 )
             )
@@ -399,13 +394,13 @@ class SingAlongActivity : AppCompatActivity() {
     private var playing = false
     private var slowMode = false
     private var progressPct = 0
+    private var recordingKidVoice = false
+    private var singScoreBanner: String = ""
 
     private var tvLyricEn: TextView? = null
     private var tvLyricVi: TextView? = null
-    private var tvScoreStatus: TextView? = null
     private var starProgressView: SmilingStarProgressView? = null
-    private var recordingKidVoice = false
-    private var singScoreBanner: String = ""
+    private var tvScoreStatus: TextView? = null
     private var soundwaveView: SoundwaveVisualizerView? = null
     private var mascotView: RobotMascotView? = null
     private var confettiView: ConfettiOverlayView? = null
@@ -477,9 +472,7 @@ class SingAlongActivity : AppCompatActivity() {
                         fullLineEn = bar.fullLineEn,
                         fullLineVi = bar.fullLineVi,
                         charOffsetInLine = offset,
-                        pitchFactor = ps.pitch,
-                        melodyMidi = ps.midi,
-                        noteBeats = ps.beats,
+                        syllableNotes = ps.syllables,
                         chordMidi = ps.chord
                     )
                 )
@@ -564,9 +557,9 @@ class SingAlongActivity : AppCompatActivity() {
             isAppearanceLightNavigationBars = !palette.isDark
         }
         rootLayout.background = GlassThemeEngine.auroraBackground(palette)
-        findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 18f)
-        findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, true)
         val topBar = findViewById<LinearLayout>(R.id.shell_top_bar)
+        topBar.background = GlassThemeEngine.glassCard(palette, density, 18f)
+        findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, true)
         findViewById<TextView>(R.id.shell_title).apply { text = "♪ Hát & Vè Tiếng Anh"; setTextColor(palette.textPrimary) }
         topBar.findViewWithTag<TextView>("sing_star_pill")?.let { topBar.removeView(it) }
         topBar.addView(TextView(this).apply {
@@ -580,7 +573,7 @@ class SingAlongActivity : AppCompatActivity() {
         container.removeAllViews()
         podiumCards.clear()
 
-        // 1. Scrollable Song Selector Pills
+        // 1. Scrollable 3D Song Selector Pills
         val hScroll = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
@@ -618,7 +611,7 @@ class SingAlongActivity : AppCompatActivity() {
             textSize = 13.5f; setTextColor(palette.textSecondary); gravity = Gravity.CENTER; setPadding(0, dp(2), 0, dp(10))
         })
 
-        // 3. Grand Concert Theater Stage (Curtains + Spotlights + Robot Singer + 3 Bouncing Podiums!)
+        // 3. Grand Concert Theater Stage (`bg_theater_stage.webp` + Glossy 3D Robot Singer + 3 Podiums)
         val stageWrap = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(208)).apply { bottomMargin = dp(12) }
         }
@@ -628,19 +621,21 @@ class SingAlongActivity : AppCompatActivity() {
 
         val castRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
-            setPadding(dp(12), dp(16), dp(12), dp(16))
+            setPadding(dp(12), dp(16), dp(12), dp(14))
             layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
         }
         val bot = RobotMascotView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(92), dp(102)).apply { marginEnd = dp(8) }
+            layoutParams = LinearLayout.LayoutParams(dp(102), dp(112)).apply { marginEnd = dp(8) }
             setAccessory(p.equippedAccessory)
+            setRobotColor(p.robotColorId)
+            setShowPedestal(false)
             setMood(if (playing) RobotMascotView.Mood.SINGING else RobotMascotView.Mood.HAPPY)
         }
         bot.setOnClickListener { bot.bounceCheer(); GlassSoundSynth.play(GlassSoundSynth.Kind.BADGE) }
         mascotView = bot
         castRow.addView(bot)
 
-        val podiumColors = listOf(0, 2, 3) // Sky, Sunny Gold, Berry Pink podiums!
+        val podiumColors = listOf(0, 2, 3)
         song.artKeys.forEachIndexed { idx, ak ->
             val podCol = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
@@ -659,7 +654,6 @@ class SingAlongActivity : AppCompatActivity() {
             }
             podiumCards.add(card)
             podCol.addView(card)
-            // Colorful 3D Stage Podium Base
             podCol.addView(View(this).apply {
                 background = GlassThemeEngine.candyCard(podiumColors[idx % podiumColors.size], palette.copy(isDark = false), density, 8f)
                 layoutParams = LinearLayout.LayoutParams(dp(64), dp(16 + (idx % 2) * 8)).apply { topMargin = dp(2) }
@@ -669,7 +663,7 @@ class SingAlongActivity : AppCompatActivity() {
         stageWrap.addView(castRow)
         container.addView(stageWrap)
 
-        // 4. Sleek Dark-Frosted Starry Karaoke Card seamlessly paired with the Concert Stage (Matches Sketch!)
+        // 4. Sleek Dark-Frosted Starry Karaoke Card + SmilingStarProgressView + 4 Mode Pills
         val wrap = FrameLayout(this).apply {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
         }
@@ -691,20 +685,15 @@ class SingAlongActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         }
 
-        // Golden "HÁT TIẾNG ANH · KARAOKE 🎤" Badge
         lyricCard.addView(TextView(this).apply {
             text = "HÁT TIẾNG ANH · KARAOKE 🎤"
             textSize = 11.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
             setTextColor(Color.parseColor("#78350F"))
-            background = GradientDrawable().apply {
-                cornerRadius = 12f * density
-                setColor(Color.parseColor("#FDE68A"))
-            }
+            background = GradientDrawable().apply { cornerRadius = 12f * density; setColor(Color.parseColor("#FDE68A")) }
             setPadding(dp(12), dp(3), dp(12), dp(4))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
         })
 
-        // Live 24-Bar Rainbow Soundwave
         val swView = SoundwaveVisualizerView(this).apply {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(42)).apply { bottomMargin = dp(8) }
             setPlaying(playing || recordingKidVoice)
@@ -728,7 +717,6 @@ class SingAlongActivity : AppCompatActivity() {
         lyricCard.addView(tvEn)
         lyricCard.addView(tvVi)
 
-        // Custom Glowing Smiling-Star Progress Bar!
         val spv = SmilingStarProgressView(this).apply {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(34)).apply { bottomMargin = dp(4) }
             setProgressPct(progressPct)
@@ -736,12 +724,11 @@ class SingAlongActivity : AppCompatActivity() {
         starProgressView = spv
         lyricCard.addView(spv)
 
-        // Live Status / Score Strip (e.g., "98đ · Tuyệt vời! ⭐")
         val tvSt = TextView(this).apply {
             text = when {
-                recordingKidVoice -> "🔴 ĐANG THU GIỌNG BÉ HÁT (4 giây)..."
+                recordingKidVoice -> "🔴 ĐANG THU GIỌNG BÉ HÁT (3 giây)..."
                 singScoreBanner.isNotBlank() -> singScoreBanner
-                playing -> "♪ Đang hát khóa cao độ Auto-Tune · Nhịp chuẩn 100%"
+                playing -> "♪ Đang hát đúng giai điệu · Khớp 100% nhịp nhạc"
                 else -> "Bấm nút xanh bên dưới để hát cùng Robot Lingua!"
             }
             textSize = 12.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
@@ -751,7 +738,6 @@ class SingAlongActivity : AppCompatActivity() {
         tvScoreStatus = tvSt
         lyricCard.addView(tvSt)
 
-        // 4 Interactive Mode Pills inside Karaoke Console (Matches Sketch!)
         val modeRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
@@ -821,9 +807,9 @@ class SingAlongActivity : AppCompatActivity() {
         wrap.addView(cf)
         container.addView(wrap)
 
-        // 5. Giant Tactile 3D Green "BẮT ĐẦU HÁT ▶" Button (Matches Sketch!)
+        // 5. Giant Tactile 3D Green "BẮT ĐẦU HÁT ▶" Button
         container.addView(TextView(this).apply {
-            text = if (playing) "Dừng hát ⏸ · Đang hát giai điệu ♪" else "BẮT ĐẦU HÁT ▶"
+            text = if (playing) "Dừng hát ⏸ · Đang hát khớp nhạc ♪" else "BẮT ĐẦU HÁT ▶"
             textSize = 18f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
             background = if (playing) GlassThemeEngine.warmButton(density, 22f) else GlassThemeEngine.greenButton(density, 22f)
             setPadding(dp(18), dp(15), dp(18), dp(18))
