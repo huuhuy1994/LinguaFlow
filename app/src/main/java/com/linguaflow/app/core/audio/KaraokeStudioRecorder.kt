@@ -84,7 +84,7 @@ object KaraokeStudioRecorder {
                     SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT
                 ).coerceAtLeast(4096)
 
-                recorder = try {
+                val rec: AudioRecord = try {
                     AudioRecord(
                         MediaRecorder.AudioSource.VOICE_COMMUNICATION,
                         SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, minBuf * 2
@@ -95,8 +95,9 @@ object KaraokeStudioRecorder {
                         SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, minBuf * 2
                     )
                 }
+                recorder = rec
 
-                if (recorder.state != AudioRecord.STATE_INITIALIZED) {
+                if (rec.state != AudioRecord.STATE_INITIALIZED) {
                     recording = false
                     mainHandler.post { onStopped(TakeSummary(false, 0, 0f, 0)) }
                     return@execute
@@ -104,20 +105,20 @@ object KaraokeStudioRecorder {
 
                 try {
                     if (AcousticEchoCanceler.isAvailable()) {
-                        aec = AcousticEchoCanceler.create(recorder.audioSessionId)?.apply { enabled = true }
+                        aec = AcousticEchoCanceler.create(rec.audioSessionId)?.apply { enabled = true }
                     }
                     if (NoiseSuppressor.isAvailable()) {
-                        ns = NoiseSuppressor.create(recorder.audioSessionId)?.apply { enabled = true }
+                        ns = NoiseSuppressor.create(rec.audioSessionId)?.apply { enabled = true }
                     }
                 } catch (_: Throwable) {}
 
                 val tmp = File(outFile.parentFile, "${outFile.name}.tmp")
                 val buf = ByteArray(2048)
-                recorder.startRecording()
+                rec.startRecording()
 
                 BufferedOutputStream(FileOutputStream(tmp)).use { bos ->
                     while (recording && (System.currentTimeMillis() - startMs) < MAX_RECORD_MS) {
-                        val n = recorder.read(buf, 0, buf.size)
+                        val n = rec.read(buf, 0, buf.size)
                         if (n > 0) {
                             bos.write(buf, 0, n)
                             totalBytes += n
@@ -137,7 +138,7 @@ object KaraokeStudioRecorder {
                     }
                     bos.flush()
                 }
-                try { recorder.stop() } catch (_: Throwable) {}
+                try { rec.stop() } catch (_: Throwable) {}
 
                 val durSec = ((totalBytes / (SAMPLE_RATE * 2L))).toInt().coerceAtLeast(0)
                 val ratio = if (totalChunks > 0) activeChunks.toFloat() / totalChunks.toFloat() else 0f
@@ -188,7 +189,7 @@ object KaraokeStudioRecorder {
                 val minBuf = AudioTrack.getMinBufferSize(
                     SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT
                 ).coerceAtLeast(4096)
-                track = AudioTrack.Builder()
+                val builtTrack = AudioTrack.Builder()
                     .setAudioAttributes(
                         AudioAttributes.Builder()
                             .setUsage(AudioAttributes.USAGE_MEDIA)
@@ -205,8 +206,9 @@ object KaraokeStudioRecorder {
                     .setBufferSizeInBytes(minBuf * 2)
                     .setTransferMode(AudioTrack.MODE_STREAM)
                     .build()
-                activePlaybackTrack = track
-                track.play()
+                track = builtTrack
+                activePlaybackTrack = builtTrack
+                builtTrack.play()
 
                 val buf = ByteArray(4096)
                 BufferedInputStream(FileInputStream(f)).use { bis ->
@@ -221,7 +223,7 @@ object KaraokeStudioRecorder {
                             buf[i + 1] = ((boosted shr 8) and 0xFF).toByte()
                             i += 2
                         }
-                        track.write(buf, 0, n)
+                        builtTrack.write(buf, 0, n)
                     }
                 }
             } catch (_: Throwable) {
