@@ -933,6 +933,34 @@ class MainActivity : AppCompatActivity() {
     }
 
     // =========================================================================
+    private fun onLinguaReply(replyEn: String, totalTopics: Int, totalTurns: Int) {
+        GlassSoundSynth.play(GlassSoundSynth.Kind.CORRECT, 2)
+        speech.speakEnglish(replyEn)
+        ProfileManager.markDailyQuestStep(2)
+        ProfileManager.recordSkillProgress(speak = 3)
+        ProfileManager.addXp(10)
+
+        linguaTurnIdx++
+        if (linguaTurnIdx >= totalTurns) {
+            linguaTurnIdx = 0
+            linguaTopicIdx = (linguaTopicIdx + 1) % totalTopics.coerceAtLeast(1)
+            val p = ProfileManager.getActiveProfile()
+            p.starsBank += 2; p.petXp += 10; ProfileManager.save()
+            GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
+            Toast.makeText(this, "Tuyệt vời quá! Bé nói tiếng Anh thật giỏi (+2 ⭐)", Toast.LENGTH_SHORT).show()
+        }
+        mainHandler.postDelayed({
+            if (!isFinishing && !isDestroyed) {
+                renderAll()
+                val ts = ExerciseBankRepository.getAllAiTalkTopics()
+                val nextT = ts.getOrNull(linguaTopicIdx % ts.size.coerceAtLeast(1))
+                val nextTr = nextT?.turns?.getOrNull(linguaTurnIdx)
+                nextTr?.let { q ->
+                    mainHandler.postDelayed({ if (!isFinishing && currentTab == 2) speech.speakEnglish(q.robotEn) }, 450L)
+                }
+            }
+        }, 1200L)
+    }
     // BEDTIME LOCK (21:00–06:30) & DAILY SCREEN CAP CALM NIGHT SCREEN
     // =========================================================================
     private fun renderSleepLockScreen(palette: GlassThemeEngine.Palette, isBedtime: Boolean) {
