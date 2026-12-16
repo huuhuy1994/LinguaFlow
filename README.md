@@ -1,13 +1,22 @@
-# LinguaFlow Kids v9.0.0 — Robot Lingua 3D Sứ Bóng Giao Tiếp · Toàn Bộ Giao Diện Nổi Khối 3D · Bộ Hát LPC Khóa Cao Độ Khớp 100% Nhịp Nhạc
+# LinguaFlow Kids v9.1.0 — Trình Phát MP3/OGG 2 Chế Độ (Ca Sĩ & Beat) · Phòng Thu Bé Tự Hát Có Nhạc Nền · Đại Tu Toàn Bộ 12 Lỗi Giao Diện & Chức Năng
 
-Phiên bản flagship **v9.0.0** (`versionCode = 90000`), giữ nguyên `applicationId = com.linguaflow.app` và khóa ký cố định `app/linguaflow-signing.jks` để cài đè trực tiếp không mất sao vàng hay tiến độ của bé.
+Phiên bản **v9.1.0** (`versionCode = 90100`), giữ nguyên `applicationId = com.linguaflow.app` và khóa ký cố định `app/linguaflow-signing.jks` để cài đè trực tiếp không mất sao vàng hay tiến độ của bé.
 
-## Toàn bộ nâng cấp trong v9.0.0
-1. **Bộ Hát Khóa Cao Độ LPC (`PitchLockedVocalVocoder` + `KidsSingEngine v9.0`):**
-   - Đồng bộ 1–1 từng âm tiết với từng nốt nhạc MIDI và trường độ phách trên cả 10 bài hát thiếu nhi.
-   - Tách bỏ ngữ điệu đọc phẳng bằng **Levinson–Durbin LPC bậc 14** và phát lại bằng xung thanh quản Rosenberg khóa chính xác vào tần số nốt nhạc (có lướt nốt `portamento 28ms`, rung ngân `vibrato 5,4 Hz` và kéo ngân nguyên âm cuối câu), trộn chung vào 1 luồng `AudioTrack` duy nhất với nhạc đệm (`0 ms` lệch nhịp) và dựng sẵn câu kế tiếp chạy song song.
-2. **Robot Lingua 3D Sứ Bóng & Giao Tiếp Tương Tác (`RobotMascotView v9.0` + `linguaflow_art_25d_v90.zip`):**
-   - Gồm **6 tư thế Robot 3D sứ bóng** tách nền trong suốt (`robot_3d_happy/star/singing/listening/tickle/sleepy`) đứng trên bục xanh nổi khối 3D có bóng tiếp xúc, nghiêng theo cảm biến cầm máy, hỗ trợ chạm **Cù lét 😄 · Đập tay ✋ · Đố vui 🎲**, **Nhại giọng Robot vui (`Voice Echo Buddy`)** và **4 màu vỏ sứ 3D + Cánh Thiên Thần 3D**.
-3. **Hệ Thống Nổi Khối 3D Toàn Ứng Dụng (`ToyCardDrawable` + `GlassTouchHelper`):**
-   - Đế khối đúc dày `6.5–7.5dp`, viền sáng phản quang trên, bóng đổ mềm, nhấn lún vật lý `4.5dp` kèm lò xo đàn hồi, hình minh họa nhô khỏi khung và phân tầng nổi–chìm khi chọn đáp án.
-4. **4 Tính Năng Mới:** **`Lingua Says!`** (24 lệnh vận động giọng nói), **`Voice Echo Buddy`**, **`Vòng Quay Kho Báu 3D Hằng Ngày`** (`LuckyWheelActivity`) và **`Xưởng Đổi Màu Robot 3D`**.
+## 1. Trình phát MP3/OGG & Phòng thu Karaoke cho Bé (`SongAudioManager` + `KaraokeStudioRecorder`)
+- **2 chế độ phát thật tách biệt:** `🎤 Ca sĩ hát` (MP3/OGG có lời) và `🎹 Nhạc Beat` (MP3/OGG không lời), kèm nút `🐢 Chậm 0.78x` giữ nguyên tông giọng (`PlaybackParams`) và tự dùng nhạc nền Piano/Ukulele/Xylophone sẵn có nếu bài chưa nạp file.
+- **Chế độ `🎙️ Bé hát + Beat` thu cả bài:** Phát nhạc nền Beat dịu 58% xuyên suốt cả bài trong khi thu giọng bé không giới hạn 3 giây (tối đa 180 giây) với bộ khử vang phần cứng AEC, sau đó phát lại giọng bé hòa cùng nhạc nền.
+- **Nút `📂 Nạp MP3` ngay trên thanh đỉnh Hát & Vè:** Bố mẹ nạp trực tiếp file MP3/OGG/M4A/WAV (Ca sĩ + Beat + file lời `.LRC` tùy chọn) tải từ mạng về máy cho từng bài hát.
+
+## 2. Toàn bộ 12 lỗi giao diện & chức năng đã xử lý triệt để
+1. `ToyCardDrawable`: tự động co tỷ lệ đế 3D `<= 16%` chiều cao view để chip nhỏ và `EditText` không bị đè chữ.
+2. `AudioBathActivity`: sửa dứt điểm lỗi chữ trắng trên nền trắng ở chế độ sáng bằng bảng màu đêm dịu mắt riêng.
+3. `MainActivity` Tab `Lingua`: đưa khung thoại câu hỏi lên toàn chiều ngang phía trên Robot 3D, không còn bị ép rớt chữ.
+4. `MainActivity`: khóa nút mở Góc Phụ Huynh trong hộp đổi hồ sơ bằng `ParentGateDialog`.
+5. `RobotMascotView`: phân tách chuẩn `ACTION_DOWN → ACTION_UP` cho vùng chạm Đập tay / Cù lét / Cổ vũ.
+6. `StickerSceneActivity` & `BubblePopActivity`: chặn `ScrollView` cướp cử chỉ khi kéo Sticker hoặc bấm Bong bóng.
+7. `LessonActivity`: thẻ lót 3D co giãn theo thẻ chính + đồng bộ màu vỏ Robot.
+8. `ExerciseActivity`: chống cộng trùng sao kết quả, gắn hiệu ứng lún 3D cho mọi nút và phân tầng nổi–chìm lưới `2×2`.
+9. `MemoryFlipActivity`: thêm `deckGen` chống lỗi đồng hồ úp thẻ khi bấm Chơi lại + hoàn thiện đủ 2 nhịp xoay 3D.
+10. `PlacementTestActivity`: chống bấm đúp, cố định thứ tự đáp án và khóa cộng sao 1 lần.
+11. `LuckyWheelActivity`: hủy animator khi đóng màn hình + cân bằng 1 lượt quay miễn phí/ngày (`-3 ⭐` lượt thêm).
+12. `SettingsActivity`, `CertificateGenerator` & `activity_scroll_shell.xml`: thay toàn bộ `AlertDialog` xám sang `StorybookDialog`, đổi thanh kéo thừa thành tốc độ đọc + công tắc rung 3D và phủ nền trời `bg_home_sky` đồng nhất toàn bộ 22 màn hình.
