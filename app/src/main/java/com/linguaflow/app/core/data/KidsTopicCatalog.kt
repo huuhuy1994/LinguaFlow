@@ -75,7 +75,7 @@ object KidsTopicCatalog {
                 "traffic_safety", "traffic_roads", "traffic_special", "vehicles", "town", "directions",
                 "fruits", "fruits_tropical", "vegetables", "food", "treats_drinks", "icecream", "cooking", "kitchen_fun",
                 "home", "home_furniture", "clothes", "clothes_more", "hygiene", "routine",
-                "school", "school_tools", "library", "toys", "toys_more", "grocery"
+                "school", "school_tools", "library", "toys", "toys_more", "grocery", "bath_time"
             )
         ),
         TopicCluster(
@@ -101,7 +101,7 @@ object KidsTopicCatalog {
             miniLabId = null,
             miniLabLabel = null,
             lessonIds = listOf(
-                "weather", "seasons", "rainyday", "nature", "nature_earth", "nature_flowers", "garden", "park", "camping", "camp_adventure",
+                "weather", "seasons", "rainyday", "weather_clothes", "picnic", "nature", "nature_earth", "nature_flowers", "garden", "park", "camping", "camp_adventure",
                 "space", "planets", "science", "technology", "tech_kids", "coding", "robotics", "inventions", "chemistry",
                 "health", "firstaid", "environment", "renewable", "climate", "disasters", "countries", "history", "landmarks", "olympics", "chess", "art"
             )
