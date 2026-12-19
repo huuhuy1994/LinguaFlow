@@ -377,7 +377,7 @@ class MainActivity : AppCompatActivity() {
 
         val bubble = TextView(this).apply {
             text = "Bài tiếp: ${nextLesson.vi}"
-            textSize = 14f; setTypeface(null, Typeface.BOLD)
+            textSize = 15.5f; setTypeface(null, Typeface.BOLD)
             setTextColor(GlassThemeEngine.candyPalette(0, palette.isDark).titleInk)
             maxLines = 1
             setPadding(dp(2), 0, 0, dp(6))
@@ -464,11 +464,11 @@ class MainActivity : AppCompatActivity() {
         })
         wheelBanner.addView(TextView(this).apply {
             text = if (p.lastLuckyWheelDate == ProfileManager.todayKey()) "Vòng Quay Kho Báu 3D · Quay thêm! 🎡" else "🎁 Vòng Quay Kho Báu 3D Hằng Ngày (Miễn phí!)"
-            textSize = 13f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#78350F"))
+            textSize = 14.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#78350F"))
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
         wheelBanner.addView(TextView(this).apply {
-            text = "Quay ▶"; textSize = 12.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE)
+            text = "Quay ▶"; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE)
             background = GlassThemeEngine.warmButton(density, 12f)
             setPadding(dp(10), dp(5), dp(10), dp(6))
         })
@@ -512,12 +512,12 @@ class MainActivity : AppCompatActivity() {
                     bindSpec("ART:${cl.coverArtKey}", "🌟", palette.isDark)
                 })
                 tile.addView(TextView(this).apply {
-                    text = cl.titleVi; textSize = 14.5f; setTypeface(null, Typeface.BOLD)
+                    text = cl.titleVi; textSize = 16f; setTypeface(null, Typeface.BOLD)
                     setTextColor(candy.titleInk); gravity = Gravity.CENTER; maxLines = 1
                 })
                 tile.addView(TextView(this).apply {
                     text = "$doneInCluster/${cl.lessonIds.size} bài ⭐"
-                    textSize = 12f; setTypeface(null, Typeface.BOLD)
+                    textSize = 13.5f; setTypeface(null, Typeface.BOLD)
                     setTextColor(candy.badgeBg); gravity = Gravity.CENTER; setPadding(0, dp(2), 0, 0)
                 })
                 row.addView(tile)
@@ -620,7 +620,7 @@ class MainActivity : AppCompatActivity() {
         ).forEachIndexed { idx, (lid, lbl, cIdx) ->
             val candy = GlassThemeEngine.candyPalette(cIdx, palette.isDark)
             labRow.addView(TextView(this).apply {
-                text = lbl; textSize = 13f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(candy.titleInk)
+                text = lbl; textSize = 14.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(candy.titleInk)
                 background = GlassThemeEngine.candyCard(cIdx, palette, density, 14f); setPadding(dp(6), dp(12), dp(6), dp(14))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (idx < 2) marginEnd = dp(6) }
                 GlassTouchHelper.attachSpring(this)
@@ -679,7 +679,7 @@ class MainActivity : AppCompatActivity() {
         })
         headRow.addView(TextView(this).apply {
             text = "🐾 Tủ đồ 3D"
-            textSize = 13.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE)
+            textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE)
             background = GlassThemeEngine.pinkButton(density, 16f)
             setPadding(dp(14), dp(8), dp(14), dp(10))
             GlassTouchHelper.attachSpring(this)
@@ -699,7 +699,7 @@ class MainActivity : AppCompatActivity() {
             if (idx < topics.size) {
                 val sel = (linguaTopicIdx % topics.size) == idx
                 chipRow.addView(TextView(this).apply {
-                    text = lbl; textSize = 12.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; maxLines = 1
+                    text = lbl; textSize = 14f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; maxLines = 1
                     setTextColor(if (sel) Color.WHITE else palette.textPrimary)
                     background = GlassThemeEngine.chipBg(palette, sel, density)
                     setPadding(dp(4), dp(8), dp(4), dp(10))
@@ -735,14 +735,14 @@ class MainActivity : AppCompatActivity() {
             text = turn.robotEn; textSize = 17f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#1E3A8A")); gravity = Gravity.CENTER
         }
         val tvVi = TextView(this).apply {
-            text = "(${turn.robotVi})"; textSize = 13f; setTextColor(Color.parseColor("#475569")); gravity = Gravity.CENTER; setPadding(0, dp(3), 0, dp(4))
+            text = "(${turn.robotVi})"; textSize = 14.5f; setTextColor(Color.parseColor("#475569")); gravity = Gravity.CENTER; setPadding(0, dp(3), 0, dp(4))
         }
         tvRobotEnRef = tvEn
         tvRobotViRef = tvVi
         speechCol.addView(tvEn)
         speechCol.addView(tvVi)
         speechCol.addView(TextView(this).apply {
-            text = "🔊 Chạm để nghe Lingua nói"; textSize = 11.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#2563EB")); gravity = Gravity.CENTER
+            text = "🔊 Chạm để nghe Lingua nói"; textSize = 13f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#2563EB")); gravity = Gravity.CENTER
         })
         contentContainer.addView(speechCol)
 
@@ -782,7 +782,7 @@ class MainActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(dp(122), LinearLayout.LayoutParams.WRAP_CONTENT)
         }
         fun makeBubblePill(label: String, cIdx: Int, onTap: () -> Unit) = TextView(this).apply {
-            text = label; textSize = 13f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+            text = label; textSize = 14.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
             setTextColor(GlassThemeEngine.candyPalette(cIdx, palette.isDark).titleInk)
             background = GlassThemeEngine.candyCard(cIdx, palette, density, 16f)
             setPadding(dp(10), dp(9), dp(10), dp(12))
@@ -846,7 +846,7 @@ class MainActivity : AppCompatActivity() {
                 bindSpec(hint.visualSpec, "💬", false)
             })
             card.addView(TextView(this).apply {
-                text = hint.en; textSize = 12.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+                text = hint.en; textSize = 14f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
                 setTextColor(candy.titleInk); maxLines = 2
             })
             ansRow.addView(card)
@@ -892,7 +892,7 @@ class MainActivity : AppCompatActivity() {
         // Voice Echo Buddy Button
         contentContainer.addView(TextView(this).apply {
             text = "🤖 Nhại giọng vui cùng Lingua (Thu 3s & Nhại giọng Robot)"
-            textSize = 13f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            textSize = 14.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
             background = GlassThemeEngine.accentButton(palette, density, 16f)
             setPadding(dp(12), dp(10), dp(12), dp(12))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }
@@ -923,7 +923,7 @@ class MainActivity : AppCompatActivity() {
         if (ProfileManager.geminiApiKey.isNotBlank()) {
             contentContainer.addView(TextView(this).apply {
                 text = "Trò chuyện AI mở rộng (Gemini) ✨"
-                textSize = 13.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+                textSize = 15f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
                 setTextColor(palette.accentEnd); setPadding(dp(12), dp(10), dp(12), dp(4))
                 setOnClickListener { startActivity(Intent(this@MainActivity, AiTalkActivity::class.java)) }
             })
@@ -976,7 +976,7 @@ class MainActivity : AppCompatActivity() {
         val desc = if (isBedtime) "Đến giờ đi ngủ (${ProfileManager.bedtimeStartHour}:00 – ${ProfileManager.bedtimeEndHour}:30). Bé có thể nghe 'Tắm Tiếng Anh' dịu nhẹ tự động tắt nhé!"
         else "Đôi mắt bé cần nghỉ ngơi! Hẹn gặp bé ngày mai để mở thêm rương kho báu nhé!"
         card.addView(TextView(this).apply { text = title; textSize = 20f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(0, dp(10), 0, dp(6)) })
-        card.addView(TextView(this).apply { text = desc; textSize = 14.5f; setTextColor(Color.parseColor("#CBD5E1")); gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(16)) })
+        card.addView(TextView(this).apply { text = desc; textSize = 16f; setTextColor(Color.parseColor("#CBD5E1")); gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(16)) })
         card.addView(TextView(this).apply {
             text = "Nghe 'Tắm Tiếng Anh' ru ngủ"; textSize = 15.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
             background = GlassThemeEngine.accentButton(palette, density, 18f); setPadding(dp(16), dp(14), dp(16), dp(16))
@@ -985,7 +985,7 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener { startActivity(Intent(this@MainActivity, AudioBathActivity::class.java)) }
         })
         card.addView(TextView(this).apply {
-            text = "Phụ huynh mở khóa thêm hôm nay"; textSize = 13.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.parseColor("#93C5FD"))
+            text = "Phụ huynh mở khóa thêm hôm nay"; textSize = 15f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.parseColor("#93C5FD"))
             setPadding(dp(12), dp(16), dp(12), dp(6))
             setOnClickListener {
                 ParentGateDialog.requireGate(this@MainActivity, "Mở khóa thời gian học") {
