@@ -49,8 +49,8 @@ class LinguaFlowCoreTest {
 
     @Test
     fun curriculumLoadsAll110BaseLessonsAnd1400PlusKidsWords() {
-        assertEquals(160, CurriculumRepository.getAllLessons().size)
-        assertEquals(83, CurriculumRepository.getLessonsByGroup("4-6").size)
+        assertEquals(163, CurriculumRepository.getAllLessons().size)
+        assertEquals(86, CurriculumRepository.getLessonsByGroup("4-6").size)
         assertEquals(48, CurriculumRepository.getLessonsByGroup("7-10").size)
         assertEquals(29, CurriculumRepository.getLessonsByGroup("basic").size)
         assertTrue(CurriculumRepository.getAllDictionary().size >= 1400)
@@ -196,7 +196,7 @@ class LinguaFlowCoreTest {
 
         // 4. Verify all 120 lessons in KidsTopicCatalog exist and nextUncompletedLesson works cleanly
         val catalogIds = KidsTopicCatalog.clusters.flatMap { it.lessonIds }.distinct()
-        assertEquals(130, catalogIds.size)
+        assertEquals(133, catalogIds.size)
         catalogIds.forEach { id -> assertNotNull("Missing catalog lesson: $id", CurriculumRepository.getLesson(id)) }
         assertNotNull(KidsTopicCatalog.nextUncompletedLesson(emptySet(), "4-6"))
         assertNotNull(KidsTopicCatalog.randomOtherKidLesson("hello"))
