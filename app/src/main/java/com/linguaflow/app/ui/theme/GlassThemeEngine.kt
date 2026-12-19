@@ -78,21 +78,21 @@ object GlassThemeEngine {
             Palette(
                 isDark = true,
                 isAcrylicFallback = acrylic,
-                bgStart = Color.parseColor("#131B36"),
-                bgMid = Color.parseColor("#1A2447"),
-                bgEnd = Color.parseColor("#141F3D"),
-                cardTop = Color.parseColor("#24325E"),
-                cardBottom = Color.parseColor("#1D284D"),
-                rimTopLeft = Color.parseColor("#3E5494"),
-                rimBottomRight = Color.parseColor("#151E3B"),
-                textPrimary = Color.parseColor("#F8FAFF"),
-                textSecondary = Color.parseColor("#BDD0F7"),
-                accentStart = Color.parseColor("#38BDF8"),
-                accentEnd = Color.parseColor("#2563EB"),
-                successColor = Color.parseColor("#22C55E"),
-                dangerColor = Color.parseColor("#FB7185"),
-                warnColor = Color.parseColor("#FBBF24"),
-                navBarBg = Color.parseColor("#1A2342")
+                bgStart = Color.parseColor("#0A1219"),
+                bgMid = Color.parseColor("#12262E"),
+                bgEnd = Color.parseColor("#0B121B"),
+                cardTop = Color.parseColor("#1E363C"),
+                cardBottom = Color.parseColor("#122A30"),
+                rimTopLeft = Color.parseColor("#5EEAD4"),
+                rimBottomRight = Color.parseColor("#0E1B22"),
+                textPrimary = Color.parseColor("#F8FAFC"),
+                textSecondary = Color.parseColor("#9DB0C4"),
+                accentStart = Color.parseColor("#1ED396"),
+                accentEnd = Color.parseColor("#0E9F6E"),
+                successColor = Color.parseColor("#1ED396"),
+                dangerColor = Color.parseColor("#F05252"),
+                warnColor = Color.parseColor("#F59E0B"),
+                navBarBg = Color.parseColor("#122A30")
             )
         } else {
             val (bg1, bg2, bg3, acc1, acc2) = when (ProfileManager.glassPreset) {
@@ -152,8 +152,8 @@ object GlassThemeEngine {
     )
 
     fun glassCard(palette: Palette, density: Float, cornerDp: Float = 22f): Drawable {
-        val lip = if (palette.isDark) Color.parseColor("#111936") else Color.parseColor("#C8DCF7")
-        val border = if (palette.isDark) Color.parseColor("#3C528E") else Color.parseColor("#DCE9FA")
+        val lip = if (palette.isDark) Color.parseColor("#0A1219") else Color.parseColor("#C8DCF7")
+        val border = if (palette.isDark) Color.parseColor("#2DD4BF") else Color.parseColor("#DCE9FA")
         return ToyCardDrawable(
             faceTop = palette.cardTop,
             faceBottom = palette.cardBottom,
