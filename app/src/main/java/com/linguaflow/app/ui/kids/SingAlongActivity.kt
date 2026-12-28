@@ -1,11 +1,11 @@
 package com.linguaflow.app.ui.kids
 
+import com.linguaflow.app.ui.theme.kidsBold
 import android.Manifest
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.content.pm.PackageManager
 import android.graphics.Color
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Bundle
@@ -21,7 +21,7 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
+import com.linguaflow.app.ui.common.KidsActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
@@ -38,7 +38,7 @@ import com.linguaflow.app.ui.theme.GlassThemeEngine
 import com.linguaflow.app.ui.theme.GlassTouchHelper
 import com.linguaflow.app.ui.visual.*
 
-class SingAlongActivity : AppCompatActivity() {
+class SingAlongActivity : KidsActivity() {
 
     private enum class PlayMode { IDLE, VOCAL, BEAT, KID_SINGING, KID_REPLAY }
 
@@ -825,7 +825,7 @@ class SingAlongActivity : AppCompatActivity() {
         val content = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
         content.addView(TextView(this).apply {
             text = "Bài đang chọn: ${song.titleEn}\n\nBố mẹ tải sẵn bài hát MP3/OGG trên mạng về máy rồi nạp vào 2 ô dưới. App lưu ngoại tuyến 100% và tự khớp chữ Karaoke!"
-            textSize = 13f; setTextColor(palette.textSecondary); setPadding(0, 0, 0, dp(10))
+            textSize = 14.5f; setTextColor(palette.textSecondary); setPadding(0, 0, 0, dp(10))
         })
 
         fun addTrackRow(title: String, loaded: Boolean, fileName: String, kind: SongAudioManager.TrackKind) {
@@ -836,16 +836,16 @@ class SingAlongActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
             }
             box.addView(TextView(this).apply {
-                text = title; textSize = 14.5f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary)
+                text = title; textSize = 14.5f; kidsBold(); setTextColor(palette.textPrimary)
             })
             box.addView(TextView(this).apply {
                 text = if (loaded) "✅ Đã nạp: ${fileName.ifBlank { "File MP3/OGG tùy chỉnh" }}" else "Chưa nạp file (đang dùng nhạc sẵn có của app)"
-                textSize = 12f; setTextColor(if (loaded) Color.parseColor("#047857") else palette.textSecondary)
+                textSize = 14.5f; setTextColor(if (loaded) Color.parseColor("#047857") else palette.textSecondary)
                 setPadding(0, dp(2), 0, dp(8))
             })
             val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
             row.addView(TextView(this).apply {
-                text = "📂 Chọn MP3/OGG"; textSize = 13f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                text = "📂 Chọn MP3/OGG"; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
                 background = GlassThemeEngine.accentButton(palette, density, 12f)
                 setPadding(dp(10), dp(8), dp(10), dp(10))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.4f)
@@ -859,7 +859,7 @@ class SingAlongActivity : AppCompatActivity() {
             if (loaded) {
                 row.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(6), 1) })
                 row.addView(TextView(this).apply {
-                    text = "🗑️ Xóa"; textSize = 13f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                    text = "🗑️ Xóa"; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
                     background = GlassThemeEngine.warmButton(density, 12f)
                     setPadding(dp(10), dp(8), dp(10), dp(10))
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.7f)
@@ -879,8 +879,8 @@ class SingAlongActivity : AppCompatActivity() {
         addTrackRow("2. File Nhạc nền Beat không lời (MP3/OGG)", st.hasCustomBeat, st.beatName, SongAudioManager.TrackKind.BEAT)
 
         content.addView(TextView(this).apply {
-            text = if (st.hasCustomLrc) "✅ Đã nạp file lời chuẩn .LRC (Chạm để đổi)" else "📂 Nạp file lời chuẩn mốc thời gian .LRC (Tùy chọn)"
-            textSize = 12.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(palette.textPrimary)
+            text = if (st.hasCustomLrc) "✅ Đã có file lời bài hát (.LRC)" else "📂 Thêm file lời bài hát (.LRC)"
+            textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(palette.textPrimary)
             background = GlassThemeEngine.glassCard(palette, density, 14f)
             setPadding(dp(10), dp(9), dp(10), dp(11))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
@@ -922,7 +922,7 @@ class SingAlongActivity : AppCompatActivity() {
         val topBar = findViewById<LinearLayout>(R.id.shell_top_bar)
         topBar.background = GlassThemeEngine.glassCard(palette, density, 18f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, true)
-        findViewById<TextView>(R.id.shell_title).apply { text = "♪ Hát & Vè"; setTextColor(palette.textPrimary) }
+        findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = "♪ Hát & Vè"; setTextColor(palette.textPrimary) }
 
         topBar.findViewWithTag<View>("sing_mp3_btn")?.let { topBar.removeView(it) }
         topBar.findViewWithTag<View>("sing_star_pill")?.let { topBar.removeView(it) }
@@ -930,7 +930,7 @@ class SingAlongActivity : AppCompatActivity() {
         topBar.addView(TextView(this).apply {
             tag = "sing_mp3_btn"
             text = "📂 Nạp MP3"
-            textSize = 12.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE)
+            textSize = 14.5f; kidsBold(); setTextColor(Color.WHITE)
             background = GlassThemeEngine.pinkButton(density, 14f)
             setPadding(dp(10), dp(6), dp(10), dp(9))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(6) }
@@ -943,7 +943,7 @@ class SingAlongActivity : AppCompatActivity() {
         topBar.addView(TextView(this).apply {
             tag = "sing_star_pill"
             text = "⭐ ${p.starsBank}"
-            textSize = 13f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#92400E"))
+            textSize = 14.5f; kidsBold(); setTextColor(Color.parseColor("#92400E"))
             background = GlassThemeEngine.candyCard(2, palette, density, 14f)
             setPadding(dp(9), dp(5), dp(9), dp(8))
         })
@@ -962,7 +962,7 @@ class SingAlongActivity : AppCompatActivity() {
             val mp3Badge = if (st.hasAnyVocal || st.hasAnyBeat) "🎵 " else ""
             pillRow.addView(TextView(this).apply {
                 text = if (sel) "⭐ $mp3Badge${s.shortTitle}" else "$mp3Badge${s.shortTitle}"
-                textSize = 13f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+                textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER
                 setTextColor(if (sel) Color.WHITE else palette.textPrimary)
                 background = GlassThemeEngine.chipBg(palette, sel, density)
                 setPadding(dp(14), dp(8), dp(14), dp(12))
@@ -984,7 +984,7 @@ class SingAlongActivity : AppCompatActivity() {
 
         container.addView(TextView(this).apply {
             text = song.titleEn
-            textSize = 18.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor(if (palette.isDark) "#FDE047" else "#1E3A8A")); gravity = Gravity.CENTER
+            textSize = 18.5f; kidsBold(); setTextColor(Color.parseColor(if (palette.isDark) "#FDE047" else "#1E3A8A")); gravity = Gravity.CENTER
         })
         val trackSummary = when {
             trackStatus.hasAnyVocal && trackStatus.hasAnyBeat -> "🎵 Đã nạp đủ MP3 Ca sĩ & Nhạc nền Beat thật!"
@@ -994,7 +994,7 @@ class SingAlongActivity : AppCompatActivity() {
         }
         container.addView(TextView(this).apply {
             text = trackSummary
-            textSize = 12.5f; setTypeface(null, Typeface.BOLD)
+            textSize = 14.5f; kidsBold()
             setTextColor(if (trackStatus.hasAnyVocal || trackStatus.hasAnyBeat) Color.parseColor("#047857") else palette.textSecondary)
             gravity = Gravity.CENTER; setPadding(0, dp(2), 0, dp(8))
         })
@@ -1083,7 +1083,7 @@ class SingAlongActivity : AppCompatActivity() {
                 PlayMode.KID_REPLAY -> "🔊 ĐANG PHÁT LẠI BÉ HÁT CÙNG NHẠC"
                 else -> "HÁT TIẾNG ANH · KARAOKE MP3/OGG 🎤"
             }
-            textSize = 11.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+            textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER
             setTextColor(Color.parseColor("#78350F"))
             background = GradientDrawable().apply { cornerRadius = 12f * density; setColor(Color.parseColor("#FDE68A")) }
             setPadding(dp(12), dp(3), dp(12), dp(4))
@@ -1100,12 +1100,12 @@ class SingAlongActivity : AppCompatActivity() {
         val firstBar = song.bars.first()
         val tvEn = TextView(this).apply {
             text = firstBar.fullLineEn
-            textSize = 19.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+            textSize = 19.5f; kidsBold(); gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
         }
         val tvVi = TextView(this).apply {
             text = firstBar.fullLineVi
-            textSize = 13f; gravity = Gravity.CENTER; setTextColor(Color.parseColor("#CBD5E1"))
+            textSize = 14.5f; gravity = Gravity.CENTER; setTextColor(Color.parseColor("#CBD5E1"))
             setPadding(0, dp(3), 0, dp(6))
         }
         tvLyricEn = tvEn
@@ -1122,7 +1122,7 @@ class SingAlongActivity : AppCompatActivity() {
 
         val tvSt = TextView(this).apply {
             text = statusBanner.ifBlank { "Chọn 'Ca sĩ hát', 'Nhạc Beat' hoặc 'Bé tự hát' có nhạc nền nhé!" }
-            textSize = 12f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+            textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER
             setTextColor(Color.parseColor("#FDE047"))
             setPadding(0, dp(2), 0, dp(8))
         }
@@ -1134,7 +1134,7 @@ class SingAlongActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         }
         fun makeModePill(label: String, active: Boolean, isLast: Boolean = false, onTap: () -> Unit) = TextView(this).apply {
-            text = label; textSize = 11.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; maxLines = 1
+            text = label; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; maxLines = 2
             setTextColor(if (active) Color.parseColor("#1E293B") else Color.parseColor("#F1F5F9"))
             background = GradientDrawable().apply {
                 cornerRadius = 12f * density
@@ -1145,13 +1145,13 @@ class SingAlongActivity : AppCompatActivity() {
             GlassTouchHelper.attachSpring(this)
             setOnClickListener { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); onTap() }
         }
-        modeRow.addView(makeModePill("🎤 Ca sĩ hát", playMode == PlayMode.VOCAL) {
+        modeRow.addView(makeModePill("🎤 Ca sĩ", playMode == PlayMode.VOCAL) {
             if (playMode == PlayMode.VOCAL) { stopAllAudio(); postRender() } else startTrackMode(PlayMode.VOCAL)
         })
-        modeRow.addView(makeModePill("🎹 Nhạc Beat", playMode == PlayMode.BEAT) {
+        modeRow.addView(makeModePill("🎹 Nhạc", playMode == PlayMode.BEAT) {
             if (playMode == PlayMode.BEAT) { stopAllAudio(); postRender() } else startTrackMode(PlayMode.BEAT)
         })
-        modeRow.addView(makeModePill(if (slowMode) "🐢 0.78x ✓" else "🐢 Chậm", slowMode) {
+        modeRow.addView(makeModePill(if (slowMode) "🐢 Chậm ✓" else "🐢 Chậm", slowMode) {
             slowMode = !slowMode
             Toast.makeText(this@SingAlongActivity, if (slowMode) "Đã bật tốc độ hát chậm 0.78x!" else "Đã về tốc độ chuẩn 1.0x!", Toast.LENGTH_SHORT).show()
             if (playMode == PlayMode.VOCAL || playMode == PlayMode.BEAT) startTrackMode(playMode) else postRender()
@@ -1176,7 +1176,7 @@ class SingAlongActivity : AppCompatActivity() {
         if (isActive) {
             ctaRow.addView(TextView(this).apply {
                 text = if (playMode == PlayMode.KID_SINGING) "⏹ Hát xong rồi · Chấm điểm & Lưu!" else "⏹ Dừng phát nhạc"
-                textSize = 17f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                textSize = 17f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
                 background = GlassThemeEngine.warmButton(density, 20f)
                 setPadding(dp(16), dp(14), dp(16), dp(18))
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
@@ -1192,7 +1192,7 @@ class SingAlongActivity : AppCompatActivity() {
         } else {
             ctaRow.addView(TextView(this).apply {
                 text = "▶ Ca sĩ hát"
-                textSize = 16.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                textSize = 16.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
                 background = GlassThemeEngine.greenButton(density, 20f)
                 setPadding(dp(12), dp(14), dp(12), dp(18))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) }
@@ -1201,7 +1201,7 @@ class SingAlongActivity : AppCompatActivity() {
             })
             ctaRow.addView(TextView(this).apply {
                 text = "🎙️ Bé hát + Beat"
-                textSize = 16.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                textSize = 16.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
                 background = GlassThemeEngine.accentButton(palette, density, 20f)
                 setPadding(dp(12), dp(14), dp(12), dp(18))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.15f)
@@ -1214,7 +1214,7 @@ class SingAlongActivity : AppCompatActivity() {
         if (hasKidTake && !isActive) {
             container.addView(TextView(this).apply {
                 text = "🔊 Nghe lại bản thu bé hát hòa cùng nhạc nền!"
-                textSize = 14.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
                 background = GlassThemeEngine.pinkButton(density, 18f)
                 setPadding(dp(14), dp(12), dp(14), dp(15))
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }

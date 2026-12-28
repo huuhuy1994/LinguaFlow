@@ -1,14 +1,14 @@
 package com.linguaflow.app.ui.kids
 
+import com.linguaflow.app.ui.theme.kidsBold
 import android.graphics.Color
-import android.graphics.Typeface
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
+import com.linguaflow.app.ui.common.KidsActivity
 import androidx.core.view.WindowCompat
 import com.linguaflow.app.R
 import com.linguaflow.app.core.audio.GlassSoundSynth
@@ -22,11 +22,13 @@ import com.linguaflow.app.ui.visual.ConfettiOverlayView
 import com.linguaflow.app.ui.visual.LetterTracingView
 import com.linguaflow.app.ui.visual.SmartVisualCardView
 
-class LetterTracingActivity : AppCompatActivity() {
+class LetterTracingActivity : KidsActivity() {
     private lateinit var speech: NativeSpeechEngine
     private lateinit var rootLayout: LinearLayout
     private lateinit var container: LinearLayout
-    private val items = (('A'..'Z').map { it.toString() } + (0..10).map { it.toString() })
+    private val items = ('A'..'Z').map { it.toString() } + ('a'..'z').map { it.toString() } + (0..10).map { it.toString() }
+    private val rewarded = mutableSetOf<String>()
+    private val ui by lazy { com.linguaflow.app.ui.common.KidsUi(this) }
     private var idx = 0
     private val density get() = resources.displayMetrics.density
     private fun dp(v: Int): Int = (v * density).toInt()
@@ -51,7 +53,7 @@ class LetterTracingActivity : AppCompatActivity() {
         rootLayout.setBackgroundColor(Color.TRANSPARENT)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 16f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
-        findViewById<TextView>(R.id.shell_title).apply { text = "✍️ Tập tô chữ A–Z & Số 0–10"; setTextColor(palette.textPrimary) }
+        findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = "Tập tô chữ"; setTextColor(palette.textPrimary) }
 
         container.removeAllViews()
         val ch = items[idx]
@@ -59,44 +61,64 @@ class LetterTracingActivity : AppCompatActivity() {
 
         val topCard = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            background = GlassThemeEngine.glassCard(palette, density, 20f); setPadding(dp(14), dp(12), dp(14), dp(12))
+            background = GlassThemeEngine.glassCard(palette, density, 24f); setPadding(dp(12), dp(10), dp(14), dp(15))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
         }
-        topCard.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(92), dp(92)); bindSpec(phonicsMatch?.visualSpec ?: "NUMBER:$ch", phonicsMatch?.emoji ?: "🔢", palette.isDark) })
-        val infoCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(12) } }
-        infoCol.addView(TextView(this).apply { text = if (phonicsMatch != null) "$ch is for ${phonicsMatch.en}" else "Number $ch"; textSize = 19f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary) })
-        infoCol.addView(TextView(this).apply { text = if (phonicsMatch != null) "${phonicsMatch.ipa} · ${phonicsMatch.vi}" else "Tập tô số $ch theo đường nét đứt!"; textSize = 13.5f; setTextColor(palette.textSecondary) })
-        topCard.addView(infoCol)
-        topCard.addView(KidsUiIconView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(46), dp(46)); setIcon("speaker", Color.parseColor("#3B82F6"), Color.WHITE, true); GlassTouchHelper.attachSpring(this); setOnClickListener { speech.speakSlowTurtle(phonicsMatch?.en ?: ch) } })
+        val say = phonicsMatch?.let { "$ch. ${it.en}" } ?: ch
+        topCard.addView(SmartVisualCardView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(ui.sized(88), ui.sized(88))
+            bindSpec(phonicsMatch?.visualSpec ?: "NUMBER:$ch", phonicsMatch?.emoji ?: "🔢", palette.isDark)
+            setOnClickListener { speech.speakEnglish(say) }
+        })
+        topCard.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(12) }
+            addView(TextView(this@LetterTracingActivity).apply { text = if (phonicsMatch != null) "$ch is for ${phonicsMatch.en}" else "Number $ch"; textSize = 24f; kidsBold(); setTextColor(palette.textPrimary) })
+            if (phonicsMatch != null) addView(TextView(this@LetterTracingActivity).apply { text = phonicsMatch.vi; textSize = 18f; setTextColor(palette.textSecondary) })
+        })
+        topCard.addView(KidsUiIconView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(54), dp(54)); setIcon("speaker", Color.parseColor("#3B82F6"), Color.WHITE, true)
+            contentDescription = "Nghe chữ $ch"; GlassTouchHelper.attachSpring(this); setOnClickListener { speech.speakEnglish(say) }
+        })
         container.addView(topCard)
 
-        val frame = FrameLayout(this).apply { background = GlassThemeEngine.glassCard(palette, density, 22f); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(300)).apply { bottomMargin = dp(12) } }
+        val padHeight = (resources.displayMetrics.heightPixels / density - 400f).toInt().coerceIn(260, 720)
+        val frame = FrameLayout(this).apply {
+            background = GlassThemeEngine.glassCard(palette, density, 28f)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(padHeight)).apply { bottomMargin = dp(12) }
+        }
         val confetti = ConfettiOverlayView(this).apply { layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT) }
         val pad = LetterTracingView(this).apply {
             layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
             setCharacter(ch, palette.isDark)
+            onStrayed = { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); speech.speakKidPromptVi("Bé tô vào bên trong chữ nhé!") }
             onTraceCompleted = {
                 confetti.burst(); GlassSoundSynth.play(GlassSoundSynth.Kind.CORRECT, 3)
-                speech.speakEnglish(phonicsMatch?.let { "${it.letter}. ${it.en}" } ?: ch)
-                ProfileManager.getActiveProfile().starsBank += 1; ProfileManager.recordSkillProgress(read = 3); ProfileManager.markDailyQuestStep(1); ProfileManager.addXp(10)
-                Toast.makeText(this@LetterTracingActivity, "🌟 Bé tô '$ch' quá đẹp! +1 ⭐ +10 XP", Toast.LENGTH_SHORT).show()
+                speech.speakEnglish(say)
+                // Mỗi chữ chỉ thưởng một lần trong một buổi, tô lại để luyện thêm thì không cộng sao nữa.
+                if (rewarded.add(ch)) {
+                    ProfileManager.getActiveProfile().starsBank += 1; ProfileManager.recordSkillProgress(read = 3); ProfileManager.markDailyQuestStep(1); ProfileManager.addXp(10)
+                    Toast.makeText(this@LetterTracingActivity, "Bé tô đẹp quá! Thêm 1 sao vàng", Toast.LENGTH_SHORT).show()
+                }
             }
         }
         frame.addView(pad); frame.addView(confetti); container.addView(frame)
 
-        val ctrl = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        ctrl.addView(makeBtn("⬅ Trước", GlassThemeEngine.glassCard(palette, density, 14f), palette.textPrimary) { idx = (idx - 1 + items.size) % items.size; postRender() })
-        ctrl.addView(LinearLayout(this).apply { layoutParams = LinearLayout.LayoutParams(dp(8), 1) })
-        ctrl.addView(makeBtn("🧹 Tô lại", GlassThemeEngine.warmButton(density, 14f), Color.WHITE) { pad.clearTrace() })
-        ctrl.addView(LinearLayout(this).apply { layoutParams = LinearLayout.LayoutParams(dp(8), 1) })
-        ctrl.addView(makeBtn("Tiếp ➡", GlassThemeEngine.accentButton(palette, density, 14f), Color.WHITE) { idx = (idx + 1) % items.size; postRender() })
+        val ctrl = ui.row()
+        ctrl.addView(KidsUiIconView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(62), dp(62)).apply { marginEnd = dp(10) }
+            setIcon("back", Color.WHITE, Color.parseColor("#2563EB"), true); contentDescription = "Chữ trước"
+            GlassTouchHelper.attachSpring(this); setOnClickListener { go(-1) }
+        })
+        ctrl.addView(ui.bigButton("Tô lại", GlassThemeEngine.warmButton(density, 22f), sp = 20f) { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); pad.clearTrace() }.apply { layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(10) } })
+        ctrl.addView(ui.bigButton("Chữ tiếp", GlassThemeEngine.greenButton(density, 22f), sp = 20f) { go(1) }.apply { layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1.2f) })
         container.addView(ctrl)
     }
 
-    private fun makeBtn(t: String, bg: android.graphics.drawable.Drawable, tc: Int, onClick: () -> Unit) = TextView(this).apply {
-        text = t; textSize = 14.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(tc); background = bg; setPadding(dp(10), dp(13), dp(10), dp(13))
-        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        GlassTouchHelper.attachSpring(this)
-        setOnClickListener { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); onClick() }
+    private fun go(delta: Int) {
+        GlassSoundSynth.play(GlassSoundSynth.Kind.TICK)
+        idx = (idx + delta + items.size) % items.size
+        postRender()
+        container.postDelayed({ if (!isFinishing && !isDestroyed) speech.speakEnglish(items[idx]) }, 260L)
     }
 }

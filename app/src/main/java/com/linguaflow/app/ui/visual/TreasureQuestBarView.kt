@@ -1,5 +1,6 @@
 package com.linguaflow.app.ui.visual
 
+import com.linguaflow.app.ui.theme.KidsFonts
 import android.content.Context
 import android.graphics.*
 import android.util.AttributeSet
@@ -30,7 +31,7 @@ class TreasureQuestBarView @JvmOverloads constructor(
     private val bmpPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val txtPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        typeface = KidsFonts.bold(context)
     }
     private val rect = RectF()
     private val clipPath = Path()
@@ -69,12 +70,12 @@ class TreasureQuestBarView @JvmOverloads constructor(
         val w = width.toFloat(); val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
         val d = resources.displayMetrics.density
-        val padX = 14f * d
-        val trackCy = h * 0.44f
-        val trackH = 14f * d
-        val chestSize = 46f * d
+        val padX = 18f * d
+        val trackCy = h * 0.37f
+        val trackH = 18f * d
+        val chestSize = 58f * d
         val trackLeft = padX
-        val trackRight = w - chestSize - 14f * d
+        val trackRight = w - chestSize - 26f * d
 
         // 1. Track groove
         rect.set(trackLeft, trackCy - trackH * 0.5f, trackRight, trackCy + trackH * 0.5f)
@@ -85,9 +86,9 @@ class TreasureQuestBarView @JvmOverloads constructor(
         // 2. Golden progress fill
         val completedCount = stepsDone.count { it }
         val fillFrac = when (completedCount) {
-            0 -> 0.10f
+            0 -> 0.07f
             1 -> 0.36f
-            2 -> 0.68f
+            2 -> 0.70f
             else -> 1.0f
         }
         val fillRight = trackLeft + (trackRight - trackLeft) * fillFrac
@@ -98,11 +99,11 @@ class TreasureQuestBarView @JvmOverloads constructor(
 
         // 3. Three 3D Golden Star Milestones + crisp labels underneath
         val labels = listOf("Học", "Chơi", "Lingua")
-        val fractions = listOf(0.24f, 0.56f, 0.88f)
+        val fractions = listOf(0.20f, 0.54f, 0.88f)
         for (i in 0..2) {
             val sx = trackLeft + (trackRight - trackLeft) * fractions[i]
             val ok = stepsDone[i]
-            val starR = 16.5f * d
+            val starR = 21f * d
             if (ok) {
                 paint.color = Color.argb(75, 250, 204, 21)
                 canvas.drawCircle(sx, trackCy, starR * 1.25f, paint)
@@ -112,14 +113,14 @@ class TreasureQuestBarView @JvmOverloads constructor(
             paint.color = if (ok) Color.parseColor("#FEF08A") else Color.parseColor(if (darkMode) "#64748B" else "#F1F5F9")
             drawStar(canvas, sx, trackCy, starR * 0.72f)
 
-            txtPaint.textSize = 10.5f * d
+            txtPaint.textSize = 15f * d
             txtPaint.color = if (ok) Color.parseColor("#D97706") else Color.parseColor(if (darkMode) "#CBD5E1" else "#64748B")
-            canvas.drawText(if (ok) "${labels[i]} ✓" else labels[i], sx, h - 5f * d, txtPaint)
+            canvas.drawText(if (ok) "${labels[i]} ✓" else labels[i], sx, h - 17f * d, txtPaint)
         }
 
         // 4. Real 2.5D Wooden Treasure Chest at the right end!
-        val chestL = w - chestSize - 8f * d
-        val chestT = trackCy - chestSize * 0.52f
+        val chestL = w - chestSize - 14f * d
+        val chestT = trackCy - chestSize * 0.46f
         val chestReady = completedCount == 3 && !chestClaimed
         if (chestReady) {
             paint.color = Color.argb(95, 250, 204, 21)
@@ -136,9 +137,9 @@ class TreasureQuestBarView @JvmOverloads constructor(
             stroke.color = if (chestReady) Color.parseColor("#F59E0B") else Color.parseColor("#FDE68A")
             canvas.drawRoundRect(rect, 12f * d, 12f * d, stroke)
         }
-        txtPaint.textSize = 10.5f * d
+        txtPaint.textSize = 15f * d
         txtPaint.color = if (chestReady) Color.parseColor("#EA580C") else Color.parseColor(if (darkMode) "#FDE68A" else "#92400E")
-        canvas.drawText(if (chestClaimed) "Đã mở ✓" else if (chestReady) "MỞ QUÀ!" else "Kho báu", chestL + chestSize * 0.5f, h - 5f * d, txtPaint)
+        canvas.drawText(if (chestClaimed) "Đã mở" else if (chestReady) "Mở quà!" else "Kho báu", chestL + chestSize * 0.5f, h - 17f * d, txtPaint)
     }
 
     private fun drawStar(canvas: Canvas, cx: Float, cy: Float, r: Float) {

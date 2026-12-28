@@ -1,8 +1,8 @@
 package com.linguaflow.app.ui.main
 
+import com.linguaflow.app.ui.theme.kidsBold
 import android.content.Context
 import android.graphics.Color
-import android.graphics.Typeface
 import android.view.Gravity
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -44,8 +44,8 @@ class LessonRecyclerAdapter(
         }
         val icon = KidsUiIconView(context).apply { layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginEnd = dp(12) } }
         val col = LinearLayout(context).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
-        val title = TextView(context).apply { textSize = 15.5f; setTypeface(null, Typeface.BOLD) }
-        val sub = TextView(context).apply { textSize = 12.5f }
+        val title = TextView(context).apply { textSize = 15.5f; kidsBold() }
+        val sub = TextView(context).apply { textSize = 14.5f }
         col.addView(title); col.addView(sub)
         root.addView(icon); root.addView(col)
         return VH(root, icon, title, sub)
@@ -99,8 +99,8 @@ class DictRecyclerAdapter(
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(12); marginEnd = dp(8) }
         }
-        val title = TextView(context).apply { textSize = 16f; setTypeface(null, Typeface.BOLD) }
-        val sub = TextView(context).apply { textSize = 13f }
+        val title = TextView(context).apply { textSize = 16f; kidsBold() }
+        val sub = TextView(context).apply { textSize = 14.5f }
         col.addView(title); col.addView(sub)
         val btnSpeak = KidsUiIconView(context).apply {
             layoutParams = LinearLayout.LayoutParams(dp(40), dp(40))

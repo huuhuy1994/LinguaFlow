@@ -37,13 +37,18 @@ object EchoRecorderManager {
                     val n = recorder.read(buf, 0, buf.size)
                     if (n > 0) out.write(buf, 0, n)
                 }
-                recorder.stop(); lastPcm = out.toByteArray(); recording = false
-                mainHandler.post { onFinished(hasRecording()) }
+                val cancelled = !recording
+                recorder.stop(); recording = false
+                if (!cancelled) lastPcm = out.toByteArray()
+                mainHandler.post { onFinished(!cancelled && hasRecording()) }
             } catch (_: Throwable) {
                 recording = false; mainHandler.post { onFinished(false) }
             } finally { try { recorder?.release() } catch (_: Throwable) {} }
         }
     }
+
+    /** Dừng thu khi bé rời màn hình, không để micro chạy ngầm. */
+    fun cancel() { recording = false }
 
     fun playLastRecording(onDone: () -> Unit = {}) = playInternal(SAMPLE_RATE, onDone)
 

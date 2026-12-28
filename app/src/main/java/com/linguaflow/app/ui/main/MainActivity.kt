@@ -1,10 +1,10 @@
 package com.linguaflow.app.ui.main
 
+import com.linguaflow.app.ui.theme.kidsBold
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
-import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -13,9 +13,10 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
+import com.linguaflow.app.ui.common.KidsActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
@@ -30,8 +31,11 @@ import com.linguaflow.app.core.data.KidsTopicCatalog
 import com.linguaflow.app.core.data.LessonsDatabase
 import com.linguaflow.app.core.engine.ExerciseEngine
 import com.linguaflow.app.core.profile.ProfileManager
+import com.linguaflow.app.core.profile.look
+import com.linguaflow.app.core.session.ScreenTimeTracker
 import com.linguaflow.app.ui.common.DoubleTapGuard
 import com.linguaflow.app.ui.common.IdleVoiceHintController
+import com.linguaflow.app.ui.common.KidsUi
 import com.linguaflow.app.ui.common.ParentGateDialog
 import com.linguaflow.app.ui.common.StorybookDialog
 import com.linguaflow.app.ui.exercise.ExerciseActivity
@@ -42,6 +46,7 @@ import com.linguaflow.app.ui.theme.GlassThemeEngine
 import com.linguaflow.app.ui.theme.GlassTouchHelper
 import com.linguaflow.app.ui.theme.SpeechBubbleDrawable
 import com.linguaflow.app.ui.visual.KidsUiIconView
+import com.linguaflow.app.ui.visual.ProgressPillView
 import com.linguaflow.app.ui.visual.RobotMascotView
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
@@ -49,16 +54,13 @@ import com.linguaflow.app.ui.visual.SmartVisualCardView
 import com.linguaflow.app.ui.visual.StarFlightOverlayView
 import com.linguaflow.app.ui.visual.StorybookSkyView
 import com.linguaflow.app.ui.visual.TreasureQuestBarView
+import com.linguaflow.app.ui.welcome.WelcomeActivity
 import com.linguaflow.app.widget.WordOfDayWidgetProvider
 
 /**
- * LinguaFlow Kids v6.0.0 — Distraction-Free 3-Tab Focused Kids Architecture:
- * - Tab 0 (Học): Robot Lingua + 1 Giant Green CTA + 3-Step Treasure Chest + 5-Island Stepping-Stone Path
- * - Tab 1 (Chơi): Age-Adaptive Spacious Grid (4 big tiles for 3-6y, 6 tiles for 7-10y+)
- * - Tab 2 (Lingua): Distraction-Free Robot Conversation Buddy + 🐾 Tủ đồ / Thú cưng
- * - Top-Right Padlock 🔒: Hidden Parent Hub (100K+ Dict, 1,000 Lessons, Placement, Audio Bath, 4D Radar, Settings)
+ * Trang chủ 3 tab: Học, Chơi, Lingua. Khu vực phụ huynh nằm sau ổ khóa ở góc trên.
  */
-class MainActivity : AppCompatActivity() {
+class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
 
     private lateinit var speech: NativeSpeechEngine
     private lateinit var skyBgView: StorybookSkyView
@@ -73,7 +75,6 @@ class MainActivity : AppCompatActivity() {
     private lateinit var ivStarBadge: KidsUiIconView
     private lateinit var tvStreakPill: TextView
     private lateinit var tvStarsPill: TextView
-    private lateinit var btnPetBadge: SmartVisualCardView
     private lateinit var btnParentLock: KidsUiIconView
 
     private val tabContainers = mutableListOf<LinearLayout>()
@@ -81,31 +82,18 @@ class MainActivity : AppCompatActivity() {
     private val tabLabels = mutableListOf<TextView>()
 
     private var currentTab = 0 // 0=Học, 1=Chơi, 2=Lingua
-    private var selectedStage = "3-5"
     private var linguaTopicIdx = 0
     private var linguaTurnIdx = 0
-    private var tvHomeSpeechBubble: TextView? = null
     private var homeMascotView: RobotMascotView? = null
 
     private val tapGuard = DoubleTapGuard(320L)
     private lateinit var idleHint: IdleVoiceHintController
     private val mainHandler = Handler(Looper.getMainLooper())
-    private var sessionMinutes = 0
+    private lateinit var ui: KidsUi
+    private lateinit var scrollView: ScrollView
 
-    private val minuteTicker = object : Runnable {
-        override fun run() {
-            ProfileManager.addStudyMinute(1)
-            sessionMinutes++
-            val p = ProfileManager.getActiveProfile()
-            if (ProfileManager.isDailyScreenCapReached(p) || ProfileManager.isBedtimeLockedNow()) {
-                postRenderAll(); return
-            }
-            if (p.kidsUiEnabled && ProfileManager.eyeBreakMinutes > 0 && sessionMinutes >= ProfileManager.eyeBreakMinutes) {
-                sessionMinutes = 0; showEyeBreakDialog()
-            }
-            mainHandler.postDelayed(this, 60_000L)
-        }
-    }
+    override fun onScreenTimeChanged() = postRenderAll()
+    override fun onEyeBreakDue() = showEyeBreakDialog()
 
     private val density get() = resources.displayMetrics.density
     private fun dp(v: Int): Int = (v * density).toInt()
@@ -116,14 +104,12 @@ class MainActivity : AppCompatActivity() {
         ExerciseBankRepository.init(this)
         ProfileManager.init(this)
         speech = NativeSpeechEngine(this)
+        ui = KidsUi(this)
 
-        idleHint = IdleVoiceHintController(5200L) {
+        idleHint = IdleVoiceHintController(8000L) {
             if (currentTab == 0 && !isFinishing && !isDestroyed) {
                 homeMascotView?.bounceCheer()
-                tvHomeSpeechBubble?.text = "Bé chạm vào nút xanh để học nhé!"
-                if (ProfileManager.getActiveProfile().kidsUiEnabled && ProfileManager.kidVoiceGuideEnabled) {
-                    speech.speakKidPromptVi("Bé chạm vào nút xanh để học tiếp nhé!")
-                }
+                if (ProfileManager.getActiveProfile().kidsUiEnabled) speech.speakKidPromptVi("Bé chạm vào nút xanh để học nhé!")
             }
         }
 
@@ -133,33 +119,25 @@ class MainActivity : AppCompatActivity() {
         rootLayout = findViewById(R.id.main_root)
         topBar = findViewById(R.id.top_bar)
         contentContainer = findViewById(R.id.tab_content_container)
+        scrollView = findViewById(R.id.main_scroll)
+        ui.sidePadding().let { side -> scrollView.setPadding(side, dp(4), side, dp(18)) }
         bottomNav = findViewById(R.id.bottom_nav)
         btnProfilePill = findViewById(R.id.btn_profile_pill)
         starsPillBox = findViewById(R.id.stars_pill_box)
         ivStarBadge = findViewById(R.id.iv_star_badge)
         tvStreakPill = findViewById(R.id.tv_streak_pill)
         tvStarsPill = findViewById(R.id.tv_stars_pill)
-        btnPetBadge = findViewById(R.id.btn_pet_badge)
         btnParentLock = findViewById(R.id.btn_parent_lock)
 
         tabContainers.addAll(listOf(findViewById(R.id.tab_learn), findViewById(R.id.tab_play), findViewById(R.id.tab_lingua)))
         tabIcons.addAll(listOf(findViewById(R.id.tab_learn_icon), findViewById(R.id.tab_play_icon), findViewById(R.id.tab_lingua_icon)))
         tabLabels.addAll(listOf(findViewById(R.id.tab_learn_label), findViewById(R.id.tab_play_label), findViewById(R.id.tab_lingua_label)))
 
+        (tabLabels + listOf(btnProfilePill, tvStreakPill, tvStarsPill)).forEach { it.kidsBold() }
         tabContainers.forEachIndexed { idx, box ->
             GlassTouchHelper.attachSpring(box)
-            box.setOnClickListener {
-                idleHint.cancel()
-                GlassSoundSynth.play(GlassSoundSynth.Kind.TICK)
-                currentTab = idx
-                postRenderAll()
-                if (idx == 2) {
-                    val topics = ExerciseBankRepository.getAllAiTalkTopics()
-                    val t = topics.getOrNull(linguaTopicIdx % topics.size.coerceAtLeast(1))
-                    val tr = t?.turns?.getOrNull(linguaTurnIdx) ?: t?.turns?.firstOrNull()
-                    tr?.let { q -> mainHandler.postDelayed({ if (!isFinishing && currentTab == 2) speech.speakEnglish(q.robotEn) }, 260L) }
-                }
-            }
+            box.contentDescription = TAB_NAMES[idx]
+            box.setOnClickListener { selectTab(idx) }
         }
 
         // Tapping profile pill lets parents switch profiles safely via Parent Gate
@@ -173,12 +151,6 @@ class MainActivity : AppCompatActivity() {
             idleHint.cancel()
             startActivity(Intent(this, StickerWardrobeActivity::class.java))
         }
-        GlassTouchHelper.attachSpring(btnPetBadge)
-        btnPetBadge.setOnClickListener {
-            idleHint.cancel()
-            startActivity(Intent(this, StickerWardrobeActivity::class.java))
-        }
-
         // Discreet Top-Right Padlock -> Hidden Parent Hub!
         GlassTouchHelper.attachSpring(btnParentLock)
         btnParentLock.setOnClickListener {
@@ -192,52 +164,59 @@ class MainActivity : AppCompatActivity() {
             mainHandler.post { if (!isFinishing && !isDestroyed) renderAll() }
         }
 
-        syncProfileDefaults()
-        renderAll()
     }
 
     override fun onResume() {
         super.onResume()
-        syncProfileDefaults()
+        if (!ProfileManager.onboardingDone) {
+            startActivity(Intent(this, WelcomeActivity::class.java))
+        }
         renderAll()
-        WordOfDayWidgetProvider.refreshAll(this)
-        mainHandler.removeCallbacks(minuteTicker)
-        mainHandler.postDelayed(minuteTicker, 60_000L)
+        try { WordOfDayWidgetProvider.refreshAll(this) } catch (_: Throwable) {} // Máy không hỗ trợ tiện ích màn hình chính
+    }
+
+    private fun selectTab(idx: Int) {
+        if (idx == currentTab) { scrollView.smoothScrollTo(0, 0); return }
+        idleHint.cancel()
+        speech.stopSpeaking()
+        GlassSoundSynth.play(GlassSoundSynth.Kind.TICK)
+        currentTab = idx
+        scrollView.scrollTo(0, 0) // Đổi tab luôn bắt đầu từ đầu trang
+        postRenderAll()
+        if (idx == 2) {
+            val topics = ExerciseBankRepository.getAllAiTalkTopics()
+            val t = topics.getOrNull(linguaTopicIdx % topics.size.coerceAtLeast(1))
+            val turn = t?.turns?.getOrNull(linguaTurnIdx) ?: t?.turns?.firstOrNull()
+            turn?.let { q -> mainHandler.postDelayed({ if (!isFinishing && currentTab == 2) speech.speakEnglish(q.robotEn) }, 260L) }
+        } else if (ProfileManager.getActiveProfile().kidsUiEnabled) {
+            speech.speakKidPromptVi(if (idx == 1) "Bé muốn chơi gì nào?" else "Mình học tiếp nhé!")
+        }
     }
 
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == 405 && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
-            Toast.makeText(this, "Đã bật Micro! Bé chạm nút 'Nói với Lingua' để nói nhé!", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Đã bật micro. Bé chạm nút xanh rồi nói nhé!", Toast.LENGTH_SHORT).show()
         }
     }
 
     override fun onPause() {
         super.onPause()
         idleHint.cancel()
-        mainHandler.removeCallbacks(minuteTicker)
+        speech.stopListening()
+        EchoRecorderManager.cancel()
         speech.stopSpeaking()
     }
 
     override fun onDestroy() {
         super.onDestroy()
         idleHint.cancel()
+        mainHandler.removeCallbacksAndMessages(null)
         speech.release()
     }
 
     private fun postRenderAll() {
         contentContainer.post { if (!isFinishing && !isDestroyed) renderAll() }
-    }
-
-    private fun syncProfileDefaults() {
-        val p = ProfileManager.getActiveProfile()
-        selectedStage = when {
-            p.placementStage.isNotBlank() -> p.placementStage
-            p.ageGroup == "4-6" || p.ageGroup == "3-5" -> "3-5"
-            p.ageGroup == "5-7" -> "5-7"
-            p.ageGroup == "7-10" -> "7-10"
-            else -> "10-12"
-        }
     }
 
     private fun renderAll() {
@@ -258,7 +237,9 @@ class MainActivity : AppCompatActivity() {
         btnProfilePill.text = "${p.avatarEmoji} ${p.name}"
         btnProfilePill.setTextColor(palette.textPrimary)
 
-        val streak = ProfileManager.getStreak(p).coerceAtLeast(1)
+        val streak = ProfileManager.getStreak(p)
+        tvStreakPill.visibility = if (streak > 0) View.VISIBLE else View.GONE
+        tvStreakPill.contentDescription = "Học liền $streak ngày"
         tvStreakPill.text = "🔥 $streak"
         tvStreakPill.background = GlassThemeEngine.candyCard(6, palette, density, 16f)
         tvStreakPill.setTextColor(GlassThemeEngine.candyPalette(6, palette.isDark).titleInk)
@@ -284,9 +265,6 @@ class MainActivity : AppCompatActivity() {
         lastObservedStars = p.starsBank
         tvStarsPill.text = "${p.starsBank}"
         tvStarsPill.setTextColor(GlassThemeEngine.candyPalette(2, palette.isDark).titleInk)
-        val petArt = when (p.selectedPetId) { "moon_rabbit" -> "ART:rabbit"; "green_dino" -> "ART:dinosaur"; else -> "ART:cat" }
-        btnPetBadge.bindSpec(petArt, "🐱", palette.isDark)
-
         // Subtle, discreet grey-gold padlock so kids don't tap it accidentally
         val lockBg = if (palette.isDark) Color.parseColor("#334155") else Color.parseColor("#E2E8F0")
         val lockFg = if (palette.isDark) Color.parseColor("#CBD5E1") else Color.parseColor("#64748B")
@@ -295,7 +273,7 @@ class MainActivity : AppCompatActivity() {
         // 3 Focused Bottom Tabs (Học · Chơi · Lingua)
         val navIconNames = listOf("book", "play", "ai_robot")
         val navColors = listOf("#3B82F6", "#F59E0B", "#8B5CF6")
-        val navTexts = listOf("Học", "Chơi", "Lingua")
+        val navTexts = TAB_NAMES
         val navPastelIdx = listOf(0, 2, 4)
 
         tabContainers.forEachIndexed { idx, box ->
@@ -315,6 +293,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         contentContainer.removeAllViews()
+        contentContainer.clipChildren = false
 
         // Bedtime Lock (21:00 - 06:30) or Daily Screen Cap Sleeping Screen
         if (ProfileManager.isBedtimeLockedNow() || ProfileManager.isDailyScreenCapReached(p)) {
@@ -326,7 +305,7 @@ class MainActivity : AppCompatActivity() {
         val app = application as? LinguaFlowApp
         if (app != null && !app.databasesUnpacked) {
             val setupCard = makeGlassCard(palette)
-            setupCard.addView(makeTitle("Đang chuẩn bị bài học & tranh vẽ 2.5D...", palette, 15f))
+            setupCard.addView(makeTitle("Đang chuẩn bị tranh cho bé...", palette, 18f))
             setupCard.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
                 isIndeterminate = true
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(8)).apply { topMargin = dp(8) }
@@ -342,322 +321,205 @@ class MainActivity : AppCompatActivity() {
     }
 
     // =========================================================================
-    // TAB 0: ULTRA-FOCUSED LEARN HOME (1 GIANT GREEN BUTTON + 3-STEP CHEST + 5 ISLANDS)
+    // TAB HỌC: một việc chính rõ ràng (học tiếp), rồi tới nhiệm vụ trong ngày và 6 chủ đề
     // =========================================================================
     private fun buildLearnTab(palette: GlassThemeEngine.Palette) {
         val p = ProfileManager.getActiveProfile()
         val nextLesson = KidsTopicCatalog.nextUncompletedLesson(p.completedLessons, p.ageGroup)
             ?: ProfileManager.nextRecommendedLesson(p)
 
-        // 1. Open-Sky Floating Hero (Matches Sketch 1: Robot & Giant Green CTA float right over bg_home_sky!)
-        val heroCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundColor(Color.TRANSPARENT)
-            setPadding(dp(4), dp(4), dp(4), dp(6))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
-        }
-
-        val heroTop = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
-        }
-
-        val mascot = RobotMascotView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(108), dp(118)).apply { marginEnd = dp(10) }
-            setAccessory(p.equippedAccessory)
-            setRobotColor(p.robotColorId)
-        }
-        homeMascotView = mascot
-        heroTop.addView(mascot)
-
-        val rightCol = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        }
-
-        val bubble = TextView(this).apply {
-            text = "Bài tiếp: ${nextLesson.vi}"
-            textSize = 15.5f; setTypeface(null, Typeface.BOLD)
-            setTextColor(GlassThemeEngine.candyPalette(0, palette.isDark).titleInk)
-            maxLines = 1
-            setPadding(dp(2), 0, 0, dp(6))
-        }
-        tvHomeSpeechBubble = bubble
-        rightCol.addView(bubble)
-
-        mascot.setOnClickListener {
+        val hello = ui.robotPrompt(
+            prompt = if (p.completedLessons.isEmpty()) "Chào ${p.name}! Mình học bài đầu tiên nhé!" else "Chào ${p.name}! Học tiếp nào!",
+            sub = "", look = p.look, mood = RobotMascotView.Mood.HAPPY, palette = palette
+        ) {
             idleHint.noteUserInteraction()
-            mascot.bounceCheer()
-            val cheers = listOf("Let's learn together!" to "Học cùng tớ nhé!", "You can do it!" to "Bé làm được mà!", "Great job!" to "Bé giỏi quá!")
-            val (en, vi) = cheers.random()
-            bubble.text = vi
             GlassSoundSynth.play(GlassSoundSynth.Kind.POP)
-            speech.speakEnglish(en)
+            speech.speakKidPromptVi("Chào ${p.name}! Hôm nay mình học bài ${nextLesson.vi} nhé!")
         }
+        homeMascotView = hello.getChildAt(0) as? RobotMascotView
+        contentContainer.addView(hello)
 
-        val btnStart = TextView(this).apply {
-            text = "Học tiếp ▶"
-            textSize = 18.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
-            background = GlassThemeEngine.greenButton(density, 20f)
-            setPadding(dp(16), dp(13), dp(16), dp(16))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        // Thẻ "Học tiếp": cả thẻ là một nút, có tranh của bài để bé chưa biết chữ cũng nhận ra
+        val hero = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
+            background = GlassThemeEngine.glassCard(palette, density, 30f)
+            setPadding(dp(14), dp(14), dp(14), dp(20))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(14) }
+            contentDescription = "Học tiếp bài ${nextLesson.vi}"
             GlassTouchHelper.attachSpring(this)
-            setOnClickListener {
-                if (!tapGuard.allow()) return@setOnClickListener
-                idleHint.cancel()
-                GlassSoundSynth.play(GlassSoundSynth.Kind.POP)
-                openLesson(nextLesson.id)
+            setOnClickListener { startLesson(nextLesson.id) }
+        }
+        val artRow = ui.row(bottom = dp(6))
+        nextLesson.vocab.take(3).forEachIndexed { i, v ->
+            val size = ui.sized(if (i == 1) 116 else 92)
+            val item = SmartVisualCardView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(size, size).apply { marginStart = dp(4); marginEnd = dp(4) }
+                bind(v, palette.isDark)
             }
+            artRow.addView(item)
         }
-        rightCol.addView(btnStart)
-        heroTop.addView(rightCol)
-        heroCard.addView(heroTop)
+        hero.addView(artRow)
+        hero.addView(ui.text(nextLesson.vi, 25f, palette.textPrimary).apply { maxLines = 2; setPadding(dp(6), 0, dp(6), dp(8)) })
+        val btnStart = ui.bigButton("Học thôi!", GlassThemeEngine.greenButton(density, 26f), sp = 26f) { startLesson(nextLesson.id) }.apply { minimumHeight = ui.sized(74) }
+        hero.addView(btnStart)
+        contentContainer.addView(hero)
+        idleHint.arm(btnStart)
 
-        // 3-Step Golden Star Progress Track + 2.5D Wooden Treasure Chest (Matches Sketch 1!)
-        val chestCard = FrameLayout(this).apply {
-            background = GlassThemeEngine.glassCard(palette, density, 20f)
-            setPadding(dp(6), dp(4), dp(6), dp(6))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(76))
-        }
+        // Ba nhiệm vụ trong ngày và rương quà
         val questBar = TreasureQuestBarView(this).apply {
-            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+            background = GlassThemeEngine.glassCard(palette, density, 24f)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(104)).apply { bottomMargin = dp(14) }
             bind(p.dailyQuestDone, p.dailyChestClaimed, palette.isDark)
-            onStepTapped = { stepIdx ->
+            onStepTapped = { step ->
                 idleHint.noteUserInteraction()
-                when (stepIdx) {
-                    0 -> { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); openLesson(nextLesson.id) }
-                    1 -> { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); currentTab = 1; postRenderAll() }
-                    2 -> { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); currentTab = 2; postRenderAll() }
+                when (step) {
+                    0 -> startLesson(nextLesson.id)
+                    1, 2 -> selectTab(step)
                     else -> {
                         val (ok, msg) = ProfileManager.claimDailyTreasureChest()
                         GlassSoundSynth.play(if (ok) GlassSoundSynth.Kind.FANFARE else GlassSoundSynth.Kind.TICK)
+                        speech.speakKidPromptVi(if (ok) "Chúc mừng bé! Rương kho báu có 10 sao vàng!" else msg)
                         Toast.makeText(this@MainActivity, msg, Toast.LENGTH_LONG).show()
                         if (ok) postRenderAll()
                     }
                 }
             }
         }
-        chestCard.addView(questBar)
-        heroCard.addView(chestCard)
-        contentContainer.addView(heroCard)
+        contentContainer.addView(questBar)
 
-        // Arm 5-second Idle Voice Hint pulsing the giant green CTA!
-        idleHint.arm(btnStart)
+        val due = ProfileManager.wordsToReview(p = p)
+        val spunToday = p.lastLuckyWheelDate == ProfileManager.todayKey()
+        val tiles = mutableListOf<PlayTile>()
+        if (ProfileManager.parentHomeworkWords.size >= 4) tiles.add(PlayTile("write", 0, "Bài bố mẹ giao") { openExercise(ExerciseEngine.Mode.HOMEWORK) })
+        if (due.isNotEmpty()) tiles.add(PlayTile("hourglass", 3, "Ôn ${due.size} từ") { openExercise(ExerciseEngine.Mode.REVIEW) })
+        tiles.add(PlayTile("gift", 2, if (spunToday) "Vòng quay" else "Quay nhận quà") { open(LuckyWheelActivity::class.java) })
+        if (due.isEmpty()) tiles.add(PlayTile("reading", 3, "Truyện tranh") { showStoryPickerDialog() })
+        tiles.chunked(ui.columns).forEach { addTileRow(it, palette) }
 
-        // 2. Daily 3D Lucky Wheel Pill Banner + 6 Tactile 3D Pop-Out Topic Blocks!
-        val wheelBanner = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            background = GlassThemeEngine.candyCard(2, palette, density, 18f)
-            setPadding(dp(12), dp(8), dp(12), dp(10))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
+        addSectionTitle("Chọn chủ đề", palette)
+        KidsTopicCatalog.clusters.chunked(ui.columns).forEach { group ->
+            val row = ui.row(Gravity.TOP, bottom = dp(12))
+            group.forEachIndexed { i, cl ->
+                val candy = GlassThemeEngine.candyPalette(cl.colorIndex, palette.isDark)
+                val done = cl.lessonIds.count { it in p.completedLessons }
+                val tile = makeArtTile(cl.coverArtKey, cl.colorIndex, cl.titleVi, palette, ui.sized(112)) {
+                    startActivity(Intent(this, TopicMapActivity::class.java).putExtra("cluster_id", cl.id))
+                }
+                tile.addView(ProgressPillView(this).apply {
+                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(14)).apply { topMargin = dp(6); marginStart = dp(10); marginEnd = dp(10) }
+                    bind(done, cl.lessonIds.size, candy.badgeBg, palette.isDark)
+                })
+                row.addView(tile)
+                if (i < group.lastIndex) row.addView(ui.gap(dp(12)))
+            }
+            repeat(ui.columns - group.size) { row.addView(ui.gap(dp(12))); row.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) }) }
+            contentContainer.addView(row)
+        }
+    }
+
+    // =========================================================================
+    // TAB CHƠI: trò chơi và toàn bộ dạng bài luyện
+    // =========================================================================
+    private class PlayTile(val art: String, val color: Int, val label: String, val onTap: () -> Unit)
+
+    private fun buildPlayTab(palette: GlassThemeEngine.Palette) {
+        val p = ProfileManager.getActiveProfile()
+        val lessonId = (KidsTopicCatalog.nextUncompletedLesson(p.completedLessons, p.ageGroup) ?: ProfileManager.nextRecommendedLesson(p)).id
+        val older = p.ageGroup != "4-6"
+
+        addSectionTitle("Trò chơi", palette)
+        val games = mutableListOf(
+            PlayTile("bubble", 0, "Bong bóng") { open(BubblePopActivity::class.java, "lesson_id" to lessonId) },
+            PlayTile("puzzle", 1, "Lật tranh") { open(MemoryFlipActivity::class.java, "lesson_id" to lessonId) },
+            PlayTile("treasure_map", 6, "Săn kho báu") { open(TreasureHuntActivity::class.java) },
+            PlayTile("dance", 4, "Làm theo Lingua") { open(LinguaSaysActivity::class.java) },
+            PlayTile("singer", 3, "Hát tiếng Anh") { open(SingAlongActivity::class.java) },
+            PlayTile("reading", 5, "Truyện tranh") { showStoryPickerDialog() }
+        )
+        if (older) {
+            games.add(PlayTile("team", 7, "Thi cùng bố mẹ") { open(SplitBattleActivity::class.java) })
+            games.add(PlayTile("gift", 2, "Vòng quay") { open(LuckyWheelActivity::class.java) })
+        }
+        games.chunked(ui.columns).forEach { addTileRow(it, palette) }
+
+        addSectionTitle("Chữ và số", palette)
+        val skills = mutableListOf(
+            PlayTile("write", 2, "Tập tô chữ") { open(LetterTracingActivity::class.java) },
+            PlayTile("blocks", 0, "Chữ cái đầu") { openExercise(ExerciseEngine.Mode.PHONICS_AZ) },
+            PlayTile("palette", 3, "Đếm và màu") { openExercise(ExerciseEngine.Mode.COUNT_COLOR) },
+            PlayTile("basket", 1, "Phân nhóm") { openExercise(ExerciseEngine.Mode.CATEGORY_SORT) },
+            PlayTile("box", 6, "Ở đâu nhỉ?") { openExercise(ExerciseEngine.Mode.PREPOSITION) },
+            PlayTile("camera", 4, "Xếp tranh") { openExercise(ExerciseEngine.Mode.STORY_SEQ) }
+        )
+        if (older) {
+            skills.add(PlayTile("magnet", 5, "Ghép vần") { open(CvcBlendingActivity::class.java) })
+            skills.add(PlayTile("rocket", 7, "Thử thách 20 câu") { openExercise(ExerciseEngine.Mode.MEGA_MIX) })
+        }
+        skills.chunked(ui.columns).forEach { addTileRow(it, palette) }
+
+        addSectionTitle("Chạm để khám phá", palette)
+        val labs = listOf(
+            PlayTile("apple", 2, "Đếm táo") { open(InteractiveMiniLabActivity::class.java, "lab_id" to "count_color") },
+            PlayTile("boy", 1, "Cơ thể bé") { open(InteractiveMiniLabActivity::class.java, "lab_id" to "body_touch") },
+            PlayTile("calendar", 4, "Thứ và tháng") { open(InteractiveMiniLabActivity::class.java, "lab_id" to "time_sky") },
+            PlayTile("bg_pet_garden", 5, "Vườn thú cưng") { open(StickerWardrobeActivity::class.java) }
+        )
+        labs.chunked(ui.columns).forEach { addTileRow(it, palette) }
+    }
+
+    private fun addSectionTitle(title: String, palette: GlassThemeEngine.Palette) {
+        contentContainer.addView(ui.text(title, 24f, palette.textPrimary).apply {
+            gravity = Gravity.START
+            setPadding(dp(6), dp(4), 0, dp(8))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+        })
+    }
+
+    private fun addTileRow(tiles: List<PlayTile>, palette: GlassThemeEngine.Palette) {
+        val row = ui.row(Gravity.TOP, bottom = dp(12))
+        tiles.forEachIndexed { i, t ->
+            row.addView(makeArtTile(t.art, t.color, t.label, palette, ui.sized(100)) { t.onTap() })
+            if (i < tiles.lastIndex) row.addView(ui.gap(dp(12)))
+        }
+        repeat((ui.columns - tiles.size).coerceAtLeast(0)) { row.addView(ui.gap(dp(12))); row.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) }) }
+        contentContainer.addView(row)
+    }
+
+    private fun makeArtTile(art: String, colorIdx: Int, label: String, palette: GlassThemeEngine.Palette, artSize: Int, onTap: () -> Unit): LinearLayout {
+        val candy = GlassThemeEngine.candyPalette(colorIdx, palette.isDark)
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+            background = GlassThemeEngine.candyCard(colorIdx, palette, density, 28f)
+            setPadding(dp(8), dp(12), dp(8), dp(18))
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
+            contentDescription = label
             GlassTouchHelper.attachSpring(this)
+            addView(SmartVisualCardView(this@MainActivity).apply {
+                layoutParams = LinearLayout.LayoutParams(artSize, artSize).apply { bottomMargin = dp(6) }
+                bindSpec("ART:$art", "🌟", palette.isDark)
+            })
+            addView(ui.text(label, 19f, candy.titleInk).apply { maxLines = 2 })
             setOnClickListener {
                 if (!tapGuard.allow()) return@setOnClickListener
                 idleHint.cancel()
                 GlassSoundSynth.play(GlassSoundSynth.Kind.POP)
-                startActivity(Intent(this@MainActivity, LuckyWheelActivity::class.java))
-            }
-        }
-        wheelBanner.addView(SmartVisualCardView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(38), dp(38)).apply { marginEnd = dp(10) }
-            bindSpec("ART:treasure", "🎡", false)
-        })
-        wheelBanner.addView(TextView(this).apply {
-            text = if (p.lastLuckyWheelDate == ProfileManager.todayKey()) "Vòng Quay Kho Báu 3D · Quay thêm! 🎡" else "🎁 Vòng Quay Kho Báu 3D Hằng Ngày (Miễn phí!)"
-            textSize = 14.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#78350F"))
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        })
-        wheelBanner.addView(TextView(this).apply {
-            text = "Quay ▶"; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE)
-            background = GlassThemeEngine.warmButton(density, 12f)
-            setPadding(dp(10), dp(5), dp(10), dp(6))
-        })
-        contentContainer.addView(wheelBanner)
-
-        contentContainer.clipChildren = false
-        contentContainer.clipToPadding = false
-
-        KidsTopicCatalog.clusters.chunked(2).forEach { pair ->
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                clipChildren = false
-                clipToPadding = false
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(13) }
-            }
-            pair.forEachIndexed { idx, cl ->
-                val candy = GlassThemeEngine.candyPalette(cl.colorIndex, palette.isDark)
-                val doneInCluster = cl.lessonIds.count { p.completedLessons.contains(it) }
-                val tile = LinearLayout(this).apply {
-                    orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-                    clipChildren = false
-                    clipToPadding = false
-                    background = GlassThemeEngine.candyCard(cl.colorIndex, palette, density, 24f)
-                    setPadding(dp(10), dp(10), dp(10), dp(15))
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                        if (idx == 0 && pair.size == 2) marginEnd = dp(10)
-                    }
-                    GlassTouchHelper.attachSpring(this)
-                    setOnClickListener {
-                        if (!tapGuard.allow()) return@setOnClickListener
-                        idleHint.cancel()
-                        GlassSoundSynth.play(GlassSoundSynth.Kind.POP)
-                        startActivity(Intent(this@MainActivity, TopicMapActivity::class.java).putExtra("cluster_id", cl.id))
-                    }
-                }
-                tile.addView(SmartVisualCardView(this).apply {
-                    layoutParams = LinearLayout.LayoutParams(dp(108), dp(108)).apply {
-                        topMargin = -dp(6)
-                        bottomMargin = dp(6)
-                    }
-                    bindSpec("ART:${cl.coverArtKey}", "🌟", palette.isDark)
-                })
-                tile.addView(TextView(this).apply {
-                    text = cl.titleVi; textSize = 16f; setTypeface(null, Typeface.BOLD)
-                    setTextColor(candy.titleInk); gravity = Gravity.CENTER; maxLines = 1
-                })
-                tile.addView(TextView(this).apply {
-                    text = "$doneInCluster/${cl.lessonIds.size} bài ⭐"
-                    textSize = 13.5f; setTypeface(null, Typeface.BOLD)
-                    setTextColor(candy.badgeBg); gravity = Gravity.CENTER; setPadding(0, dp(2), 0, 0)
-                })
-                row.addView(tile)
-            }
-            contentContainer.addView(row)
-        }
-    }
-
-    // =========================================================================
-    // TAB 1: FOCUSED KIDS PLAYLAND (4 BIG TILES FOR 3–6y, 6 TILES FOR 7–10y+)
-    // =========================================================================
-    private fun buildPlayTab(palette: GlassThemeEngine.Palette) {
-        val p = ProfileManager.getActiveProfile()
-        val nextLesson = KidsTopicCatalog.nextUncompletedLesson(p.completedLessons, p.ageGroup)
-            ?: ProfileManager.nextRecommendedLesson(p)
-        val isOlderKid = p.ageGroup == "7-10" || p.ageGroup == "basic" || selectedStage in listOf("7-10", "10-12")
-
-        // Clean Cloud-Style Title
-        contentContainer.addView(TextView(this).apply {
-            text = "Chơi mà học"
-            textSize = 22f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
-            setTextColor(palette.textPrimary)
-            background = GlassThemeEngine.glassCard(palette, density, 24f)
-            setPadding(dp(24), dp(10), dp(24), dp(12))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                gravity = Gravity.CENTER_HORIZONTAL; topMargin = dp(4); bottomMargin = dp(16)
-            }
-        })
-
-        fun addPlayRow(
-            ic1: String, c1: Int, t1: String, a1: () -> Unit,
-            ic2: String, c2: Int, t2: String, a2: () -> Unit
-        ) {
-            val row = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(14) }
-            }
-            row.addView(makeBigPlayTile(ic1, c1, t1, palette, a1))
-            row.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(14), 1) })
-            row.addView(makeBigPlayTile(ic2, c2, t2, palette, a2))
-            contentContainer.addView(row)
-        }
-
-        // Core 4 Spacious 3D Pastel Tiles (Ages 3-6 & Everyone)
-        addPlayRow(
-            "bubble", 0, "Bong bóng", {
-                startActivity(Intent(this, BubblePopActivity::class.java).putExtra("lesson_id", nextLesson.id))
-            },
-            "memory", 1, "Lật tranh", {
-                startActivity(Intent(this, MemoryFlipActivity::class.java).putExtra("lesson_id", nextLesson.id))
-            }
-        )
-        addPlayRow(
-            "trace", 2, "Tập tô A–Z", {
-                startActivity(Intent(this, LetterTracingActivity::class.java))
-            },
-            "story", 3, "Truyện tranh", {
-                showStoryPickerDialog()
-            }
-        )
-
-        // New Active Play Rows: Sing-Along Rhymes + Indoor Treasure Hunt + Lingua Says + 3D Lucky Wheel!
-        addPlayRow(
-            "sing", 4, "Hát & Vè 🎶", {
-                startActivity(Intent(this, SingAlongActivity::class.java))
-            },
-            "hunt", 6, "Săn Kho Báu 🔍", {
-                startActivity(Intent(this, TreasureHuntActivity::class.java))
-            }
-        )
-        addPlayRow(
-            "ai_robot", 0, "Lingua Says! 🗣️", {
-                startActivity(Intent(this, LinguaSaysActivity::class.java))
-            },
-            "trophy", 2, "Vòng Quay 3D 🎡", {
-                startActivity(Intent(this, LuckyWheelActivity::class.java))
-            }
-        )
-
-        // Adaptive +2 Tiles for Older Kids (Ages 7–10+)
-        if (isOlderKid) {
-            addPlayRow(
-                "cvc", 5, "Ghép vần CVC", {
-                    startActivity(Intent(this, CvcBlendingActivity::class.java))
-                },
-                "battle", 7, "Thi cùng Bố Mẹ", {
-                    startActivity(Intent(this, SplitBattleActivity::class.java))
-                }
-            )
-        }
-
-        // Interactive Touch Mini-Labs Banner (Số & Pha màu · Cơ thể bé · Bầu trời & 12 Tháng)
-        val labCard = makeGlassCard(palette)
-        labCard.addView(makeTitle("Phòng Lab Chạm Tương Tác ✨", palette, 16f).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(8)) })
-        val labRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT) }
-        listOf(
-            Triple("count_color", "Đếm & Màu", 2),
-            Triple("body_touch", "Cơ thể bé", 1),
-            Triple("time_sky", "Thứ & Tháng", 4)
-        ).forEachIndexed { idx, (lid, lbl, cIdx) ->
-            val candy = GlassThemeEngine.candyPalette(cIdx, palette.isDark)
-            labRow.addView(TextView(this).apply {
-                text = lbl; textSize = 14.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(candy.titleInk)
-                background = GlassThemeEngine.candyCard(cIdx, palette, density, 14f); setPadding(dp(6), dp(12), dp(6), dp(14))
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (idx < 2) marginEnd = dp(6) }
-                GlassTouchHelper.attachSpring(this)
-                setOnClickListener {
-                    if (!tapGuard.allow()) return@setOnClickListener
-                    GlassSoundSynth.play(GlassSoundSynth.Kind.POP)
-                    startActivity(Intent(this@MainActivity, InteractiveMiniLabActivity::class.java).putExtra("lab_id", lid))
-                }
-            })
-        }
-        labCard.addView(labRow)
-        contentContainer.addView(labCard)
-    }
-
-    private fun makeBigPlayTile(icon: String, colorIdx: Int, label: String, palette: GlassThemeEngine.Palette, onClick: () -> Unit): LinearLayout {
-        val candy = GlassThemeEngine.candyPalette(colorIdx, palette.isDark)
-        return LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            background = GlassThemeEngine.candyCard(colorIdx, palette, density, 24f)
-            setPadding(dp(12), dp(22), dp(12), dp(22))
-            layoutParams = LinearLayout.LayoutParams(0, dp(168), 1f)
-            GlassTouchHelper.attachSpring(this)
-            addView(KidsUiIconView(this@MainActivity).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(72), dp(72)).apply { bottomMargin = dp(12) }
-                setIcon(icon, candy.badgeBg, Color.WHITE, showBadge = true)
-            })
-            addView(TextView(this@MainActivity).apply {
-                text = label; textSize = 17f; setTypeface(null, Typeface.BOLD)
-                setTextColor(candy.titleInk); gravity = Gravity.CENTER
-            })
-            setOnClickListener {
-                if (!tapGuard.allow()) return@setOnClickListener
-                GlassSoundSynth.play(GlassSoundSynth.Kind.TICK)
-                onClick()
+                onTap()
             }
         }
     }
+
+    private fun startLesson(id: String) {
+        if (!tapGuard.allow()) return
+        idleHint.cancel()
+        GlassSoundSynth.play(GlassSoundSynth.Kind.POP)
+        openLesson(id)
+    }
+
+    private fun open(target: Class<*>, vararg extras: Pair<String, String>) {
+        startActivity(Intent(this, target).apply { extras.forEach { (k, v) -> putExtra(k, v) } })
+    }
+
+    private fun openExercise(mode: ExerciseEngine.Mode) = open(ExerciseActivity::class.java, "mode" to mode.id)
 
     // =========================================================================
     // TAB 2: INTERACTIVE 3D ROBOT LINGUA BUDDY + TICKLE / HIGH-FIVE / VOICE ECHO!
@@ -674,14 +536,14 @@ class MainActivity : AppCompatActivity() {
             orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
         }
-        headRow.addView(makeTitle("Nói cùng Lingua", palette, 19f).apply {
+        headRow.addView(makeTitle("Nói cùng Lingua", palette, 24f).apply {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
         headRow.addView(TextView(this).apply {
-            text = "🐾 Tủ đồ 3D"
-            textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE)
+            text = "Tủ đồ"
+            textSize = 18f; kidsBold(); setTextColor(Color.WHITE)
             background = GlassThemeEngine.pinkButton(density, 16f)
-            setPadding(dp(14), dp(8), dp(14), dp(10))
+            setPadding(dp(18), dp(9), dp(18), dp(14))
             GlassTouchHelper.attachSpring(this)
             setOnClickListener {
                 GlassSoundSynth.play(GlassSoundSynth.Kind.TICK)
@@ -699,11 +561,11 @@ class MainActivity : AppCompatActivity() {
             if (idx < topics.size) {
                 val sel = (linguaTopicIdx % topics.size) == idx
                 chipRow.addView(TextView(this).apply {
-                    text = lbl; textSize = 14f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; maxLines = 1
+                    text = lbl; textSize = if (ui.scale < 0.95f) 14.5f else 15.5f; kidsBold(); gravity = Gravity.CENTER; maxLines = 1; minimumHeight = dp(50)
                     setTextColor(if (sel) Color.WHITE else palette.textPrimary)
                     background = GlassThemeEngine.chipBg(palette, sel, density)
-                    setPadding(dp(4), dp(8), dp(4), dp(10))
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (idx < 3) marginEnd = dp(6) }
+                    setPadding(dp(2), dp(8), dp(2), dp(12))
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, lbl.length + 4f).apply { if (idx < 3) marginEnd = dp(6) }
                     GlassTouchHelper.attachSpring(this)
                     setOnClickListener {
                         GlassSoundSynth.play(GlassSoundSynth.Kind.TICK)
@@ -732,17 +594,17 @@ class MainActivity : AppCompatActivity() {
             setOnClickListener { speech.speakEnglish(turn.robotEn) }
         }
         val tvEn = TextView(this).apply {
-            text = turn.robotEn; textSize = 17f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#1E3A8A")); gravity = Gravity.CENTER
+            text = turn.robotEn; textSize = 22f; kidsBold(); setTextColor(Color.parseColor("#1E3A8A")); gravity = Gravity.CENTER
         }
         val tvVi = TextView(this).apply {
-            text = "(${turn.robotVi})"; textSize = 14.5f; setTextColor(Color.parseColor("#475569")); gravity = Gravity.CENTER; setPadding(0, dp(3), 0, dp(4))
+            text = turn.robotVi; textSize = 17f; setTextColor(Color.parseColor("#475569")); gravity = Gravity.CENTER; setPadding(0, dp(3), 0, dp(4))
         }
         tvRobotEnRef = tvEn
         tvRobotViRef = tvVi
         speechCol.addView(tvEn)
         speechCol.addView(tvVi)
         speechCol.addView(TextView(this).apply {
-            text = "🔊 Chạm để nghe Lingua nói"; textSize = 13f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#2563EB")); gravity = Gravity.CENTER
+            text = "🔊 Chạm để nghe lại"; textSize = 16f; kidsBold(); setTextColor(Color.parseColor("#2563EB")); gravity = Gravity.CENTER
         })
         contentContainer.addView(speechCol)
 
@@ -752,7 +614,7 @@ class MainActivity : AppCompatActivity() {
         }
 
         val mascot = RobotMascotView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(148), dp(160)).apply { marginEnd = dp(12) }
+            layoutParams = LinearLayout.LayoutParams(ui.sized(156), ui.sized(168)).apply { marginEnd = dp(12) }
             setAccessory(p.equippedAccessory)
             setRobotColor(p.robotColorId)
             setShowPedestal(true)
@@ -761,13 +623,13 @@ class MainActivity : AppCompatActivity() {
         mascot.onBodyTickled = {
             GlassSoundSynth.play(GlassSoundSynth.Kind.POP)
             tvRobotEnRef?.text = "Hehe! That tickles!"
-            tvRobotViRef?.text = "(Hi hi! Nhột quá đi mất!)"
+            tvRobotViRef?.text = "Hi hi! Nhột quá đi mất!"
             speech.speakEnglish("Hehe! That tickles!")
         }
         mascot.onHandHighFive = {
             GlassSoundSynth.play(GlassSoundSynth.Kind.BADGE)
             tvRobotEnRef?.text = "High five! Great job!"
-            tvRobotViRef?.text = "(Đập tay nào! Bé giỏi quá!)"
+            tvRobotViRef?.text = "Đập tay nào! Bé giỏi quá!"
             speech.speakEnglish("High five! Great job!")
         }
         mascot.setOnClickListener {
@@ -779,10 +641,10 @@ class MainActivity : AppCompatActivity() {
 
         val actionCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(dp(122), LinearLayout.LayoutParams.WRAP_CONTENT)
+            layoutParams = LinearLayout.LayoutParams(ui.sized(150), LinearLayout.LayoutParams.WRAP_CONTENT)
         }
         fun makeBubblePill(label: String, cIdx: Int, onTap: () -> Unit) = TextView(this).apply {
-            text = label; textSize = 14.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+            text = label; textSize = 19f; kidsBold(); gravity = Gravity.CENTER; minimumHeight = dp(52)
             setTextColor(GlassThemeEngine.candyPalette(cIdx, palette.isDark).titleInk)
             background = GlassThemeEngine.candyCard(cIdx, palette, density, 16f)
             setPadding(dp(10), dp(9), dp(10), dp(12))
@@ -794,24 +656,24 @@ class MainActivity : AppCompatActivity() {
             mascotRef?.triggerTickle()
             GlassSoundSynth.play(GlassSoundSynth.Kind.POP)
             tvRobotEnRef?.text = "Hehe! That tickles!"
-            tvRobotViRef?.text = "(Hi hi! Nhột quá đi mất!)"
+            tvRobotViRef?.text = "Hi hi! Nhột quá đi mất!"
             speech.speakEnglish("Hehe! That tickles!")
         })
         actionCol.addView(makeBubblePill("Đập tay ✋", 1) {
             mascotRef?.triggerHighFive()
             GlassSoundSynth.play(GlassSoundSynth.Kind.BADGE)
             tvRobotEnRef?.text = "High five! You're awesome!"
-            tvRobotViRef?.text = "(Đập tay nào! Bé siêu đỉnh!)"
+            tvRobotViRef?.text = "Đập tay nào! Bé siêu đỉnh!"
             speech.speakEnglish("High five! You're awesome!")
         })
         actionCol.addView(makeBubblePill("Đố vui 🎲", 4) {
             mascotRef?.bounceCheer()
             GlassSoundSynth.play(GlassSoundSynth.Kind.TICK)
             val riddles = listOf(
-                Triple("What says 'Meow'?", "(Con gì kêu 'Meo meo'?)", "A cat!"),
-                Triple("What color is a banana?", "(Quả chuối màu gì nhỉ?)", "Yellow!"),
-                Triple("What flies in space?", "(Cái gì bay vào vũ trụ?)", "A rocket!"),
-                Triple("What says 'Woof woof'?", "(Con gì sủa 'Gâu gâu'?)", "A dog!")
+                Triple("What says 'Meow'?", "Con gì kêu 'Meo meo'?", "A cat!"),
+                Triple("What color is a banana?", "Quả chuối màu gì nhỉ?", "Yellow!"),
+                Triple("What flies in space?", "Cái gì bay vào vũ trụ?", "A rocket!"),
+                Triple("What says 'Woof woof'?", "Con gì sủa 'Gâu gâu'?", "A dog!")
             )
             val (qEn, qVi, ans) = riddles.random()
             tvRobotEnRef?.text = "$qEn → $ans"
@@ -842,12 +704,12 @@ class MainActivity : AppCompatActivity() {
                 }
             }
             card.addView(SmartVisualCardView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(74), dp(74)).apply { bottomMargin = dp(6) }
+                layoutParams = LinearLayout.LayoutParams(ui.sized(88), ui.sized(88)).apply { bottomMargin = dp(6) }
                 bindSpec(hint.visualSpec, "💬", false)
             })
             card.addView(TextView(this).apply {
-                text = hint.en; textSize = 14f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
-                setTextColor(candy.titleInk); maxLines = 2
+                text = hint.en; textSize = 17f; kidsBold(); gravity = Gravity.CENTER
+                setTextColor(candy.titleInk); maxLines = 3
             })
             ansRow.addView(card)
         }
@@ -881,18 +743,18 @@ class MainActivity : AppCompatActivity() {
             }
         }
         micBtn.addView(KidsUiIconView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(26), dp(26)).apply { marginEnd = dp(8) }
+            layoutParams = LinearLayout.LayoutParams(dp(34), dp(34)).apply { marginEnd = dp(8) }
             setIcon("mic", Color.TRANSPARENT, Color.WHITE, false)
         })
         micBtn.addView(TextView(this).apply {
-            text = "Giữ để nói với Lingua 🎤"; textSize = 17f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE)
+            text = "Chạm rồi nói"; textSize = 23f; kidsBold(); setTextColor(Color.WHITE)
         })
         contentContainer.addView(micBtn)
 
         // Voice Echo Buddy Button
         contentContainer.addView(TextView(this).apply {
-            text = "🤖 Nhại giọng vui cùng Lingua (Thu 3s & Nhại giọng Robot)"
-            textSize = 14.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            text = "Lingua nhại giọng bé"
+            textSize = 20f; minimumHeight = dp(62); kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
             background = GlassThemeEngine.accentButton(palette, density, 16f)
             setPadding(dp(12), dp(10), dp(12), dp(12))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }
@@ -922,8 +784,8 @@ class MainActivity : AppCompatActivity() {
 
         if (ProfileManager.geminiApiKey.isNotBlank()) {
             contentContainer.addView(TextView(this).apply {
-                text = "Trò chuyện AI mở rộng (Gemini) ✨"
-                textSize = 15f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+                text = "Trò chuyện mở rộng (AI)"
+                textSize = 18f; kidsBold(); gravity = Gravity.CENTER
                 setTextColor(palette.accentEnd); setPadding(dp(12), dp(10), dp(12), dp(4))
                 setOnClickListener { startActivity(Intent(this@MainActivity, AiTalkActivity::class.java)) }
             })
@@ -973,19 +835,19 @@ class MainActivity : AppCompatActivity() {
         }
         card.addView(RobotMascotView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(124), dp(134)); setAccessory(p.equippedAccessory); setRobotColor(p.robotColorId); setMood(RobotMascotView.Mood.SLEEPY) })
         val title = if (isBedtime) "Robot Lingua đi ngủ rồi!" else "Hôm nay bé học đủ ${ProfileManager.dailyScreenCapMinutes} phút rồi!"
-        val desc = if (isBedtime) "Đến giờ đi ngủ (${ProfileManager.bedtimeStartHour}:00 – ${ProfileManager.bedtimeEndHour}:30). Bé có thể nghe 'Tắm Tiếng Anh' dịu nhẹ tự động tắt nhé!"
+        val desc = if (isBedtime) "Đến giờ đi ngủ (${ProfileManager.bedtimeStartHour}:00 – ${ProfileManager.bedtimeEndHour}:00). Bé có thể nghe 'Tắm Tiếng Anh' dịu nhẹ tự động tắt nhé!"
         else "Đôi mắt bé cần nghỉ ngơi! Hẹn gặp bé ngày mai để mở thêm rương kho báu nhé!"
-        card.addView(TextView(this).apply { text = title; textSize = 20f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(0, dp(10), 0, dp(6)) })
+        card.addView(TextView(this).apply { text = title; textSize = 20f; kidsBold(); setTextColor(Color.WHITE); gravity = Gravity.CENTER; setPadding(0, dp(10), 0, dp(6)) })
         card.addView(TextView(this).apply { text = desc; textSize = 16f; setTextColor(Color.parseColor("#CBD5E1")); gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(16)) })
         card.addView(TextView(this).apply {
-            text = "Nghe 'Tắm Tiếng Anh' ru ngủ"; textSize = 15.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            text = "Nghe 'Tắm Tiếng Anh' ru ngủ"; textSize = 15.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
             background = GlassThemeEngine.accentButton(palette, density, 18f); setPadding(dp(16), dp(14), dp(16), dp(16))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             GlassTouchHelper.attachSpring(this)
             setOnClickListener { startActivity(Intent(this@MainActivity, AudioBathActivity::class.java)) }
         })
         card.addView(TextView(this).apply {
-            text = "Phụ huynh mở khóa thêm hôm nay"; textSize = 15f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.parseColor("#93C5FD"))
+            text = "Phụ huynh mở khóa thêm hôm nay"; textSize = 15f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.parseColor("#93C5FD"))
             setPadding(dp(12), dp(16), dp(12), dp(6))
             setOnClickListener {
                 ParentGateDialog.requireGate(this@MainActivity, "Mở khóa thời gian học") {
@@ -1003,15 +865,10 @@ class MainActivity : AppCompatActivity() {
         val items = list.map { p -> "${if (p.id == activeId) "✓ " else ""}${p.avatarEmoji} ${p.name}" to "Level ${p.level} · ${p.starsBank} sao · ${p.completedLessons.size}/${LessonsDatabase.getTotalLessonCount(this)} bài" }
         StorybookDialog.showListPicker(
             this, "Chọn hồ sơ học viên", "home", "#3B82F6", items,
-            extraActionLabel = "🔒 Góc Phụ Huynh",
-            onExtraAction = {
-                ParentGateDialog.requireGate(this, "Góc Phụ Huynh") {
-                    startActivity(Intent(this, ParentHubActivity::class.java))
-                }
-            }
+            extraActionLabel = "Thêm hồ sơ bé",
+            onExtraAction = { startActivity(Intent(this, WelcomeActivity::class.java).putExtra("new_profile", true)) }
         ) { which ->
             ProfileManager.switchProfile(list[which].id)
-            syncProfileDefaults()
             postRenderAll()
         }
     }
@@ -1027,7 +884,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun showEyeBreakDialog() {
         val palette = GlassThemeEngine.buildPalette(this)
-        speech.speakKidPromptVi("Bé ơi, mình đã học 15 phút rồi. Hãy nghỉ mắt nhìn ra xa một chút nhé!")
+        speech.speakKidPromptVi("Bé ơi, mình đã học ${ProfileManager.eyeBreakMinutes} phút rồi. Hãy nghỉ mắt nhìn ra xa một chút nhé!")
         val msg = TextView(this).apply {
             text = "Bé đã học liên tục ${ProfileManager.eyeBreakMinutes} phút rồi. Hãy đứng dậy vươn vai và nhìn ra xa 1–2 phút cho mắt thật khỏe nhé!"
             textSize = 15f; setTextColor(palette.textSecondary); gravity = Gravity.CENTER
@@ -1041,5 +898,9 @@ class MainActivity : AppCompatActivity() {
         orientation = LinearLayout.VERTICAL; background = GlassThemeEngine.glassCard(p, density, 22f); setPadding(dp(16), dp(14), dp(16), dp(16))
         layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
     }
-    private fun makeTitle(t: String, p: GlassThemeEngine.Palette, sp: Float = 17f) = TextView(this).apply { text = t; textSize = sp; setTypeface(null, Typeface.BOLD); setTextColor(p.textPrimary) }
+    private fun makeTitle(t: String, p: GlassThemeEngine.Palette, sp: Float = 17f) = TextView(this).apply { text = t; textSize = sp; kidsBold(); setTextColor(p.textPrimary) }
+
+    private companion object {
+        val TAB_NAMES = listOf("Học", "Chơi", "Lingua")
+    }
 }

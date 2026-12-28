@@ -3,6 +3,7 @@ package com.linguaflow.app.core.profile
 import android.content.Context
 import android.content.SharedPreferences
 import com.linguaflow.app.core.data.CurriculumRepository
+import com.linguaflow.app.core.engine.SrsSm2Engine
 import com.linguaflow.app.core.model.*
 import org.json.JSONArray
 import org.json.JSONObject
@@ -16,6 +17,7 @@ object ProfileManager {
 
     private const val PREFS_NAME = "linguaflow_kids_v1_store"
     private const val KEY_STATE_JSON = "state_json"
+    private const val FIRST_REVIEW_DELAY_MS = 16L * 60L * 60L * 1000L
 
     private lateinit var prefs: SharedPreferences
     private var profiles: MutableList<UserProfile> = mutableListOf()
@@ -45,6 +47,8 @@ object ProfileManager {
     var bedtimeLockEnabled: Boolean = false
     var bedtimeStartHour: Int = 21
     var bedtimeEndHour: Int = 6
+    /** false ở lần mở đầu tiên: hiện màn hình chào để chọn tên, tuổi và bạn đồng hành cho bé. */
+    var onboardingDone: Boolean = true
     val parentHomeworkWords: MutableList<VocabItem> = mutableListOf()
 
     @Volatile
@@ -80,6 +84,16 @@ object ProfileManager {
         return p
     }
 
+    /** Lưu lựa chọn ở màn hình chào vào hồ sơ đầu tiên. */
+    fun finishOnboarding(name: String, ageGroup: String, avatarEmoji: String) {
+        val p = getActiveProfile()
+        p.name = name.trim().ifBlank { "Bé yêu" }
+        p.ageGroup = ageGroup
+        p.avatarEmoji = avatarEmoji
+        onboardingDone = true
+        save()
+    }
+
     fun deleteProfile(profileId: String): Boolean {
         if (profiles.size <= 1) return false
         val removed = profiles.removeAll { it.id == profileId }
@@ -96,9 +110,10 @@ object ProfileManager {
 
     fun touchToday() {
         val p = getActiveProfile()
-        p.activeDays.add(todayKey())
-        checkBadges(p)
-        save()
+        // Hàm này được gọi mỗi lần đọc một từ, nên chỉ lưu khi có thay đổi thật.
+        val newDay = p.activeDays.add(todayKey())
+        val newBadges = checkBadges(p)
+        if (newDay || newBadges.isNotEmpty()) save()
     }
 
     fun addStudyMinute(mins: Int = 1) {
@@ -121,6 +136,7 @@ object ProfileManager {
     }
 
     fun getLessonPct(lessonId: String, p: UserProfile = getActiveProfile()): Int {
+        if (p.completedLessons.contains(lessonId)) return 100
         val goals = p.lessonGoals[lessonId] ?: return 0
         return ((goals.count { it } * 100) / 4).coerceIn(0, 100)
     }
@@ -143,9 +159,54 @@ object ProfileManager {
         return justCompleted
     }
 
+    /**
+     * Đánh dấu bài đã học xong. Trước đây chỉ 2/4 mục tiêu được ghi nên bài học xong vẫn hiện 50%
+     * và mục "bài tiếp theo" không bao giờ chuyển đi.
+     */
+    fun completeLesson(lessonId: String, stars: Int, p: UserProfile = getActiveProfile()): Boolean {
+        val firstTime = p.completedLessons.add(lessonId)
+        p.unlockedStickers.add(lessonId)
+        p.lessonGoals[lessonId] = mutableListOf(true, true, true, true)
+        p.lessonStars[lessonId] = maxOf(p.lessonStars[lessonId] ?: 0, stars.coerceIn(1, 3))
+        checkBadges(p)
+        save()
+        return firstTime
+    }
+
+    fun recordSpeakSuccess() {
+        val p = getActiveProfile()
+        p.speakSuccessTotal++
+        checkBadges(p)
+        recordSkillProgress(speak = 2) // tự lưu
+    }
+
+    /** Cập nhật lịch ôn tập giãn cách sau khi bé trả lời một từ. */
+    fun recordReviewAnswer(word: String, correct: Boolean, nowMs: Long = System.currentTimeMillis()) {
+        val p = getActiveProfile()
+        val key = word.lowercase()
+        val card = p.srsDeck[key] ?: return
+        if (correct) {
+            p.reviewWords.remove(word)
+            // Trả lời đúng trước hạn thì giữ nguyên lịch, tránh đẩy khoảng cách ôn đi quá xa.
+            if (card.nextReviewEpochMs <= nowMs) p.srsDeck[key] = SrsSm2Engine.review(card, SrsSm2Engine.Rating.GOOD, nowMs)
+        } else {
+            p.reviewWords.add(word)
+            p.srsDeck[key] = SrsSm2Engine.review(card, SrsSm2Engine.Rating.AGAIN, nowMs)
+        }
+        save()
+    }
+
+    /** Các từ bé cần ôn hôm nay: từ hay sai trước, rồi tới từ đến hạn. Chỉ tính từ bé đã từng học xong bài. */
+    fun wordsToReview(limit: Int = 8, p: UserProfile = getActiveProfile(), nowMs: Long = System.currentTimeMillis()): List<SrsCard> {
+        val due = SrsSm2Engine.getDueCards(p.srsDeck.values, nowMs)
+        val (weak, normal) = due.partition { it.lapses > 0 || p.reviewWords.contains(it.word) }
+        return (weak + normal).take(limit)
+    }
+
     fun enrollLessonVocabToSrs(lesson: Lesson) {
         val p = getActiveProfile()
-        val now = System.currentTimeMillis()
+        // Từ vừa học hôm nay thì ngày mai mới cần ôn.
+        val now = System.currentTimeMillis() + FIRST_REVIEW_DELAY_MS
         for (v in lesson.vocab) {
             val k = v.en.lowercase()
             if (!p.srsDeck.containsKey(k)) {
@@ -316,6 +377,9 @@ object ProfileManager {
         save()
     }
 
+    /** Bản sao lưu để chia sẻ ra ngoài: không kèm khóa API riêng của phụ huynh. */
+    fun exportBackupJson(): String = JSONObject(exportAllToJson()).apply { remove("geminiApiKey") }.toString(2)
+
     fun exportAllToJson(): String {
         val root = JSONObject()
         root.put("version", 1)
@@ -331,11 +395,16 @@ object ProfileManager {
         root.put("reminderHour", reminderHour)
         root.put("reminderMinute", reminderMinute)
         root.put("eyeBreakMinutes", eyeBreakMinutes)
-        root.put("githubRepo", githubRepo); root.put("appIconStyle", appIconStyle); root.put("hapticEnabled", hapticEnabled); root.put("v61DaylightMigrated", v61DaylightMigrated); root.put("v70DaylightMigrated", v70DaylightMigrated); root.put("v71DaylightMigrated", v71DaylightMigrated); root.put("v81DaylightMigrated", v81DaylightMigrated); root.put("v83DaylightMigrated", v83DaylightMigrated); root.put("v90DaylightMigrated", v90DaylightMigrated); root.put("geminiApiKey", geminiApiKey); root.put("dailyScreenCapMinutes", dailyScreenCapMinutes); root.put("bedtimeLockEnabled", bedtimeLockEnabled); root.put("bedtimeStartHour", bedtimeStartHour); root.put("bedtimeEndHour", bedtimeEndHour)
+        root.put("githubRepo", githubRepo); root.put("appIconStyle", appIconStyle); root.put("hapticEnabled", hapticEnabled); root.put("v61DaylightMigrated", v61DaylightMigrated); root.put("v70DaylightMigrated", v70DaylightMigrated); root.put("v71DaylightMigrated", v71DaylightMigrated); root.put("v81DaylightMigrated", v81DaylightMigrated); root.put("v83DaylightMigrated", v83DaylightMigrated); root.put("v90DaylightMigrated", v90DaylightMigrated); root.put("geminiApiKey", geminiApiKey); root.put("dailyScreenCapMinutes", dailyScreenCapMinutes); root.put("bedtimeLockEnabled", bedtimeLockEnabled); root.put("bedtimeStartHour", bedtimeStartHour); root.put("bedtimeEndHour", bedtimeEndHour); root.put("onboardingDone", onboardingDone)
+        root.put("parentHomework", JSONArray().apply {
+            parentHomeworkWords.forEach { w ->
+                put(JSONObject().put("en", w.en).put("ipa", w.ipa).put("vi", w.vi).put("emoji", w.emoji).put("visualType", w.visualType.name).put("visualSpec", w.visualSpec))
+            }
+        })
         val arr = JSONArray()
         profiles.forEach { arr.put(serializeProfile(it)) }
         root.put("profiles", arr)
-        return root.toString(2)
+        return root.toString()
     }
 
     fun importAllFromJson(jsonStr: String): Boolean {
@@ -358,6 +427,15 @@ object ProfileManager {
             reminderMinute = root.optInt("reminderMinute", reminderMinute)
             eyeBreakMinutes = root.optInt("eyeBreakMinutes", eyeBreakMinutes)
             githubRepo = root.optString("githubRepo", githubRepo); appIconStyle = root.optString("appIconStyle", appIconStyle); hapticEnabled = root.optBoolean("hapticEnabled", hapticEnabled); v61DaylightMigrated = root.optBoolean("v61DaylightMigrated", false); v70DaylightMigrated = root.optBoolean("v70DaylightMigrated", false); v71DaylightMigrated = root.optBoolean("v71DaylightMigrated", false); v81DaylightMigrated = root.optBoolean("v81DaylightMigrated", false); v83DaylightMigrated = root.optBoolean("v83DaylightMigrated", false); v90DaylightMigrated = root.optBoolean("v90DaylightMigrated", false); geminiApiKey = root.optString("geminiApiKey", geminiApiKey); dailyScreenCapMinutes = root.optInt("dailyScreenCapMinutes", dailyScreenCapMinutes); bedtimeLockEnabled = root.optBoolean("bedtimeLockEnabled", bedtimeLockEnabled); bedtimeStartHour = root.optInt("bedtimeStartHour", bedtimeStartHour); bedtimeEndHour = root.optInt("bedtimeEndHour", bedtimeEndHour)
+            onboardingDone = root.optBoolean("onboardingDone", true)
+            parentHomeworkWords.clear()
+            root.optJSONArray("parentHomework")?.let { hw ->
+                for (i in 0 until hw.length()) {
+                    val w = hw.getJSONObject(i)
+                    parentHomeworkWords.add(VocabItem(w.getString("en"), w.optString("ipa"), w.optString("vi"), w.optString("emoji", "📘"), visualType = VisualType.fromString(w.optString("visualType")), visualSpec = w.optString("visualSpec")))
+                }
+            }
+            if (profiles.none { it.id == activeProfileId }) activeProfileId = profiles.first().id
             save()
             true
         } catch (_: Exception) {
@@ -395,49 +473,18 @@ object ProfileManager {
         themeMode = 1
         glassPreset = 0
 
-        val kidYoung = UserProfile(
+        // Cài mới: bắt đầu từ số 0 thật, không gài sẵn bài đã học hay chuỗi ngày giả.
+        val firstKid = UserProfile(
             id = "kid_4_6",
-            name = "Bé 4–6 tuổi",
+            name = "Bé yêu",
             ageGroup = "4-6",
             avatarEmoji = "🐣",
             kidsUiEnabled = true,
-            xp = 120,
-            level = 2,
-            starsBank = 20,
-            lessonGoals = mutableMapOf(
-                "hello" to mutableListOf(true, true, true, true),
-                "colors" to mutableListOf(true, true, true, true),
-                "animals" to mutableListOf(true, true, false, false)
-            ),
-            completedLessons = mutableSetOf("hello", "colors"),
-            unlockedStickers = mutableSetOf("hello", "colors"),
-            lessonStars = mutableMapOf("hello" to 3, "colors" to 3),
-            activeDays = mutableSetOf(todayKey(-2), todayKey(-1)),
-            minutesByDay = mutableMapOf(todayKey(-2) to 10, todayKey(-1) to 12),
-            earnedBadges = mutableSetOf("first")
+            starsBank = 10
         )
-        val kidMid = UserProfile(
-            id = "kid_7_10",
-            name = "Bé 7–10 tuổi",
-            ageGroup = "7-10",
-            avatarEmoji = "🚀",
-            kidsUiEnabled = true,
-            xp = 80,
-            level = 1,
-            starsBank = 15
-        )
-        val extraTrack = UserProfile(
-            id = "basic_plus",
-            name = "Luyện Giao tiếp",
-            ageGroup = "basic",
-            avatarEmoji = "🌟",
-            kidsUiEnabled = false,
-            xp = 100,
-            level = 1,
-            starsBank = 20
-        )
-        profiles = mutableListOf(kidYoung, kidMid, extraTrack)
-        activeProfileId = kidYoung.id
+        profiles = mutableListOf(firstKid)
+        activeProfileId = firstKid.id
+        onboardingDone = false
         save()
     }
 
@@ -499,6 +546,10 @@ object ProfileManager {
             quizCorrectTotal = o.optInt("quizCorrectTotal", 0), speakSuccessTotal = o.optInt("speakSuccessTotal", 0),
             exercisesDoneTotal = o.optInt("exercisesDoneTotal", 0), pathTestPassed = o.optInt("pathTestPassed", 0), selectedPetId = o.optString("selectedPetId", "cloud_cat"), petXp = o.optInt("petXp", 20), skillListen = o.optInt("skillListen", 48), skillSpeak = o.optInt("skillSpeak", 42), skillRead = o.optInt("skillRead", 45), skillVocab = o.optInt("skillVocab", 55), dailyQuestDate = o.optString("dailyQuestDate", ""), dailyChestClaimed = o.optBoolean("dailyChestClaimed", false), placementStage = o.optString("placementStage", ""), screenCapOverrideDate = o.optString("screenCapOverrideDate", ""), lastLuckyWheelDate = o.optString("lastLuckyWheelDate", "")
         )
+        // Trước đây trường này được lưu nhưng không đọc lại, nên tắt app là mất tiến độ 3 nhiệm vụ trong ngày.
+        o.optJSONArray("dailyQuestDone")?.let { arr ->
+            for (i in 0 until minOf(3, arr.length())) p.dailyQuestDone[i] = arr.optBoolean(i, false)
+        }
         o.optJSONObject("lessonGoals")?.let { lg ->
             lg.keys().forEach { k ->
                 val arr = lg.getJSONArray(k)

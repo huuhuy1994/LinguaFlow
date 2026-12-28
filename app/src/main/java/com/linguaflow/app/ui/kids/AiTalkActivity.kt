@@ -1,5 +1,7 @@
 package com.linguaflow.app.ui.kids
 
+import com.linguaflow.app.ui.theme.KidsFonts
+import com.linguaflow.app.ui.theme.kidsBold
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Color
@@ -11,7 +13,7 @@ import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
+import com.linguaflow.app.ui.common.KidsActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
@@ -32,7 +34,7 @@ import java.net.HttpURLConnection
 import java.net.URL
 import java.util.concurrent.Executors
 
-class AiTalkActivity : AppCompatActivity() {
+class AiTalkActivity : KidsActivity() {
     private lateinit var speech: NativeSpeechEngine
     private lateinit var rootLayout: LinearLayout
     private lateinit var container: LinearLayout
@@ -72,7 +74,7 @@ class AiTalkActivity : AppCompatActivity() {
         rootLayout.setBackgroundColor(Color.TRANSPARENT)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 16f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
-        findViewById<TextView>(R.id.shell_title).apply { text = "🤖 Trò chuyện cùng Robot Lingua"; setTextColor(palette.textPrimary) }
+        findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = "Trò chuyện với Lingua"; setTextColor(palette.textPrimary) }
 
         container.removeAllViews()
         val topics = ExerciseBankRepository.getAllAiTalkTopics(); if (topics.isEmpty()) return
@@ -82,7 +84,7 @@ class AiTalkActivity : AppCompatActivity() {
         topics.forEachIndexed { idx, _ ->
             val sel = idx == topicIdx
             chipRow.addView(TextView(this).apply {
-                text = when (idx) { 0 -> "Thú cưng"; 1 -> "Đồ ăn"; 2 -> "Vũ trụ"; else -> "Trường học" }; textSize = 11.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+                text = when (idx) { 0 -> "Thú cưng"; 1 -> "Đồ ăn"; 2 -> "Vũ trụ"; else -> "Trường học" }; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER
                 setTextColor(if (sel) Color.WHITE else palette.textPrimary); background = GlassThemeEngine.chipBg(palette, sel, density); setPadding(dp(6), dp(8), dp(6), dp(8))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (idx < topics.lastIndex) marginEnd = dp(4) }
                 setOnClickListener { startTopic(idx) }
@@ -97,8 +99,8 @@ class AiTalkActivity : AppCompatActivity() {
         }
         botCard.addView(RobotMascotView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(72), dp(78)); setAccessory(p.equippedAccessory); setRobotColor(p.robotColorId); setShowPedestal(false) })
         val botCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(10) } }
-        botCol.addView(TextView(this).apply { text = topic.title; textSize = 16.5f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary) })
-        botCol.addView(TextView(this).apply { text = if (ProfileManager.geminiApiKey.isNotBlank()) "✨ Chế độ AI thông minh (Gemini) đang bật" else "✨ Chế độ An toàn cho Bé (100% Ngoại tuyến)"; textSize = 12f; setTextColor(palette.textSecondary) })
+        botCol.addView(TextView(this).apply { text = topic.title; textSize = 16.5f; kidsBold(); setTextColor(palette.textPrimary) })
+        botCol.addView(TextView(this).apply { text = if (ProfileManager.geminiApiKey.isNotBlank()) "✨ Chế độ AI thông minh (Gemini) đang bật" else "✨ Chế độ An toàn cho Bé (100% Ngoại tuyến)"; textSize = 14.5f; setTextColor(palette.textSecondary) })
         botCard.addView(botCol); container.addView(botCard)
 
         val chatCard = LinearLayout(this).apply {
@@ -107,7 +109,7 @@ class AiTalkActivity : AppCompatActivity() {
         }
         for ((isBot, msg) in chatLog) {
             chatCard.addView(TextView(this).apply {
-                text = if (isBot) "🤖 $msg" else "${p.avatarEmoji} $msg"; textSize = 14.5f; setTypeface(null, if (isBot) Typeface.BOLD else Typeface.NORMAL)
+                text = if (isBot) "🤖 $msg" else "${p.avatarEmoji} $msg"; textSize = 14.5f; typeface = if (isBot) KidsFonts.bold(context) else KidsFonts.body(context)
                 setTextColor(if (isBot) palette.textPrimary else Color.WHITE)
                 background = if (isBot) GlassThemeEngine.glassCard(palette, density, 14f) else GlassThemeEngine.accentButton(palette, density, 14f)
                 setPadding(dp(12), dp(9), dp(12), dp(9))
@@ -119,7 +121,7 @@ class AiTalkActivity : AppCompatActivity() {
 
         val curTurn = topic.turns.getOrNull(turnIdx)
         if (curTurn != null) {
-            container.addView(TextView(this).apply { text = "👆 Chạm 1 thẻ tranh để trả lời Robot hoặc bấm 🎤 nói tự do:"; textSize = 13.5f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary); setPadding(0, 0, 0, dp(8)) })
+            container.addView(TextView(this).apply { text = "👆 Chạm 1 thẻ tranh để trả lời Robot hoặc bấm 🎤 nói tự do:"; textSize = 14.5f; kidsBold(); setTextColor(palette.textPrimary); setPadding(0, 0, 0, dp(8)) })
             val hintRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) } }
             curTurn.hints.forEachIndexed { hIdx, hint ->
                 val tile = LinearLayout(this).apply {
@@ -129,14 +131,14 @@ class AiTalkActivity : AppCompatActivity() {
                     setOnClickListener { handleKidReply(hint.en, topic) }
                 }
                 tile.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(82), dp(82)); bindSpec(hint.visualSpec, "💬", palette.isDark) })
-                tile.addView(TextView(this).apply { text = hint.en; textSize = 12f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary); gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
-                tile.addView(TextView(this).apply { text = hint.vi; textSize = 10.5f; setTextColor(palette.textSecondary); gravity = Gravity.CENTER })
+                tile.addView(TextView(this).apply { text = hint.en; textSize = 14.5f; kidsBold(); setTextColor(palette.textPrimary); gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
+                tile.addView(TextView(this).apply { text = hint.vi; textSize = 14.5f; setTextColor(palette.textSecondary); gravity = Gravity.CENTER })
                 hintRow.addView(tile)
             }
             container.addView(hintRow)
 
             container.addView(TextView(this).apply {
-                text = "🎤 Bấm nói tiếng Anh đáp lại Robot Lingua"; textSize = 15f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                text = "🎤 Bấm nói tiếng Anh đáp lại Robot Lingua"; textSize = 15f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
                 background = GlassThemeEngine.greenButton(density, 14f); setPadding(dp(14), dp(13), dp(14), dp(13))
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
                 GlassTouchHelper.attachSpring(this)
@@ -153,8 +155,8 @@ class AiTalkActivity : AppCompatActivity() {
                 }
             })
         } else {
-            container.addView(TextView(this).apply { text = "🎉 Hoàn thành hội thoại! +3 ⭐ +25 XP!"; textSize = 16f; setTypeface(null, Typeface.BOLD); setTextColor(palette.successColor); gravity = Gravity.CENTER; setPadding(0, dp(8), 0, dp(10)) })
-            container.addView(TextView(this).apply { text = "🔄 Chủ đề tiếp theo"; textSize = 15f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE); background = GlassThemeEngine.accentButton(palette, density, 14f); setPadding(dp(14), dp(13), dp(14), dp(13)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT); setOnClickListener { startTopic(topicIdx + 1) } })
+            container.addView(TextView(this).apply { text = "🎉 Hoàn thành hội thoại! +3 ⭐ +25 XP!"; textSize = 16f; kidsBold(); setTextColor(palette.successColor); gravity = Gravity.CENTER; setPadding(0, dp(8), 0, dp(10)) })
+            container.addView(TextView(this).apply { text = "🔄 Chủ đề tiếp theo"; textSize = 15f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE); background = GlassThemeEngine.accentButton(palette, density, 14f); setPadding(dp(14), dp(13), dp(14), dp(13)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT); setOnClickListener { startTopic(topicIdx + 1) } })
         }
     }
 

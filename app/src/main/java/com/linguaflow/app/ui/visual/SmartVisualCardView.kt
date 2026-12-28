@@ -1,5 +1,6 @@
 package com.linguaflow.app.ui.visual
 
+import com.linguaflow.app.ui.theme.KidsFonts
 import android.content.Context
 import android.graphics.*
 import android.util.AttributeSet
@@ -27,7 +28,7 @@ class SmartVisualCardView @JvmOverloads constructor(
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        typeface = KidsFonts.bold(context)
     }
     private val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
     private val rect = RectF()

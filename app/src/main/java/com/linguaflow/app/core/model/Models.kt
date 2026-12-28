@@ -182,10 +182,11 @@ data class UserProfile(
     var dailyQuestDate: String = "",
     val dailyQuestDone: MutableList<Boolean> = mutableListOf(false, false, false),
     var dailyChestClaimed: Boolean = false,
-    var skillListen: Int = 48,
-    var skillSpeak: Int = 42,
-    var skillRead: Int = 45,
-    var skillVocab: Int = 55,
+    // Bé mới bắt đầu từ mức thấp nhất: biểu đồ cho bố mẹ chỉ tăng khi bé học thật.
+    var skillListen: Int = 10,
+    var skillSpeak: Int = 10,
+    var skillRead: Int = 10,
+    var skillVocab: Int = 10,
     var placementStage: String = "",
     var screenCapOverrideDate: String = "",
     var lastLuckyWheelDate: String = ""

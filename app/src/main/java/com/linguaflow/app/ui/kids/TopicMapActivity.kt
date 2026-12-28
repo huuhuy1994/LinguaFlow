@@ -1,15 +1,15 @@
 package com.linguaflow.app.ui.kids
 
+import com.linguaflow.app.ui.theme.kidsBold
 import android.content.Intent
 import android.graphics.Color
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
+import com.linguaflow.app.ui.common.KidsActivity
 import androidx.core.view.WindowCompat
 import com.linguaflow.app.R
 import com.linguaflow.app.core.audio.GlassSoundSynth
@@ -23,6 +23,7 @@ import com.linguaflow.app.ui.lesson.LessonActivity
 import com.linguaflow.app.ui.theme.GlassThemeEngine
 import com.linguaflow.app.ui.theme.GlassTouchHelper
 import com.linguaflow.app.ui.visual.KidsUiIconView
+import com.linguaflow.app.ui.visual.ProgressPillView
 import com.linguaflow.app.ui.visual.ScenicBackdropView
 import com.linguaflow.app.ui.visual.SmartVisualCardView
 
@@ -32,7 +33,7 @@ import com.linguaflow.app.ui.visual.SmartVisualCardView
  * - Large circular 2.5D illustrated lesson medals winding in an S-curve with active golden glow halo,
  *   crisp floating white label pill, and 3 golden stars underneath!
  */
-class TopicMapActivity : AppCompatActivity() {
+class TopicMapActivity : KidsActivity() {
 
     private lateinit var rootLayout: LinearLayout
     private var mapBackdrop: ScenicBackdropView? = null
@@ -86,8 +87,8 @@ class TopicMapActivity : AppCompatActivity() {
         rootLayout.setBackgroundColor(Color.TRANSPARENT)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 18f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, true)
-        findViewById<TextView>(R.id.shell_title).apply {
-            text = "Chủ đề: ${cluster.titleVi}"
+        findViewById<TextView>(R.id.shell_title).apply { kidsBold();
+            text = cluster.titleVi
             setTextColor(palette.textPrimary)
         }
 
@@ -104,14 +105,17 @@ class TopicMapActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
         }
         topPill.addView(SmartVisualCardView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(50), dp(50)).apply { marginEnd = dp(10) }
+            layoutParams = LinearLayout.LayoutParams(dp(64), dp(64)).apply { marginEnd = dp(12) }
             bindSpec("ART:${cluster.coverArtKey}", "🌟", palette.isDark)
         })
         val pCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
-        pCol.addView(TextView(this).apply { text = cluster.subtitleVi; textSize = 12.5f; setTextColor(palette.textSecondary) })
         pCol.addView(TextView(this).apply {
-            text = "Hoàn thành $doneCount / ${lessons.size} đảo bài học ⭐"
-            textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#D97706"))
+            text = "Đã học $doneCount trên ${lessons.size} bài"
+            textSize = 18f; kidsBold(); setTextColor(Color.parseColor(if (palette.isDark) "#FDE68A" else "#A34A00"))
+        })
+        pCol.addView(ProgressPillView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(14)).apply { topMargin = dp(4) }
+            bind(doneCount, lessons.size, Color.parseColor("#F59E0B"), palette.isDark)
         })
         topPill.addView(pCol)
         container.addView(topPill)
@@ -121,8 +125,8 @@ class TopicMapActivity : AppCompatActivity() {
         if (labId != null && labLbl != null) {
             container.addView(TextView(this).apply {
                 text = labLbl
-                textSize = 14.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
-                background = GlassThemeEngine.warmButton(density, 18f)
+                textSize = 18f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                background = GlassThemeEngine.warmButton(density, 22f)
                 setPadding(dp(14), dp(12), dp(14), dp(14))
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(14) }
                 GlassTouchHelper.attachSpring(this)
@@ -155,7 +159,7 @@ class TopicMapActivity : AppCompatActivity() {
             val medalCol = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER_HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(dp(178), LinearLayout.LayoutParams.WRAP_CONTENT)
+                layoutParams = LinearLayout.LayoutParams(dp(200), LinearLayout.LayoutParams.WRAP_CONTENT)
                 GlassTouchHelper.attachSpring(this)
                 setOnClickListener {
                     if (!tapGuard.allow()) return@setOnClickListener
@@ -165,7 +169,7 @@ class TopicMapActivity : AppCompatActivity() {
             }
 
             // Circular 2.5D Medal with Glowing Ring (Gold for active next, Mint for completed, Sky for upcoming)
-            val ringSize = if (isNext) dp(112) else dp(98)
+            val ringSize = if (isNext) dp(136) else dp(116)
             val ringColor = when {
                 isNext -> Color.parseColor("#F59E0B")
                 isDone -> Color.parseColor("#22C55E")
@@ -201,14 +205,14 @@ class TopicMapActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             }
             pillCard.addView(TextView(this).apply {
-                text = "Bài ${idx + 1}: ${lesson.vi}"
-                textSize = 13f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; maxLines = 1
+                text = lesson.vi
+                textSize = 17f; kidsBold(); gravity = Gravity.CENTER; maxLines = 3
                 setTextColor(Color.parseColor("#1E293B"))
             })
             pillCard.addView(TextView(this).apply {
-                text = if (stars > 0) "★".repeat(stars) + "☆".repeat(3 - stars) else if (isNext) "▶ Học ngay!" else "☆☆☆"
-                textSize = 14f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
-                setTextColor(if (stars > 0 || isNext) Color.parseColor("#F59E0B") else Color.parseColor("#94A3B8"))
+                text = if (stars > 0) "★".repeat(stars) + "☆".repeat(3 - stars) else if (isNext) "Học ngay!" else "☆☆☆"
+                textSize = 18f; kidsBold(); gravity = Gravity.CENTER
+                setTextColor(if (isNext && stars == 0) Color.parseColor("#A34A00") else if (stars > 0) Color.parseColor("#E08700") else Color.parseColor("#94A3B8"))
             })
             medalCol.addView(pillCard)
 

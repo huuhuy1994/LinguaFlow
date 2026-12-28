@@ -1,5 +1,6 @@
 package com.linguaflow.app.ui.visual
 
+import com.linguaflow.app.ui.theme.KidsFonts
 import android.content.Context
 import android.graphics.*
 import android.util.AttributeSet
@@ -28,7 +29,7 @@ class TreasureMapView @JvmOverloads constructor(
     private val pathPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        textAlign = Paint.Align.CENTER; typeface = KidsFonts.bold(context)
     }
 
     fun bind(list: List<Lesson>, isDark: Boolean, onSelect: (Lesson) -> Unit) {

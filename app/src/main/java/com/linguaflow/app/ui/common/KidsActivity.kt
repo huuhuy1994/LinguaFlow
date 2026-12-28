@@ -1,0 +1,52 @@
+package com.linguaflow.app.ui.common
+
+import android.content.Context
+import android.content.pm.ActivityInfo
+import android.content.res.Configuration
+import android.os.Bundle
+import android.view.View
+import android.widget.ScrollView
+import androidx.appcompat.app.AppCompatActivity
+import com.linguaflow.app.R
+
+/**
+ * Lớp nền cho mọi màn hình:
+ * - Điện thoại luôn giữ màn hình dọc, bé nghiêng máy không làm mất câu đang làm dở. Máy tính bảng vẫn xoay được.
+ * - Cỡ chữ hệ thống quá lớn được giới hạn lại để nút không bị tràn chữ; máy tính bảng thì phóng chữ to theo hình.
+ */
+abstract class KidsActivity : AppCompatActivity() {
+
+    override fun attachBaseContext(newBase: Context) {
+        val current = newBase.resources.configuration
+        val tabletBoost = when {
+            current.smallestScreenWidthDp >= 720 -> 1.3f
+            current.smallestScreenWidthDp >= TABLET_MIN_WIDTH_DP -> 1.18f
+            else -> 1f
+        }
+        val wanted = current.fontScale.coerceAtMost(MAX_FONT_SCALE) * tabletBoost
+        if (wanted == current.fontScale) { super.attachBaseContext(newBase); return }
+        // Chỉ ghi đè cỡ chữ. Chép cả cấu hình hiện tại sẽ khóa luôn kích thước màn hình, máy tính bảng xoay ngang bị sai bố cục.
+        val adjusted = Configuration().apply { fontScale = wanted }
+        super.attachBaseContext(newBase.createConfigurationContext(adjusted))
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        if (resources.configuration.smallestScreenWidthDp < TABLET_MIN_WIDTH_DP) {
+            try { requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT } catch (_: Throwable) {}
+        }
+    }
+
+    override fun onPostCreate(savedInstanceState: Bundle?) {
+        super.onPostCreate(savedInstanceState)
+        // Trên máy tính bảng, chừa hai bên cho các màn hình dạng cuộn
+        val scroll = findViewById<View>(R.id.shell_container)?.parent as? ScrollView ?: return
+        val side = KidsUi(this).sidePadding(12, 720)
+        scroll.setPadding(side, scroll.paddingTop, side, scroll.paddingBottom)
+    }
+
+    private companion object {
+        const val MAX_FONT_SCALE = 1.15f
+        const val TABLET_MIN_WIDTH_DP = 600
+    }
+}

@@ -20,7 +20,8 @@ class WordOfDayWidgetProvider : AppWidgetProvider() {
     override fun onUpdate(context: Context, appWidgetManager: AppWidgetManager, appWidgetIds: IntArray) {
         CurriculumRepository.init(context)
         ProfileManager.init(context)
-        appWidgetIds.forEach { updateSingleWidget(context, appWidgetManager, it, 0) }
+        val offset = context.getSharedPreferences("lf_widget", Context.MODE_PRIVATE).getInt("offset", 0)
+        appWidgetIds.forEach { updateSingleWidget(context, appWidgetManager, it, offset) }
     }
 
     override fun onReceive(context: Context, intent: Intent) {

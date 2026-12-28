@@ -1,5 +1,6 @@
 package com.linguaflow.app.ui.visual
 
+import com.linguaflow.app.ui.theme.KidsFonts
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.*
@@ -27,10 +28,10 @@ class SceneIllustrationView @JvmOverloads constructor(
 
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        textAlign = Paint.Align.CENTER; typeface = KidsFonts.bold(context)
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        textAlign = Paint.Align.CENTER; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        textAlign = Paint.Align.CENTER; typeface = KidsFonts.bold(context)
     }
     private val clipPath = Path()
     private val rect = RectF()

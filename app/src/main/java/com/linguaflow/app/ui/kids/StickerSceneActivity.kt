@@ -1,8 +1,8 @@
 package com.linguaflow.app.ui.kids
 
+import com.linguaflow.app.ui.theme.kidsBold
 import android.annotation.SuppressLint
 import android.graphics.Color
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
@@ -11,7 +11,7 @@ import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
+import com.linguaflow.app.ui.common.KidsActivity
 import androidx.core.view.WindowCompat
 import com.linguaflow.app.R
 import com.linguaflow.app.core.audio.GlassSoundSynth
@@ -33,7 +33,7 @@ import kotlin.math.hypot
  * - Tap unlocked 2.5D stickers from the bottom tray to drop onto the scene, drag freely with finger,
  *   and tap any placed sticker to hear Robot Lingua speak an English story sentence!
  */
-class StickerSceneActivity : AppCompatActivity() {
+class StickerSceneActivity : KidsActivity() {
 
     private data class Backdrop(
         val id: String,
@@ -120,7 +120,7 @@ class StickerSceneActivity : AppCompatActivity() {
         rootLayout.setBackgroundColor(Color.TRANSPARENT)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 18f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, true)
-        findViewById<TextView>(R.id.shell_title).apply { text = "Sáng tạo Cảnh Sticker ✨"; setTextColor(palette.textPrimary) }
+        findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = "Sáng tạo Cảnh Sticker ✨"; setTextColor(palette.textPrimary) }
 
         container.removeAllViews()
 
@@ -132,7 +132,7 @@ class StickerSceneActivity : AppCompatActivity() {
         backdrops.forEachIndexed { idx, b ->
             val sel = idx == sceneIdx
             sceneRow.addView(TextView(this).apply {
-                text = b.titleVi; textSize = 13f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; maxLines = 1
+                text = b.titleVi; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; maxLines = 1
                 setTextColor(if (sel) Color.WHITE else palette.textPrimary)
                 background = GlassThemeEngine.chipBg(palette, sel, density)
                 setPadding(dp(4), dp(8), dp(4), dp(10))
@@ -161,7 +161,7 @@ class StickerSceneActivity : AppCompatActivity() {
         // Storybook Speech Bubble with Bottom Pointer Tail (Matches Sketch!)
         val storyTv = TextView(this).apply {
             text = "Chạm hoặc kéo Sticker vào cảnh nhé! 🔊"
-            textSize = 13.5f; setTypeface(null, Typeface.BOLD)
+            textSize = 14.5f; kidsBold()
             setTextColor(Color.parseColor("#1E293B"))
             background = SpeechBubbleDrawable(Color.argb(245, 255, 255, 255), Color.parseColor("#93C5FD"), 14f * density, tailOnLeft = false)
             setPadding(dp(14), dp(8), dp(14), dp(14))
@@ -245,7 +245,7 @@ class StickerSceneActivity : AppCompatActivity() {
         listOf(62 to "Nhỏ", 78 to "Vừa", 96 to "Lớn").forEach { (sz, lbl) ->
             val sel = stickerSizeDp == sz
             ctrlRow.addView(TextView(this).apply {
-                text = lbl; textSize = 13f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+                text = lbl; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER
                 setTextColor(if (sel) Color.WHITE else palette.textPrimary)
                 background = GlassThemeEngine.chipBg(palette, sel, density)
                 setPadding(dp(8), dp(8), dp(8), dp(10))
@@ -255,7 +255,7 @@ class StickerSceneActivity : AppCompatActivity() {
             })
         }
         ctrlRow.addView(TextView(this).apply {
-            text = "Xóa cảnh 🧹"; textSize = 13f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            text = "Xóa cảnh 🧹"; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
             background = GlassThemeEngine.warmButton(density, 14f)
             setPadding(dp(10), dp(8), dp(10), dp(10))
             GlassTouchHelper.attachSpring(this)
@@ -272,7 +272,7 @@ class StickerSceneActivity : AppCompatActivity() {
         }
         trayCard.addView(TextView(this).apply {
             text = "Chạm Sticker bên dưới để dán vào cảnh:"
-            textSize = 13.5f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary)
+            textSize = 14.5f; kidsBold(); setTextColor(palette.textPrimary)
             setPadding(0, 0, 0, dp(8))
         })
 
@@ -305,7 +305,7 @@ class StickerSceneActivity : AppCompatActivity() {
                 }
             }
             itemBox.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(52), dp(52)); bind(v, palette.isDark) })
-            itemBox.addView(TextView(this).apply { text = v.en; textSize = 10.5f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary); maxLines = 1 })
+            itemBox.addView(TextView(this).apply { text = v.en; textSize = 14.5f; kidsBold(); setTextColor(palette.textPrimary); maxLines = 1 })
             trayRow.addView(itemBox)
         }
         hTray.addView(trayRow)

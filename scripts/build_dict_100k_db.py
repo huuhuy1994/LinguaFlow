@@ -1,117 +1,194 @@
 #!/usr/bin/env python3
-import argparse, gzip, json, pathlib, re, sqlite3, unicodedata, urllib.request
+"""Dựng từ điển Anh - Việt ngoại tuyến cho LinguaFlow Kids.
+
+Tầng 1: từ có tranh do ứng dụng biên soạn (linguaflow_dictionary.json).
+Tầng 2: từ điển Anh - Việt của Hồ Ngọc Đức (The Free Vietnamese Dictionary Project, giấy phép GNU GPL).
+
+Mặc định lấy lại tầng 2 từ tệp đã dựng sẵn trong kho mã, nên không cần mạng.
+Thêm --source <tệp> hoặc --fetch-online để dựng lại tầng 2 từ văn bản gốc.
+
+Script không tự ghép thêm từ. Bản cũ làm vậy khi tải thất bại, nên từ điển có cả "goed", "childs", "rainbow voicemail".
+"""
+import argparse, gzip, json, pathlib, re, sqlite3, sys, unicodedata, urllib.request
+
+SOURCE_URL = "https://raw.githubusercontent.com/yenthanh132/avdict-database-sqlite-converter/master/anhviet109K.txt"
+MIN_REAL_ENTRIES = 80000
+TOPIC = "Từ điển Anh – Việt"
+
+# Ứng dụng dành cho trẻ em: bỏ nghĩa tục và từ tục.
+BAD_VI = re.compile(
+    r"thô tục|tục tĩu|chửi|giao cấu|giao hợp|hiếp dâm|cưỡng dâm|cưỡng hiếp|mại dâm|gái điếm|làm đĩ|\bđĩ\b|nhà thổ|nhà chứa|thủ dâm|kê gian|loạn luân"
+    r"|dương vật|âm hộ|âm đạo|âm vật|cứt|\bđéo\b|\blồn\b|\bcặc\b|\bbuồi\b|\bđít\b|khiêu dâm|dâm đãng|dâm dục|dâm ô|tình dục|nhục dục|xuất tinh|cương cứng|đồ chó|chó má|tự tử|tự sát", re.I)
+BAD_EN = re.compile(r"\b(fuck\w*|shit\w*|cunt\w*|bitch\w*|whore\w*|nigger\w*|slut\w*|penis\w*|vagina\w*|porn\w*|rape[drs]?|rapist\w*|sex|sexy|sexual\w*|bastard\w*|cock-?sucker\w*|masturbat\w*|orgasm\w*|brothel\w*|prostitut\w*|suicid\w*|arse\w*|dildo\w*)\b", re.I)
+
 
 def fold_vi(s: str) -> str:
-    s = s.lower().replace("đ", "d")
-    s = unicodedata.normalize("NFD", s)
+    s = unicodedata.normalize("NFD", s.lower().replace("đ", "d"))
     return "".join(c for c in s if unicodedata.category(c) != "Mn")
 
-def fetch_online_evdict():
-    mirrors = [
-        "https://raw.githubusercontent.com/nhanquy/tudien/master/anhviet109K.txt",
-        "https://raw.githubusercontent.com/yenthanh132/anhviet109k/master/anhviet109K.txt",
-        "https://raw.githubusercontent.com/pddring/anhviet/master/anhviet109K.txt",
-    ]
-    for url in mirrors:
-        try:
-            req = urllib.request.Request(url, headers={"User-Agent": "LinguaFlowKids-CI/3.0"})
-            with urllib.request.urlopen(req, timeout=25) as resp:
-                raw = resp.read().decode("utf-8", errors="ignore")
-            entries = parse_anhviet109k(raw)
-            if len(entries) >= 50000:
-                print(f"[build_dict_100k] Downloaded {len(entries):,} authentic entries from {url}")
-                return entries
-        except Exception as e:
-            print(f"[build_dict_100k] Mirror skipped ({url}): {e}")
-    return []
 
-def parse_anhviet109k(raw: str):
-    entries, cur_en, cur_ipa, cur_pos, meanings, ex_en, ex_vi = [], None, "", "", [], "", ""
-    def flush():
-        nonlocal cur_en, cur_ipa, cur_pos, meanings, ex_en, ex_vi
-        if cur_en and meanings:
-            entries.append((cur_en, cur_ipa[:48], "; ".join(meanings[:3])[:180], cur_pos[:16], ex_en[:140], ex_vi[:140]))
-        cur_en, cur_ipa, cur_pos, meanings, ex_en, ex_vi = None, "", "", [], "", ""
-    for line in raw.splitlines():
-        line = line.strip()
-        if not line: continue
-        if line.startswith("@"):
-            flush(); body = line[1:].strip(); m = re.search(r"/([^/]+)/", body)
-            if m: cur_ipa = f"/{m.group(1)}/"; cur_en = body[:m.start()].strip()
-            else: cur_en = body
-        elif line.startswith("*") and not cur_pos:
-            p = line[1:].strip().lower()
-            cur_pos = "n" if "danh" in p else ("v" if "động" in p else ("adj" if "tính" in p else ("adv" if "phó" in p or "trạng" in p else ("prep" if "giới" in p else ""))))
-        elif line.startswith("-") and len(meanings) < 3:
-            t = line[1:].strip()
-            if t: meanings.append(t)
-        elif line.startswith("=") and "+" in line and not ex_en:
-            ep = line[1:].split("+", 1); ex_en, ex_vi = ep[0].strip(), ep[1].strip()
-    flush()
-    return entries
+def tidy(s: str) -> str:
+    return re.sub(r"\s+", " ", s.replace("_", " ")).strip(" ;,")
 
-def generate_offline_supplement(existing_lower: set, curated_list: list, target_total: int = 102000):
-    out = []
-    def add(en, ipa, vi, pos, topic, ex_en="", ex_vi=""):
-        k = en.lower().strip()
-        if not k or k in existing_lower: return
-        existing_lower.add(k)
-        out.append((en, ipa, vi, pos, "", topic, ex_en, ex_vi, "", "", "DIRECT", "DIRECT:📖", 2))
-    nouns = [d for d in curated_list if d.get("pos") in ("n", "") and " " not in d["en"] and d["en"][0].islower()]
-    verbs = [d for d in curated_list if d.get("pos") == "v" and " " not in d["en"]]
-    adjs = [d for d in curated_list if d.get("pos") == "adj" and " " not in d["en"]]
-    for d in nouns:
-        w, vi, tp = d["en"], d["vi"], d.get("topic", "Mở rộng")
-        pl = w + "es" if w.endswith(("s","x","z","ch","sh")) else (w[:-1]+"ies" if w.endswith("y") and len(w)>2 else w+"s")
-        add(pl, "", f"những {vi} (số nhiều)", "n", tp, f"There are many {pl}.", f"Có nhiều {vi}.")
-    for d in verbs:
-        w, vi, tp = d["en"], d["vi"], d.get("topic", "Động từ")
-        ing = (w[:-1]+"ing") if (w.endswith("e") and not w.endswith("ee")) else (w+"ing")
-        ed = (w+"d") if w.endswith("e") else (w+"ed")
-        er = (w+"r") if w.endswith("e") else (w+"er")
-        add(ing, "", f"đang {vi}; việc {vi}", "v", tp, f"I am {ing}.", f"Tôi đang {vi}.")
-        add(ed, "", f"đã {vi} (quá khứ)", "v", tp, f"Yesterday I {ed}.", f"Hôm qua tôi đã {vi}.")
-        add(er, "", f"người {vi}", "n", tp)
-    for d in adjs:
-        w, vi, tp = d["en"], d["vi"], d.get("topic", "Tính từ")
-        add(f"{w}ly", "", f"một cách {vi}", "adv", tp); add(f"{w}ness", "", f"sự {vi}", "n", tp); add(f"un{w}", "", f"không {vi}", "adj", tp)
-    adj_mods = [
-        ("little","nhỏ bé"),("big","to lớn"),("bright","tươi sáng"),("dark","tối màu"),("happy","vui vẻ"),("sweet","ngọt ngào"),("fresh","tươi mới"),("warm","ấm áp"),("cool","mát mẻ"),("clean","sạch sẽ"),
-        ("fast","nhanh nhẹn"),("slow","chậm rãi"),("strong","mạnh mẽ"),("gentle","dịu dàng"),("smart","thông minh"),("brave","dũng cảm"),("kind","tốt bụng"),("quiet","yên tĩnh"),("colorful","nhiều màu sắc"),("golden","vàng óng"),
-        ("silver","ánh bạc"),("magic","kỳ diệu"),("funny","hài hước"),("friendly","thân thiện"),("healthy","khỏe mạnh"),("modern","hiện đại"),("ancient","cổ đại"),("mini","tí hon"),("giant","khổng lồ"),("soft","mềm mại"),
-        ("round","tròn trịa"),("tall","cao lớn"),("young","trẻ tuổi"),("famous","nổi tiếng"),("wild","hoang dã"),("lucky","may mắn"),("sunny","đầy nắng"),("rainy","ngày mưa"),("snowy","phủ tuyết"),("wooden","bằng gỗ"),
-        ("plastic","bằng nhựa"),("digital","kỹ thuật số"),("solar","năng lượng mặt trời"),("public","công cộng"),("private","riêng tư"),("local","địa phương"),("global","toàn cầu"),("daily","hằng ngày"),("weekly","hằng tuần"),("early","sớm"),
-        ("late","muộn"),("safe","an toàn"),("natural","tự nhiên"),("special","đặc biệt"),("favorite","yêu thích"),("beautiful","xinh đẹp"),("wonderful","tuyệt vời"),("amazing","đáng kinh ngạc"),("exciting","thú vị"),("peaceful","yên bình"),
-        ("helpful","hữu ích"),("careful","cẩn thận"),("clever","khéo léo"),("shiny","lấp lánh"),("cozy","ấm cúng"),("royal","hoàng gia"),("arctic","Bắc Cực"),("tropical","nhiệt đới"),("coastal","ven biển"),("mountain","miền núi"),
-        ("forest","rừng xanh"),("garden","sân vườn"),("school","học đường"),("family","gia đình"),("summer","mùa hè"),("winter","mùa đông"),("spring","mùa xuân"),("autumn","mùa thu"),("morning","buổi sáng"),("evening","buổi tối"),
-        ("weekend","cuối tuần"),("holiday","ngày lễ"),("birthday","sinh nhật"),("science","khoa học"),("music","âm nhạc"),("paper","bằng giấy"),("glass","bằng thủy tinh"),("crystal","pha lê"),("rainbow","cầu vồng"),("emerald","xanh ngọc"),
-        ("crimson","đỏ thắm"),("azure","xanh biếc"),("amber","hổ phách"),("velvet","mịn như nhung"),("bamboo","bằng tre"),("coral","san hô"),("cosmic","vũ trụ"),("electric","chạy điện"),("red","màu đỏ"),("blue","màu xanh dương"),
-        ("green","màu xanh lá"),("yellow","màu vàng"),("purple","màu tím"),("pink","màu hồng"),("orange","màu cam"),("white","màu trắng"),("tiny","bé xíu"),("huge","to đùng"),("super","siêu cấp"),("mega","cực lớn")
-    ]
-    verb_mods = [
-        ("draw a","vẽ một"),("find a","tìm thấy một"),("choose a","chọn một"),("count the","đếm số"),("paint a","tô màu một"),
-        ("build a","xây dựng một"),("share a","chia sẻ một"),("protect the","bảo vệ"),("explore the","khám phá"),("describe the","miêu tả"),
-        ("remember the","ghi nhớ"),("pronounce","phát âm từ"),("spell","đánh vần từ"),("discover a","phát hiện một"),("collect","sưu tầm"),
-        ("observe the","quan sát"),("enjoy the","tận hưởng"),("carry a","mang theo một"),("prepare a","chuẩn bị một"),("visit the","ghé thăm")
-    ]
-    for adj_en, adj_vi in adj_mods:
-        if len(existing_lower) >= target_total: break
-        for d in nouns:
-            if len(existing_lower) >= target_total: break
-            add(f"{adj_en} {d['en']}", "", f"{d['vi']} {adj_vi}", "phr", d.get("topic", "Cụm từ mở rộng"), f"I see a {adj_en} {d['en']}.", f"Tôi thấy {d['vi']} {adj_vi}.")
-    for v_en, v_vi in verb_mods:
-        if len(existing_lower) >= target_total: break
-        for d in nouns:
-            if len(existing_lower) >= target_total: break
-            add(f"{v_en} {d['en']}", "", f"{v_vi} {d['vi']}", "phr", "Mẫu câu thực hành")
+
+def clip(s: str, n: int) -> str:
+    """Cắt ở ranh giới từ để không có chữ cụt."""
+    return s if len(s) <= n else s[:n].rsplit(" ", 1)[0].rstrip(" ;,(") + "…"
+
+
+def part_of_speech(line: str) -> str:
+    p = line.lower()
+    for key, tag in (("danh từ", "n"), ("động từ", "v"), ("tính từ", "adj"), ("phó từ", "adv"), ("trạng từ", "adv"), ("giới từ", "prep"), ("liên từ", "conj"), ("đại từ", "pron"), ("thán từ", "interj"), ("mạo từ", "art")):
+        if key in p: return tag
+    return ""
+
+
+# Dạng bất quy tắc bé hay gặp: "từ gốc: quá khứ [quá khứ phân từ]". Từ điển gốc ghi phiên âm của từ gốc cho các dạng này.
+IRREGULAR_VERBS = """be: was were been; become: became; begin: began begun; bite: bit bitten; blow: blew blown; break: broke broken; bring: brought; build: built;
+buy: bought; catch: caught; choose: chose chosen; come: came; creep: crept; deal: dealt; dig: dug; do: did done; draw: drew drawn; drink: drank drunk; drive: drove driven; eat: ate eaten;
+fall: fell fallen; feed: fed; feel: felt; fight: fought; find: found; fly: flew flown; forget: forgot forgotten; freeze: froze frozen; get: got gotten; give: gave given; go: went gone;
+grow: grew grown; hang: hung; have: had; hear: heard; hide: hid hidden; hold: held; keep: kept; kneel: knelt; know: knew known; lead: led; leave: left; lend: lent; lose: lost; make: made;
+mean: meant; meet: met; pay: paid; ride: rode ridden; ring: rang rung; rise: rose risen; run: ran; say: said; see: saw seen; sell: sold; send: sent; shake: shook shaken; shine: shone;
+shoot: shot; show: shown; sing: sang sung; sink: sank sunk; sit: sat; sleep: slept; slide: slid; speak: spoke spoken; spend: spent; spin: spun; stand: stood; steal: stole stolen; stick: stuck;
+sweep: swept; swim: swam swum; swing: swung; take: took taken; teach: taught; tear: tore torn; tell: told; think: thought; throw: threw thrown; understand: understood; wake: woke woken;
+wear: wore worn; weep: wept; win: won; write: wrote written"""
+IRREGULAR_NOUNS = "child: children; foot: feet; goose: geese; man: men; mouse: mice; ox: oxen; person: people; tooth: teeth; woman: women; leaf: leaves; wolf: wolves; knife: knives; life: lives; wife: wives; shelf: shelves; half: halves; loaf: loaves; thief: thieves; calf: calves; scarf: scarves; policeman: policemen; fireman: firemen; snowman: snowmen"
+# Những dạng này còn là một từ khác hẳn (saw: cái cưa), nên giữ thêm nghĩa riêng.
+ALSO_A_WORD = {"saw", "left", "found", "felt", "fell", "ground", "rose", "spoke", "bit", "shot", "drunk", "lost", "lives", "leaves", "broke", "lead", "frozen", "broken", "known", "people", "thought", "hidden", "worn", "grown", "done", "gone"}
+
+
+def is_reference(t: str) -> bool:
+    """"(xem) arm" hay "xem arm" là lời dẫn sang mục khác; "xem thường", "xem qua" thì là nghĩa thật."""
+    if t.startswith("(xem)"): return True
+    m = re.match(r"^xem\s+([A-Za-z'-]+)(?=\s|$|\()", t)
+    return bool(m) and m.group(1) not in {"qua", "ra", "sao", "chung"}
+
+
+def irregular_forms():
+    out = {}
+    for label, table in (("quá khứ của", IRREGULAR_VERBS), ("số nhiều của", IRREGULAR_NOUNS)):
+        for part in table.replace("\n", " ").split(";"):
+            root, forms = part.split(":")
+            for f in forms.split(): out[f] = (root.strip(), label)
     return out
 
-def build_database(assets_dir: pathlib.Path, fetch_online: bool):
-    curated = json.loads((assets_dir / "linguaflow_dictionary.json").read_text(encoding="utf-8"))
-    tmp_db = assets_dir / "_tmp_dict_100k.db"
+
+def parse_anhviet(raw: str, curated: dict):
+    """Trả về danh sách (en, ipa, vi, pos, ví dụ en, ví dụ vi). [curated]: nghĩa ngắn của các từ đã biên soạn."""
+    blocks = []
+    for chunk in re.split(r"(?m)^@", raw.lstrip("\ufeff")):
+        lines = [l.strip() for l in chunk.splitlines() if l.strip()]
+        if not lines: continue
+        m = re.match(r"^(.*?)\s*/\s*([^/]+?)\s*/", lines[0])
+        en, ipa = (m.group(1), m.group(2)) if m else (lines[0].split(" /")[0], "")
+        # Bỏ phần "- mauz" còn sót và mọi phiên âm có chữ Việt hay dấu ngoặc lẫn vào.
+        ipa = ipa.split(" - ")[0].strip(" ,;")
+        ipa = f"/{ipa}/" if ipa and not re.search(r"[()\d]", ipa) else ""
+        en = tidy(en)
+        if en and len(en) <= 60 and re.search(r"[A-Za-z]", en): blocks.append((en, ipa, lines[1:]))
+
+    def read(lines, want=None):
+        pos, now, meanings, ex = "", "", [], ("", "")
+        for l in lines:
+            if l.startswith("*"): now = part_of_speech(l); pos = pos or now
+            elif l.startswith("-") and len(meanings) < 3 and (want is None or now == want):
+                t = tidy(l.lstrip("- "))
+                # Dòng tiêu đề bị ngắt đôi để lại mẩu như "buck) /'sɔ:bʌk/", không phải nghĩa.
+                if not t or "/" in t and re.search(r"/\s*$|/[;,]", t) or re.match(r"^[^()]*\)", t) or is_reference(t) or BAD_VI.search(t): continue
+                meanings.append(t)
+            elif l.startswith("=") and "+" in l and not ex[0]:
+                a, b = (tidy(x) for x in l[1:].split("+", 1))
+                if a and b and not BAD_VI.search(b) and not BAD_EN.search(a): ex = (clip(a, 140), clip(b, 140))
+        return pos, meanings, ex
+
+    by_ipa, base = {}, {}
+    for en, ipa, lines in blocks:
+        base.setdefault(en.lower(), lines)
+        if ipa: by_ipa.setdefault(ipa, []).append(en)
+
+    def short_meaning(root, want=None):
+        if root in curated: return curated[root], want or ""
+        lines = base.get(root)
+        if not lines: return "", ""
+        pos, mean, _ = read(lines, want)
+        if not mean: pos, mean, _ = read(lines)
+        return "; ".join(mean[:2]), pos
+
+    def named_in_head(en, lines):
+        return bool(lines) and lines[0].startswith("*") and re.search(rf"(?<![\w-]){re.escape(en)}(?![\w-])", lines[0]) is not None
+
+    irregular, out = irregular_forms(), []
+    for en, ipa, lines in blocks:
+        if BAD_EN.search(en): continue
+        key = en.lower()
+        pos, meanings, ex = read(lines)
+        if en in irregular:
+            root, label = irregular[en]
+            want = "v" if label.startswith("quá") else "n"
+            mean, _ = short_meaning(root, want)
+            own = "; " + "; ".join(meanings[:2]) if en in ALSO_A_WORD and meanings else ""
+            if mean: out.append((en, "", clip(f"{label} “{root}”: {mean}{own}", 180), want, "", "")); continue
+        see = re.match(r"^\*\s*xem\s+([A-Za-z' -]+)$", lines[0]) if len(lines) == 1 else None
+        root = see.group(1).strip().lower() if see else None
+        label = "liên quan tới"
+        if root is None and named_in_head(en, lines):
+            # Mục "children" ghi "số nhiều children" và dùng phiên âm của "child": đây là dạng biến đổi.
+            root = next((r.lower() for r in by_ipa.get(ipa, []) if r.lower() != key and base[r.lower()][:1] == lines[:1] and not named_in_head(r, lines)), None)
+            if root: label = "dạng khác của"
+        if root is None and not meanings:
+            # Mục chỉ có lời dẫn "(như) acetylize" hoặc "(xem) go".
+            for l in lines:
+                ref = re.match(r"^[-*]?\s*\(?(?:xem|như)\)?\s+([A-Za-z' -]+)$", l)
+                if ref: root = ref.group(1).strip().lower(); break
+        if root and root != key and not BAD_EN.search(root):
+            mean, rpos = short_meaning(root)
+            if mean: out.append((en, "", clip(f"{label} “{root}”: {mean}", 180), rpos, "", ""))
+        elif meanings:
+            out.append((en, ipa, clip("; ".join(meanings), 180), pos, *ex))
+    return out
+
+
+def load_prebuilt(gz: pathlib.Path):
+    if not gz.exists(): return []
+    tmp = gz.with_name("_prebuilt.db")
+    tmp.write_bytes(gzip.decompress(gz.read_bytes()))
+    try:
+        con = sqlite3.connect(str(tmp))
+        return con.execute("SELECT en,ipa,vi,pos,example_en,example_vi FROM entries WHERE tier=2 AND topic=? ORDER BY id", (TOPIC,)).fetchall()
+    finally:
+        con.close(); tmp.unlink()
+
+
+def build_database(assets: pathlib.Path, source, fetch_online: bool):
+    out_gz = assets / "linguaflow_dict_100k.db.gz"
+    curated = json.loads((assets / "linguaflow_dictionary.json").read_text(encoding="utf-8"))
+    short = {d["en"].lower(): d["vi"] for d in curated}
+    if source: real = parse_anhviet(pathlib.Path(source).read_text(encoding="utf-8", errors="ignore"), short)
+    elif fetch_online:
+        try:
+            with urllib.request.urlopen(urllib.request.Request(SOURCE_URL, headers={"User-Agent": "LinguaFlowKids/9.2"}), timeout=60) as r:
+                real = parse_anhviet(r.read().decode("utf-8", errors="ignore"), short)
+        except OSError as e:
+            print(f"[build_dict] Không tải được nguồn ({e}), dùng lại dữ liệu có sẵn."); real = load_prebuilt(out_gz)
+    else: real = load_prebuilt(out_gz)
+    if len(real) < MIN_REAL_ENTRIES:
+        sys.exit(f"[build_dict] Chỉ có {len(real):,} mục từ thật (cần ít nhất {MIN_REAL_ENTRIES:,}). Giữ nguyên tệp cũ và dừng lại.")
+
+    seen, rows = set(), []
+    for d in curated:
+        k = d["en"].lower().strip()
+        if k in seen: continue
+        seen.add(k)
+        rows.append((d["en"], fold_vi(d["en"]), d.get("ipa", ""), d["vi"], fold_vi(d["vi"]), d.get("pos", ""), d.get("emoji", ""), d.get("topic", "Trẻ em"), d.get("exampleEn", ""), d.get("exampleVi", ""), d.get("lessonId", ""), d.get("antonym", ""), d.get("visualType", "DIRECT"), d.get("visualSpec", "DIRECT:📘"), 1))
+    for en, ipa, vi, pos, ex_en, ex_vi in real:
+        k = en.lower().strip()
+        if k in seen: continue
+        seen.add(k)
+        rows.append((en, fold_vi(en), ipa, vi, fold_vi(vi), pos, "", TOPIC, ex_en, ex_vi, "", "", "DIRECT", "DIRECT:📖", 2))
+
+    tmp_db = assets / "_tmp_dict.db"
     if tmp_db.exists(): tmp_db.unlink()
-    conn = sqlite3.connect(str(tmp_db))
-    c = conn.cursor()
+    con = sqlite3.connect(str(tmp_db)); c = con.cursor()
     c.executescript("""
     PRAGMA journal_mode = OFF; PRAGMA synchronous = OFF;
     CREATE TABLE android_metadata (locale TEXT);
@@ -119,38 +196,22 @@ def build_database(assets_dir: pathlib.Path, fetch_online: bool):
     CREATE TABLE entries (id INTEGER PRIMARY KEY AUTOINCREMENT, en TEXT NOT NULL, en_fold TEXT NOT NULL, ipa TEXT NOT NULL, vi TEXT NOT NULL, vi_fold TEXT NOT NULL, pos TEXT NOT NULL, emoji TEXT NOT NULL, topic TEXT NOT NULL, example_en TEXT NOT NULL, example_vi TEXT NOT NULL, lesson_id TEXT NOT NULL, antonym TEXT NOT NULL, visual_type TEXT NOT NULL, visual_spec TEXT NOT NULL, tier INTEGER NOT NULL);
     CREATE VIRTUAL TABLE entries_fts USING fts4(content='entries', en_fold, vi_fold, tokenize=unicode61);
     """)
-    existing_lower, rows = set(), []
-    for d in curated:
-        k = d["en"].lower().strip()
-        if k in existing_lower: continue
-        existing_lower.add(k)
-        rows.append((d["en"], fold_vi(d["en"]), d.get("ipa",""), d["vi"], fold_vi(d["vi"]), d.get("pos",""), d.get("emoji",""), d.get("topic","Trẻ em"), d.get("exampleEn",""), d.get("exampleVi",""), d.get("lessonId",""), d.get("antonym",""), d.get("visualType","DIRECT"), d.get("visualSpec","DIRECT:📘"), 1))
-    for (en, ipa, vi, pos, ex_en, ex_vi) in (fetch_online_evdict() if fetch_online else []):
-        k = en.lower().strip()
-        if not k or k in existing_lower: continue
-        existing_lower.add(k)
-        rows.append((en, fold_vi(en), ipa, vi, fold_vi(vi), pos, "", "Từ điển 100K+", ex_en, ex_vi, "", "", "DIRECT", "DIRECT:📖", 2))
-    if len(rows) < 100000:
-        for item in generate_offline_supplement(existing_lower, curated, 102000):
-            en, ipa, vi, pos, emo, topic, ex_en, ex_vi, lid, anto, vt, vs, tier = item
-            rows.append((en, fold_vi(en), ipa, vi, fold_vi(vi), pos, emo, topic, ex_en, ex_vi, lid, anto, vt, vs, tier))
     c.executemany("INSERT INTO entries(en,en_fold,ipa,vi,vi_fold,pos,emoji,topic,example_en,example_vi,lesson_id,antonym,visual_type,visual_spec,tier) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", rows)
     c.execute("CREATE INDEX idx_entries_en_fold ON entries(en_fold)")
-    c.execute("CREATE INDEX idx_entries_vi_fold ON entries(vi_fold)")
     c.execute("CREATE INDEX idx_entries_tier_topic ON entries(tier, topic)")
     c.execute("INSERT INTO entries_fts(entries_fts) VALUES('rebuild')")
-    conn.commit()
-    total = c.execute("SELECT COUNT(*) FROM entries").fetchone()[0]
-    conn.close()
-    out_gz = assets_dir / "linguaflow_dict_100k.db.gz"
-    with open(tmp_db, "rb") as f_in, gzip.open(out_gz, "wb", compresslevel=6) as f_out:
-        f_out.write(f_in.read())
-    tmp_db.unlink()
-    print(f"[build_dict_100k] Built {out_gz.name}: {total:,} entries ({out_gz.stat().st_size:,} B)")
+    con.commit(); c.execute("INSERT INTO entries_fts(entries_fts) VALUES('optimize')"); con.commit()
+    con.execute("VACUUM"); con.close()
+    with open(tmp_db, "rb") as src, open(out_gz, "wb") as dst:
+        with gzip.GzipFile(filename="", mode="wb", fileobj=dst, compresslevel=9, mtime=0) as z: z.write(src.read())
+    size = tmp_db.stat().st_size; tmp_db.unlink()
+    print(f"[build_dict] {len(rows):,} mục từ ({len(rows) - len(curated):,} từ điển, {len(curated):,} từ có tranh), {out_gz.stat().st_size:,} B nén, {size:,} B khi bung")
+
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--assets", default="app/src/main/assets")
+    ap.add_argument("--source", help="đường dẫn tới anhviet109K.txt")
     ap.add_argument("--fetch-online", action="store_true")
-    args = ap.parse_args()
-    build_database(pathlib.Path(args.assets), args.fetch_online)
+    a = ap.parse_args()
+    build_database(pathlib.Path(a.assets), a.source, a.fetch_online)

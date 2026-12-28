@@ -1,13 +1,16 @@
 package com.linguaflow.app.ui.parent
 
+import com.linguaflow.app.ui.theme.kidsBold
 import android.content.Intent
 import android.graphics.Color
-import android.graphics.Typeface
 import android.os.Bundle
+import android.speech.tts.TextToSpeech
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
+import android.widget.Toast
+import com.linguaflow.app.core.audio.NativeSpeechEngine
+import com.linguaflow.app.ui.common.KidsActivity
 import androidx.core.view.WindowCompat
 import com.linguaflow.app.R
 import com.linguaflow.app.core.audio.GlassSoundSynth
@@ -23,7 +26,7 @@ import com.linguaflow.app.ui.visual.KidsUiIconView
  * Hidden Parent Hub behind the top-right padlock icon.
  * Houses all advanced tools cleanly in 4 tidy cards so the Child's 3-Tab UI stays 100% focused.
  */
-class ParentHubActivity : AppCompatActivity() {
+class ParentHubActivity : KidsActivity() {
 
     private lateinit var rootLayout: LinearLayout
     private lateinit var container: LinearLayout
@@ -59,7 +62,7 @@ class ParentHubActivity : AppCompatActivity() {
         rootLayout.setBackgroundColor(Color.TRANSPARENT)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 18f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, true)
-        findViewById<TextView>(R.id.shell_title).apply { text = "Góc Phụ Huynh"; setTextColor(palette.textPrimary) }
+        findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = "Góc Phụ Huynh"; setTextColor(palette.textPrimary) }
 
         container.removeAllViews()
 
@@ -76,47 +79,62 @@ class ParentHubActivity : AppCompatActivity() {
         })
         val headCandy = GlassThemeEngine.candyPalette(4, palette.isDark)
         val headCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
-        headCol.addView(TextView(this).apply { text = "Góc dành cho Bố Mẹ"; textSize = 17.5f; setTypeface(null, Typeface.BOLD); setTextColor(headCandy.titleInk) })
+        headCol.addView(TextView(this).apply { text = "Góc dành cho Bố Mẹ"; textSize = 17.5f; kidsBold(); setTextColor(headCandy.titleInk) })
         headCol.addView(TextView(this).apply {
             text = "Hồ sơ: ${p.name} · ${p.completedLessons.size}/$totalLessons bài · Chuỗi ${ProfileManager.getStreak(p)} ngày"
-            textSize = 12.5f; setTextColor(headCandy.subInk); setPadding(0, dp(2), 0, 0)
+            textSize = 14.5f; setTextColor(headCandy.subInk); setPadding(0, dp(2), 0, 0)
         })
         headCard.addView(headCol)
         container.addView(headCard)
+
+        // Thiếu giọng tiếng Việt thì bé không nghe được lời hướng dẫn mà không ai biết vì sao
+        if (NativeSpeechEngine.isVietnameseVoiceMissing()) {
+            addHubRow(
+                icon = "speaker", badgeColor = "#DB5206",
+                title = "Cài giọng đọc tiếng Việt",
+                sub = "Máy chưa có giọng Việt nên bé chưa nghe được lời hướng dẫn. Chạm để cài.",
+                palette = palette
+            ) {
+                val opened = listOf(TextToSpeech.Engine.ACTION_INSTALL_TTS_DATA, "com.android.settings.TTS_SETTINGS").any { action ->
+                    try { startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); true } catch (_: Throwable) { false }
+                }
+                if (!opened) Toast.makeText(this, "Vào Cài đặt, tìm \"Chuyển văn bản thành giọng nói\" rồi tải tiếng Việt.", Toast.LENGTH_LONG).show()
+            }
+        }
 
         // 4 Tidy Parent Navigation Cards
         addHubRow(
             icon = "dict", badgeColor = "#8B5CF6",
             title = "Từ điển ${"%,d".format(totalWords)} từ",
-            sub = "Tra cứu song ngữ Anh – Việt offline FTS4 & thêm SRS",
+            sub = "Tra Anh – Việt không cần mạng, lưu từ để ôn",
             palette = palette
         ) { startActivity(Intent(this, DictionaryActivity::class.java)) }
 
         addHubRow(
             icon = "map", badgeColor = "#10B981",
-            title = "Kho $totalLessons Bài & Xếp lớp",
-            sub = "20 Thế giới Cambridge · Chọn chặng & Kiểm tra xếp lớp",
+            title = "Kho ${"%,d".format(totalLessons)} bài học",
+            sub = "Chọn bài theo trình độ, kiểm tra xếp lớp",
             palette = palette
         ) { startActivity(Intent(this, WorldCatalogActivity::class.java)) }
 
         addHubRow(
             icon = "headphones", badgeColor = "#3B82F6",
-            title = "Tắm Tiếng Anh & Báo cáo 4D",
-            sub = "Nghe thụ động hẹn ngủ · Flashcard SRS · Tạo bài tập riêng",
+            title = "Theo dõi và giờ học",
+            sub = "Tiến bộ của bé, giới hạn giờ, giao bài riêng",
             palette = palette
         ) { startActivity(Intent(this, ParentToolsActivity::class.java)) }
 
         addHubRow(
             icon = "settings", badgeColor = "#F59E0B",
-            title = "Giới hạn giờ chơi & Cài đặt",
-            sub = "Hồ sơ tuổi · Giờ ngủ 21:00 · Đổi 3 icon ColorOS 17 · Sao lưu",
+            title = "Cài đặt",
+            sub = "Hồ sơ và tuổi của bé, giọng đọc, sao lưu, cập nhật",
             palette = palette
         ) { startActivity(Intent(this, SettingsActivity::class.java)) }
 
         // Clean Exit Button back to Focused Kids Mode
         container.addView(TextView(this).apply {
-            text = "Thoát ra màn hình Bé học"
-            textSize = 15f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+            text = "Về màn hình của bé"
+            textSize = 15f; kidsBold(); gravity = Gravity.CENTER
             setTextColor(palette.textPrimary)
             background = GlassThemeEngine.glassCard(palette, density, 18f)
             setPadding(dp(16), dp(14), dp(16), dp(16))
@@ -140,10 +158,10 @@ class ParentHubActivity : AppCompatActivity() {
             setIcon(icon, Color.parseColor(badgeColor), Color.WHITE, true)
         })
         val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
-        col.addView(TextView(this).apply { text = title; textSize = 16f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary) })
-        col.addView(TextView(this).apply { text = sub; textSize = 12.5f; setTextColor(palette.textSecondary); setPadding(0, dp(2), 0, 0) })
+        col.addView(TextView(this).apply { text = title; textSize = 16f; kidsBold(); setTextColor(palette.textPrimary) })
+        col.addView(TextView(this).apply { text = sub; textSize = 14.5f; setTextColor(palette.textSecondary); setPadding(0, dp(2), 0, 0) })
         row.addView(col)
-        row.addView(TextView(this).apply { text = "›"; textSize = 24f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textSecondary); setPadding(dp(8), 0, dp(2), 0) })
+        row.addView(TextView(this).apply { text = "›"; textSize = 24f; kidsBold(); setTextColor(palette.textSecondary); setPadding(dp(8), 0, dp(2), 0) })
         container.addView(row)
     }
 }

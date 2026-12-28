@@ -9,9 +9,21 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.zip.GZIPInputStream
 
+/**
+ * Nghĩa ngắn để làm đáp án cho bé: chỉ lấy nghĩa đầu tiên, bỏ ghi chú như "(động vật học)".
+ * Từ điển đầy đủ liệt kê nhiều nghĩa, để nguyên thì ô đáp án dài cả đoạn.
+ */
+fun shortMeaning(vi: String): String {
+    val note = Regex("\\([^()]*\\)")
+    val first = vi.split(";").map { it.replace(note, " ").replace(Regex("\\s+"), " ").trim(' ', ',') }.firstOrNull { it.isNotBlank() } ?: return vi.trim()
+    if (first.startsWith("quá khứ của") || first.startsWith("số nhiều của")) return first
+    val parts = first.split(",").map { it.trim() }.filter { it.isNotBlank() }
+    return parts.take(2).joinToString(", ").takeIf { it.length <= 34 } ?: parts.first()
+}
+
 object DictionaryDatabase {
     private const val ASSET_GZ = "linguaflow_dict_100k.db.gz"
-    private const val DB_NAME = "linguaflow_dict_100k_v71.db"
+    private const val DB_PREFIX = "linguaflow_dict"
     private var db: SQLiteDatabase? = null
     @Volatile private var cachedCount: Int = -1
     @Volatile var isReady: Boolean = false
@@ -22,12 +34,13 @@ object DictionaryDatabase {
         db?.let { if (it.isOpen) { isReady = true; return it } }
         return try {
             val appCtx = context.applicationContext
-            try { appCtx.getDatabasePath("linguaflow_dict_100k_v3.db").delete(); appCtx.getDatabasePath("linguaflow_dict_100k_v52.db").delete(); appCtx.getDatabasePath("linguaflow_dict_100k_v70.db").delete() } catch (_: Throwable) {}
-
-            val dbFile = appCtx.getDatabasePath(DB_NAME)
+            // Tên tệp gắn với phiên bản ứng dụng: cập nhật app là nhận ngay dữ liệu mới, không dùng lại bản cũ.
+            val dbName = "${DB_PREFIX}_${AssetVersion.code(appCtx)}.db"
+            AssetVersion.deleteOldCopies(appCtx, DB_PREFIX, dbName)
+            val dbFile = appCtx.getDatabasePath(dbName)
             if (!dbFile.exists() || dbFile.length() < 65_536L) {
                 dbFile.parentFile?.mkdirs()
-                val tmp = File(dbFile.parentFile, "$DB_NAME.tmp")
+                val tmp = File(dbFile.parentFile, "$dbName.tmp")
                 appCtx.assets.open(ASSET_GZ).use { raw ->
                     GZIPInputStream(raw).use { gz -> FileOutputStream(tmp).use { out -> gz.copyTo(out) } }
                 }

@@ -1,5 +1,7 @@
 package com.linguaflow.app.ui.kids
 
+import com.linguaflow.app.ui.theme.KidsFonts
+import com.linguaflow.app.ui.theme.kidsBold
 import android.content.Context
 import android.graphics.*
 import android.os.Bundle
@@ -9,7 +11,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
+import com.linguaflow.app.ui.common.KidsActivity
 import androidx.core.view.WindowCompat
 import com.linguaflow.app.R
 import com.linguaflow.app.core.audio.GlassSoundSynth
@@ -29,7 +31,7 @@ import com.linguaflow.app.ui.visual.SmartVisualCardView
 import kotlin.math.hypot
 import kotlin.random.Random
 
-class BubblePopActivity : AppCompatActivity() {
+class BubblePopActivity : KidsActivity() {
 
     private lateinit var speech: NativeSpeechEngine
     private lateinit var rootLayout: LinearLayout
@@ -38,6 +40,8 @@ class BubblePopActivity : AppCompatActivity() {
     private var targetWord: VocabItem? = null
     private var score = 0
     private var timer: CountDownTimer? = null
+    /** Thời gian còn lại của ván; giữ nguyên khi bé tạm rời màn hình. */
+    private var leftMs = GAME_MS
     private var gameActive = true
     private var tvHud: TextView? = null
     private var tvTarget: TextView? = null
@@ -72,18 +76,18 @@ class BubblePopActivity : AppCompatActivity() {
 
         buildGameUi(lesson.title)
         pickNextTarget()
-        startGameTimer()
     }
 
     override fun onPause() {
         super.onPause()
+        timer?.cancel()
         canvasView?.pauseLoop()
         speech.stopSpeaking()
     }
 
     override fun onResume() {
         super.onResume()
-        if (gameActive) canvasView?.resumeLoop()
+        if (gameActive) { canvasView?.resumeLoop(); startGameTimer() }
     }
 
     override fun onDestroy() {
@@ -103,7 +107,7 @@ class BubblePopActivity : AppCompatActivity() {
         rootLayout.setBackgroundColor(Color.TRANSPARENT)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 16f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
-        findViewById<TextView>(R.id.shell_title).apply { text = "Bubble Pop · $lessonTitle"; setTextColor(palette.textPrimary) }
+        findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = "Bong bóng"; setTextColor(palette.textPrimary) }
 
         container.removeAllViews()
         val hudCard = LinearLayout(this).apply {
@@ -112,35 +116,35 @@ class BubblePopActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
         }
         tvHud = TextView(this).apply {
-            text = "Thời gian: 60s   ·   Điểm: 0"
-            textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary); gravity = Gravity.CENTER
+            text = "Còn 60 giây   ·   0 điểm"
+            textSize = 18f; kidsBold(); setTextColor(palette.textPrimary); gravity = Gravity.CENTER
         }
         tvTarget = TextView(this).apply {
             text = "Chạm bong bóng đúng với từ vừa nghe!"
-            textSize = 18f; setTypeface(null, Typeface.BOLD)
+            textSize = 26f; kidsBold()
             // High contrast in BOTH Light (#1D4ED8) and Dark (#38BDF8) mode!
             setTextColor(if (palette.isDark) Color.parseColor("#7DD3FC") else Color.parseColor("#1D4ED8"))
             gravity = Gravity.CENTER; setPadding(0, dp(6), 0, dp(8))
         }
 
         val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
-        btnRow.addView(makeActionBtn("speaker", "Nghe lại", GlassThemeEngine.accentButton(palette, density, 14f)) { targetWord?.let { speech.speakEnglish(it.en) } })
+        btnRow.addView(makeActionBtn("speaker", "Nghe lại", GlassThemeEngine.accentButton(palette, density, 18f)) { targetWord?.let { speech.speakEnglish(it.en) } })
         btnRow.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(10), 1) })
-        btnRow.addView(makeActionBtn("turtle", "Rùa chậm 0.6x", GlassThemeEngine.greenButton(density, 14f)) { targetWord?.let { speech.speakSlowTurtle(it.en) } })
+        btnRow.addView(makeActionBtn("turtle", "Đọc chậm", GlassThemeEngine.pinkButton(density, 18f)) { targetWord?.let { speech.speakSlowTurtle(it.en) } })
         endActionRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             visibility = View.GONE
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) }
         }
         endActionRow?.addView(TextView(this).apply {
-            text = "Chơi lại ▶"; textSize = 14.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            text = "Chơi lại"; textSize = 20f; minimumHeight = dp(60); kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
             background = GlassThemeEngine.greenButton(density, 14f); setPadding(dp(10), dp(11), dp(10), dp(13))
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) }
             GlassTouchHelper.attachSpring(this)
             setOnClickListener { restartGame(currentLessonId) }
         })
         endActionRow?.addView(TextView(this).apply {
-            text = "Chủ đề khác 🎲"; textSize = 14.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            text = "Bài khác"; textSize = 20f; minimumHeight = dp(60); kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
             background = GlassThemeEngine.warmButton(density, 14f); setPadding(dp(10), dp(11), dp(10), dp(13))
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             GlassTouchHelper.attachSpring(this)
@@ -153,7 +157,9 @@ class BubblePopActivity : AppCompatActivity() {
         container.addView(hudCard)
 
         val stageWrap = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(450))
+            // Khung chơi vừa phần màn hình còn lại, bé không phải cuộn để thấy bong bóng
+            val freeDp = resources.displayMetrics.heightPixels / density - 330f
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(freeDp.toInt().coerceIn(300, 900)))
         }
         confettiView = ConfettiOverlayView(this).apply {
             layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
@@ -177,11 +183,11 @@ class BubblePopActivity : AppCompatActivity() {
     }
 
     private fun makeActionBtn(icon: String, label: String, bg: android.graphics.drawable.Drawable, onClick: () -> Unit) = LinearLayout(this).apply {
-        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; background = bg; setPadding(dp(10), dp(10), dp(12), dp(12))
+        orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; background = bg; setPadding(dp(10), dp(10), dp(12), dp(14)); minimumHeight = dp(58)
         layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         GlassTouchHelper.attachSpring(this)
         addView(KidsUiIconView(this@BubblePopActivity).apply { layoutParams = LinearLayout.LayoutParams(dp(22), dp(22)).apply { marginEnd = dp(6) }; setIcon(icon, Color.TRANSPARENT, Color.WHITE, false) })
-        addView(TextView(this@BubblePopActivity).apply { text = label; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE) })
+        addView(TextView(this@BubblePopActivity).apply { text = label; textSize = 18f; maxLines = 1; kidsBold(); setTextColor(Color.WHITE) })
         setOnClickListener { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); onClick() }
     }
 
@@ -190,22 +196,22 @@ class BubblePopActivity : AppCompatActivity() {
         val candidates = if (vocabPool.size > 1 && prev != null) vocabPool.filter { it.en != prev } else vocabPool
         targetWord = candidates.randomOrNull() ?: vocabPool.firstOrNull()
         val w = targetWord ?: return
-        tvTarget?.text = "Tìm bong bóng: “${w.en}” (${w.vi})"
+        tvTarget?.text = "Tìm “${w.en}”!"
         speech.speakEnglish(w.en)
     }
 
     private fun startGameTimer() {
         timer?.cancel()
-        timer = object : CountDownTimer(60_000L, 1000L) {
-            override fun onTick(ms: Long) { tvHud?.text = "Thời gian: ${ms / 1000L}s   ·   Điểm: $score" }
+        timer = object : CountDownTimer(leftMs.coerceAtLeast(1000L), 1000L) {
+            override fun onTick(ms: Long) { leftMs = ms; tvHud?.text = "Còn ${(ms + 999L) / 1000L} giây   ·   $score điểm" }
             override fun onFinish() {
                 gameActive = false; canvasView?.stopLoop()
                 val stars = (score / 4).coerceIn(1, 5)
                 val p = ProfileManager.getActiveProfile()
                 p.starsBank += stars; ProfileManager.addXp(score * 4 + 10); ProfileManager.markDailyQuestStep(1); ProfileManager.save()
                 GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
-                tvHud?.text = "HẾT GIỜ! Bé làm vỡ $score bong bóng! (+$stars ⭐)"
-                tvTarget?.text = "Giỏi quá bé ơi! Chơi thêm ván nữa nhé!"
+                tvHud?.text = "Bé chạm trúng $score bong bóng, nhận $stars sao!"
+                tvTarget?.text = "Giỏi quá bé ơi!"
                 endActionRow?.visibility = View.VISIBLE
                 confettiView?.burst()
             }
@@ -222,11 +228,14 @@ class BubblePopActivity : AppCompatActivity() {
         currentLessonTitle = next.title
         vocabPool = next.vocab
         score = 0
+        leftMs = GAME_MS
         gameActive = true
         buildGameUi(currentLessonTitle)
         pickNextTarget()
         startGameTimer()
     }
+
+    private companion object { const val GAME_MS = 60_000L }
 
     private class BubbleCanvasView(
         context: Context,
@@ -243,7 +252,7 @@ class BubblePopActivity : AppCompatActivity() {
         private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
         private val numPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             textAlign = Paint.Align.CENTER
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            typeface = KidsFonts.bold(context)
         }
         private val clipPath = Path()
         private val bubbleClipPath = Path()
@@ -274,7 +283,7 @@ class BubblePopActivity : AppCompatActivity() {
         private fun ensureBubbles() {
             if (bubbles.isNotEmpty() || width <= 0 || height <= 0 || pool.isEmpty()) return
             val d = resources.displayMetrics.density
-            val rad = 48f * d
+            val rad = (width / d / 7.2f).coerceIn(46f, 84f) * d
             pool.forEachIndexed { idx, item ->
                 val bx = rad + ((width - rad * 2f) * (idx + 0.5f) / pool.size)
                 val by = height * 0.25f + (idx % 3) * (height * 0.26f)

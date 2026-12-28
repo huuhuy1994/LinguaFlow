@@ -1,9 +1,9 @@
 package com.linguaflow.app.ui.common
 
+import com.linguaflow.app.ui.theme.kidsBold
 import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
-import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.text.InputType
 import android.view.Gravity
@@ -25,10 +25,12 @@ object ParentGateDialog {
         if (!ProfileManager.getActiveProfile().kidsUiEnabled) {
             onVerified(); return
         }
+        if (!StorybookDialog.canShow(context)) return
         val d = context.resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
         val palette = GlassThemeEngine.buildPalette(context)
-        val a = Random.nextInt(4, 12); val b = Random.nextInt(4, 12); val answer = a + b
+        // Phép cộng dưới 24 thì bé 6–7 tuổi tự giải được, nên dùng phép nhân.
+        val a = Random.nextInt(6, 10); val b = Random.nextInt(6, 10); val answer = a * b
 
         val dialog = Dialog(context)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
@@ -49,18 +51,18 @@ object ParentGateDialog {
         })
         card.addView(TextView(context).apply {
             text = "Xác nhận Phụ huynh"
-            textSize = 19f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary)
+            textSize = 19f; kidsBold(); setTextColor(palette.textPrimary)
             gravity = Gravity.CENTER; setPadding(0, dp(10), 0, dp(4))
         })
         card.addView(TextView(context).apply {
-            text = "Giải nhanh phép tính để mở $title:"
-            textSize = 14f; setTextColor(palette.textSecondary); gravity = Gravity.CENTER
+            text = "Bố mẹ giải phép tính để mở $title"
+            textSize = 16f; setTextColor(palette.textSecondary); gravity = Gravity.CENTER
         })
 
         // Bright Sky Math Pill
         card.addView(TextView(context).apply {
-            text = "$a  +  $b  =  ?"
-            textSize = 26f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#1D4ED8"))
+            text = "$a  ×  $b  =  ?"
+            textSize = 26f; kidsBold(); setTextColor(Color.parseColor("#1D4ED8"))
             gravity = Gravity.CENTER
             background = GlassThemeEngine.candyCard(0, palette, d, 16f)
             setPadding(dp(20), dp(12), dp(20), dp(14))
@@ -73,7 +75,7 @@ object ParentGateDialog {
             hint = "Nhập đáp án..."
             inputType = InputType.TYPE_CLASS_NUMBER
             gravity = Gravity.CENTER
-            textSize = 20f; setTypeface(null, Typeface.BOLD)
+            textSize = 20f; kidsBold()
             setTextColor(palette.textPrimary); setHintTextColor(palette.textSecondary)
             background = GlassThemeEngine.glassCard(palette, d, 14f)
             setPadding(dp(14), dp(12), dp(14), dp(12))
@@ -88,7 +90,7 @@ object ParentGateDialog {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         }
         btnRow.addView(TextView(context).apply {
-            text = "Quay lại"; textSize = 15f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+            text = "Quay lại"; textSize = 15f; kidsBold(); gravity = Gravity.CENTER
             setTextColor(palette.textPrimary)
             background = GlassThemeEngine.glassCard(palette, d, 14f)
             setPadding(dp(12), dp(13), dp(12), dp(13))
@@ -97,7 +99,7 @@ object ParentGateDialog {
             setOnClickListener { dialog.dismiss() }
         })
         btnRow.addView(TextView(context).apply {
-            text = "Mở khóa"; textSize = 15f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+            text = "Mở khóa"; textSize = 15f; kidsBold(); gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             background = GlassThemeEngine.greenButton(d, 14f)
             setPadding(dp(12), dp(13), dp(12), dp(13))
@@ -120,6 +122,7 @@ object ParentGateDialog {
     }
 
     fun showParentReport(context: Context) {
+        if (!StorybookDialog.canShow(context)) return
         val d = context.resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
         val palette = GlassThemeEngine.buildPalette(context)
@@ -141,13 +144,13 @@ object ParentGateDialog {
             setPadding(dp(20), dp(20), dp(20), dp(18))
             minimumWidth = dp(310)
         }
-        card.addView(TextView(context).apply { text = "Báo cáo học tập cho Phụ huynh"; textSize = 18f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary) })
+        card.addView(TextView(context).apply { text = "Báo cáo học tập cho Phụ huynh"; textSize = 18f; kidsBold(); setTextColor(palette.textPrimary) })
         card.addView(TextView(context).apply {
             text = "\nHồ sơ: ${p.name}\nChuỗi học: $streak ngày · 7 ngày qua: $weekMins phút\nHoàn thành: ${p.completedLessons.size} / 1.000 bài\nTừ đã nhớ lâu (SRS): $mastered / ${p.srsDeck.size} từ\n\nTừ bé hay nói nhầm:\n$weak"
             textSize = 14.5f; setTextColor(palette.textSecondary); setPadding(0, dp(4), 0, dp(16))
         })
         card.addView(TextView(context).apply {
-            text = "Đóng"; textSize = 15f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            text = "Đóng"; textSize = 15f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
             background = GlassThemeEngine.accentButton(palette, d, 14f); setPadding(dp(14), dp(12), dp(14), dp(12))
             setOnClickListener { dialog.dismiss() }
         })

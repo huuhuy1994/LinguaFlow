@@ -1,0 +1,9 @@
+Từ điển Anh - Việt (tệp linguaflow_dict_100k.db.gz, tầng 2)
+
+Tác giả: Hồ Ngọc Đức, The Free Vietnamese Dictionary Project
+Nguồn gốc: http://www.informatik.uni-leipzig.de/~duc/Dict/
+Bản văn bản dùng để dựng: https://github.com/yenthanh132/avdict-database-sqlite-converter (anhviet109K.txt)
+Giấy phép: GNU General Public License (GPL), https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
+
+Thay đổi trong ứng dụng này: chỉ giữ tối đa 3 nghĩa đầu và 1 ví dụ cho mỗi từ, bỏ từ và nghĩa không hợp với trẻ em,
+sửa phiên âm của các dạng biến đổi, chuyển sang SQLite. Mã dựng lại nằm ở scripts/build_dict_100k_db.py.

@@ -1,5 +1,6 @@
 package com.linguaflow.app.ui.visual
 
+import com.linguaflow.app.ui.theme.KidsFonts
 import android.content.Context
 import android.graphics.*
 import android.util.AttributeSet
@@ -22,7 +23,7 @@ class CountdownRingView @JvmOverloads constructor(
     private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND }
     private val txtPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        typeface = KidsFonts.bold(context)
     }
     private val rect = RectF()
 

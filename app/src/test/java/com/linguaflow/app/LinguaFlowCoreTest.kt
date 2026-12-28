@@ -13,6 +13,7 @@ import com.linguaflow.app.core.model.VisualType
 import com.linguaflow.app.core.model.VocabItem
 import com.linguaflow.app.core.update.InAppUpdateManager
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
@@ -109,7 +110,7 @@ class LinguaFlowCoreTest {
         assertEquals(100, exact.accuracyPercent)
         assertTrue(exact.passed)
 
-        assertEquals(90101, InAppUpdateManager.parseVersionCodeFromTag("v9.1.1"))
+        assertEquals(90200, InAppUpdateManager.parseVersionCodeFromTag("v9.2.0"))
         val helloLesson = CurriculumRepository.getLesson("hello")!!
         assertFalse("Hello lesson should now have full picture art", helloLesson.isAbstractLesson)
         assertEquals("ART:hello", helloLesson.vocab.first { it.en == "hello" }.visualSpec)
@@ -205,5 +206,106 @@ class LinguaFlowCoreTest {
             .filter { (it.group == "4-6" || it.group == "7-10") && !it.isAbstractLesson && !catalogIds.contains(it.id) }
             .map { it.id }
         assertEquals("Orphaned kids lessons outside catalog: $orphanedKidsLessons", 0, orphanedKidsLessons.size)
+    }
+
+    // ----- v9.2: các lỗi đã sửa, giữ lại để không tái phát -----
+
+    @Test
+    fun answerOptionsNeverContainTwoCorrectAnswers() {
+        val lessons = CurriculumRepository.getAllLessons()
+        val modes = listOf(ExerciseEngine.Mode.PIC, ExerciseEngine.Mode.LISTEN, ExerciseEngine.Mode.MEAN, ExerciseEngine.Mode.MIX)
+        for (l in lessons) for (m in modes) for (q in ExerciseEngine.buildSession(l, m)) {
+            if (q.options.isEmpty() || q.kind == ExerciseEngine.QKind.ODD_ONE_OUT) continue
+            val target = q.target
+            assertEquals("${l.id}/${m.id}: phải có đúng một đáp án ${target.en}", 1, q.options.count { it.en == target.en })
+            assertEquals("${l.id}/${m.id}: nghĩa trùng nhau ở ${target.en}", 1, q.options.count { it.vi.trim().equals(target.vi.trim(), ignoreCase = true) })
+            assertTrue("${l.id}/${m.id}: cần ít nhất 2 lựa chọn", q.options.size >= 2)
+        }
+        for (g in listOf("4-6", "7-10", "basic")) for (q in ExerciseEngine.buildPathTest(CurriculumRepository.getLessonsByGroup(g))) {
+            if (q.options.isNotEmpty()) assertEquals(1, q.options.count { it.vi.trim().equals(q.target.vi.trim(), ignoreCase = true) })
+        }
+    }
+
+    @Test
+    fun trueFalseQuestionIsConsistentWithWhatIsShown() {
+        for (l in CurriculumRepository.getAllLessons()) for (q in ExerciseEngine.buildSession(l, ExerciseEngine.Mode.TF)) {
+            assertEquals("${l.id}: ${q.target.en}", q.tfTruth, q.tfShown?.en == q.target.en)
+        }
+    }
+
+    @Test
+    fun guidedSessionForPreReadersNeverRequiresReading() {
+        val needsReading = setOf(
+            ExerciseEngine.QKind.SPELL, ExerciseEngine.QKind.CLOZE, ExerciseEngine.QKind.SENTENCE_BUILD,
+            ExerciseEngine.QKind.DICTATION, ExerciseEngine.QKind.MEAN, ExerciseEngine.QKind.MATCH
+        )
+        for (l in CurriculumRepository.getLessonsByGroup("4-6")) {
+            val qs = ExerciseEngine.buildGuidedSession(l, "4-6", canSpeak = true)
+            assertTrue("${l.id} có quá ít câu: ${qs.size}", qs.size >= 6)
+            assertTrue("${l.id} bắt bé 4-6 tuổi đọc chữ", qs.none { it.kind in needsReading })
+        }
+        for (l in CurriculumRepository.getLessonsByGroup("7-10")) {
+            assertTrue(l.id, ExerciseEngine.buildGuidedSession(l, "7-10", canSpeak = false).none { it.kind == ExerciseEngine.QKind.SPEAK })
+        }
+    }
+
+    @Test
+    fun clozeAlwaysGivesAMeaningHintAndSentenceHintIsARealTranslation() {
+        for (l in CurriculumRepository.getAllLessons()) {
+            for (q in ExerciseEngine.buildSession(l, ExerciseEngine.Mode.CLOZE)) {
+                assertTrue("${l.id}: thiếu gợi ý cho ${q.clozeText}", q.clozeHintVi.isNotBlank())
+                assertEquals("${l.id}: ${q.clozeOptions}", 1, q.clozeOptions.count { it.equals(q.clozeAnswer, ignoreCase = true) })
+            }
+            for (q in ExerciseEngine.buildSession(l, ExerciseEngine.Mode.SENTENCE_BUILD)) {
+                assertFalse("${l.id}: lấy khẩu hiệu bài học làm nghĩa của câu", l.subtitle.isNotBlank() && q.promptVi == l.subtitle)
+                assertEquals(q.sentenceWords.sorted(), q.shuffledSentenceWords.sorted())
+            }
+        }
+    }
+
+    @Test
+    fun reviewSessionUsesExactlyTheDueWords() {
+        val lesson = CurriculumRepository.getLesson("animals")!!
+        val cards = lesson.vocab.mapIndexed { i, v -> SrsCard(v.en, v.ipa, v.vi, v.emoji, v.visualType, v.visualSpec, repetitions = i) }
+        for (age in listOf("4-6", "7-10")) {
+            val qs = ExerciseEngine.buildReviewSession(cards, age)
+            assertEquals(cards.map { it.word }, qs.map { it.target.en })
+            assertTrue(qs.filter { it.options.isNotEmpty() }.all { q -> q.options.count { it.en == q.target.en } == 1 })
+        }
+        assertTrue(ExerciseEngine.buildReviewSession(emptyList(), "4-6").isEmpty())
+    }
+
+    @Test
+    fun homeworkWordsWithoutPicturesAreNotAskedAsPictures() {
+        val words = listOf("alpha", "beta", "gamma", "delta", "omega").map { VocabItem(it, "", "nghĩa $it", "📘", visualSpec = "DIRECT:📘") }
+        val qs = ExerciseEngine.buildHomeworkSession(words)
+        assertEquals(5, qs.size)
+        assertTrue(qs.all { it.kind == ExerciseEngine.QKind.MEAN && it.options.size == 4 })
+    }
+
+    @Test
+    fun retryKeepsTheSameQuestionAndMarksIt() {
+        val q = ExerciseEngine.buildSession(CurriculumRepository.getLesson("animals")!!, ExerciseEngine.Mode.PIC).first()
+        val again = ExerciseEngine.asRetry(q)
+        assertTrue(again.isRetry)
+        assertEquals(q.target, again.target)
+        assertEquals(q.options.toSet(), again.options.toSet())
+    }
+
+    @Test
+    fun sentenceMeaningIsNeverTheLessonDescription() {
+        CurriculumRepository.getAllLessons().forEach { l ->
+            (l.dialogue.map { it.en to it.vi } + l.extraSentences.map { it.en to it.vi }).forEach { (en, vi) ->
+                assertNotEquals("${l.id}: nghĩa của câu \"$en\" đang là mô tả bài học", l.subtitle, vi)
+            }
+        }
+    }
+
+    @Test
+    fun shortMeaningKeepsQuizAnswersShort() {
+        assertEquals("con chuột sóc", com.linguaflow.app.core.data.shortMeaning("(động vật học) con chuột sóc; nghĩa khác"))
+        assertEquals("xem thường, coi khinh", com.linguaflow.app.core.data.shortMeaning("xem thường, coi khinh, khinh miệt"))
+        assertEquals("quá khứ của “go”: đi", com.linguaflow.app.core.data.shortMeaning("quá khứ của “go”: đi"))
+        assertEquals("quả táo", com.linguaflow.app.core.data.shortMeaning("quả táo"))
     }
 }

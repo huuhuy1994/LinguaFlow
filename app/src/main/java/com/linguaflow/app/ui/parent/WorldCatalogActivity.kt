@@ -1,8 +1,8 @@
 package com.linguaflow.app.ui.parent
 
+import com.linguaflow.app.ui.theme.kidsBold
 import android.content.Intent
 import android.graphics.Color
-import android.graphics.Typeface
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -11,7 +11,7 @@ import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
+import com.linguaflow.app.ui.common.KidsActivity
 import androidx.core.view.WindowCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -28,7 +28,7 @@ import com.linguaflow.app.ui.theme.GlassTouchHelper
 import com.linguaflow.app.ui.visual.KidsUiIconView
 import com.linguaflow.app.ui.visual.TreasureMapView
 
-class WorldCatalogActivity : AppCompatActivity() {
+class WorldCatalogActivity : KidsActivity() {
 
     private lateinit var rootLayout: LinearLayout
     private lateinit var container: LinearLayout
@@ -71,7 +71,7 @@ class WorldCatalogActivity : AppCompatActivity() {
         rootLayout.setBackgroundColor(Color.TRANSPARENT)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 18f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, true)
-        findViewById<TextView>(R.id.shell_title).apply { text = "Kho $total Bài & 20 Thế giới"; setTextColor(palette.textPrimary) }
+        findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = "Kho $total Bài & 20 Thế giới"; setTextColor(palette.textPrimary) }
 
         container.removeAllViews()
 
@@ -80,13 +80,13 @@ class WorldCatalogActivity : AppCompatActivity() {
             setPadding(dp(16), dp(14), dp(16), dp(16))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
         }
-        headerCard.addView(TextView(this).apply { text = "Chọn chặng Cambridge cho bé:"; textSize = 15.5f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary) })
+        headerCard.addView(TextView(this).apply { text = "Chọn chặng Cambridge cho bé:"; textSize = 15.5f; kidsBold(); setTextColor(palette.textPrimary) })
 
         val stageRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) } }
         listOf("3-5" to "3–5t\nPre-A1", "5-7" to "5–7t\nStarters", "7-10" to "7–10t\nMovers", "10-12" to "10–12+\nFlyers").forEachIndexed { idx, (st, lbl) ->
             val sel = selectedStage == st
             stageRow.addView(TextView(this).apply {
-                text = lbl; textSize = 11.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(if (sel) Color.WHITE else palette.textPrimary)
+                text = lbl; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(if (sel) Color.WHITE else palette.textPrimary)
                 background = GlassThemeEngine.chipBg(palette, sel, density); setPadding(dp(4), dp(8), dp(4), dp(10))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (idx < 3) marginEnd = dp(5) }
                 GlassTouchHelper.attachSpring(this)
@@ -114,7 +114,7 @@ class WorldCatalogActivity : AppCompatActivity() {
 
         headerCard.addView(TextView(this).apply {
             text = "Chạy Kiểm tra Xếp lớp 2 phút cho con ➜"
-            textSize = 14f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
             background = GlassThemeEngine.greenButton(density, 14f); setPadding(dp(12), dp(11), dp(12), dp(13))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) }
             GlassTouchHelper.attachSpring(this)
@@ -164,8 +164,8 @@ class WorldCatalogActivity : AppCompatActivity() {
                         setOnClickListener { selectedWorldId = w.id; postRender() }
                     }
                     wCard.addView(TextView(this).apply { text = w.emoji; textSize = 34f })
-                    wCard.addView(TextView(this).apply { text = "Thế giới ${w.worldNo}: ${w.titleVi}"; textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(candy.titleInk); setPadding(0, dp(4), 0, 0) })
-                    wCard.addView(TextView(this).apply { text = "$doneCount / ${wLessons.size} bài hoàn thành"; textSize = 12.5f; setTextColor(candy.subInk); setPadding(0, dp(2), 0, 0) })
+                    wCard.addView(TextView(this).apply { text = "Thế giới ${w.worldNo}: ${w.titleVi}"; textSize = 15f; kidsBold(); setTextColor(candy.titleInk); setPadding(0, dp(4), 0, 0) })
+                    wCard.addView(TextView(this).apply { text = "$doneCount / ${wLessons.size} bài hoàn thành"; textSize = 14.5f; setTextColor(candy.subInk); setPadding(0, dp(2), 0, 0) })
                     row.addView(wCard)
                 }
                 host.addView(row)
@@ -183,7 +183,7 @@ class WorldCatalogActivity : AppCompatActivity() {
         topRow.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(8), 1) })
         topRow.addView(makeSmallBtn(if (useTreasureMap) "Danh sách 50 bài" else "Đảo Kho Báu", palette) { useTreasureMap = !useTreasureMap; postRender() })
         navCard.addView(topRow)
-        navCard.addView(TextView(this).apply { text = "${curWorld.emoji} Thế giới ${curWorld.worldNo}: ${curWorld.titleVi}"; textSize = 17f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary); setPadding(0, dp(8), 0, 0) })
+        navCard.addView(TextView(this).apply { text = "${curWorld.emoji} Thế giới ${curWorld.worldNo}: ${curWorld.titleVi}"; textSize = 17f; kidsBold(); setTextColor(palette.textPrimary); setPadding(0, dp(8), 0, 0) })
         host.addView(navCard)
 
         val wLessons = LessonsDatabase.getLessonsInWorld(this, curWorld.id)
@@ -205,7 +205,7 @@ class WorldCatalogActivity : AppCompatActivity() {
 
     private fun openLesson(lessonId: String) = startActivity(Intent(this, LessonActivity::class.java).putExtra("lesson_id", lessonId))
     private fun makeSmallBtn(t: String, p: GlassThemeEngine.Palette, onClick: () -> Unit) = TextView(this).apply {
-        text = t; textSize = 13.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(p.textPrimary)
+        text = t; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(p.textPrimary)
         background = GlassThemeEngine.glassCard(p, density, 14f); setPadding(dp(10), dp(10), dp(10), dp(12))
         layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         GlassTouchHelper.attachSpring(this); setOnClickListener { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); onClick() }

@@ -1,7 +1,7 @@
 package com.linguaflow.app.ui.kids
 
+import com.linguaflow.app.ui.theme.kidsBold
 import android.graphics.Color
-import android.graphics.Typeface
 import android.os.Bundle
 import android.os.CountDownTimer
 import android.view.Gravity
@@ -9,7 +9,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
+import com.linguaflow.app.ui.common.KidsActivity
 import androidx.core.view.WindowCompat
 import com.linguaflow.app.R
 import com.linguaflow.app.core.audio.GlassSoundSynth
@@ -27,7 +27,7 @@ import com.linguaflow.app.ui.visual.*
  * - Side-by-side Robot Lingua (`Mood.LISTENING`) + crisp white Pointer Speech Bubble!
  * - Clean 3-clue 2.5D card tray + giant 3D green "Con tìm thấy rồi! 🎉" button.
  */
-class TreasureHuntActivity : AppCompatActivity() {
+class TreasureHuntActivity : KidsActivity() {
 
     private data class HuntMission(
         val promptEn: String,
@@ -67,6 +67,8 @@ class TreasureHuntActivity : AppCompatActivity() {
     private var foundCount = 0
     private var secondsLeft = 30
     private var timer: CountDownTimer? = null
+    private var found = false
+    private var timerPaused = false
     private var ringView: CountdownRingView? = null
     private var topSecPill: TextView? = null
     private var confettiView: ConfettiOverlayView? = null
@@ -74,6 +76,7 @@ class TreasureHuntActivity : AppCompatActivity() {
 
     private val density get() = resources.displayMetrics.density
     private fun dp(v: Int): Int = (v * density).toInt()
+    private val ui by lazy { com.linguaflow.app.ui.common.KidsUi(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -95,7 +98,7 @@ class TreasureHuntActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
-        timer?.cancel()
+        timer?.cancel(); timerPaused = true
         speech.stopSpeaking()
     }
 
@@ -112,11 +115,18 @@ class TreasureHuntActivity : AppCompatActivity() {
             if (!isFinishing && !isDestroyed) speech.speakEnglish(m.promptEn)
         }, 240L)
 
-        timer?.cancel()
         secondsLeft = 30
-        ringView?.setSeconds(30, 30)
-        topSecPill?.text = "30s"
-        timer = object : CountDownTimer(30_000L, 1000L) {
+        runTimer()
+    }
+
+    /** Đếm tiếp từ số giây còn lại, để bé rời màn hình rồi quay lại không bị đứng đồng hồ. */
+    private fun runTimer() {
+        val m = deck[idx % deck.size]
+        timer?.cancel(); timerPaused = false
+        found = false
+        ringView?.setSeconds(secondsLeft, 30)
+        topSecPill?.text = "${secondsLeft}s"
+        timer = object : CountDownTimer(secondsLeft * 1000L, 1000L) {
             override fun onTick(ms: Long) {
                 secondsLeft = ((ms + 500L) / 1000L).toInt().coerceAtLeast(1)
                 ringView?.setSeconds(secondsLeft, 30)
@@ -132,7 +142,14 @@ class TreasureHuntActivity : AppCompatActivity() {
         }.start()
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (timerPaused && !found && secondsLeft > 0) runTimer()
+    }
+
     private fun onFoundTreasure() {
+        if (found) return // Bấm liên tiếp chỉ nhận sao một lần
+        found = true
         timer?.cancel()
         foundCount++
         val p = ProfileManager.getActiveProfile()
@@ -171,12 +188,12 @@ class TreasureHuntActivity : AppCompatActivity() {
         val topBar = findViewById<LinearLayout>(R.id.shell_top_bar)
         topBar.background = GlassThemeEngine.glassCard(palette, density, 18f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, true)
-        findViewById<TextView>(R.id.shell_title).apply { text = "Săn Kho Báu Trong Nhà"; setTextColor(palette.textPrimary) }
+        findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = "Săn kho báu"; setTextColor(palette.textPrimary) }
         topBar.findViewWithTag<TextView>("hunt_sec_pill")?.let { topBar.removeView(it) }
         val pill = TextView(this).apply {
             tag = "hunt_sec_pill"
             text = "${secondsLeft}s"
-            textSize = 13f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#1D4ED8"))
+            textSize = 14.5f; kidsBold(); setTextColor(Color.parseColor("#1D4ED8"))
             background = GlassThemeEngine.candyCard(2, palette, density, 14f)
             setPadding(dp(10), dp(5), dp(10), dp(6))
         }
@@ -230,16 +247,16 @@ class TreasureHuntActivity : AppCompatActivity() {
         }
         bubbleCol.addView(TextView(this).apply {
             text = m.promptEn
-            textSize = 18.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#DC2626")); gravity = Gravity.CENTER
+            textSize = 24f; kidsBold(); setTextColor(Color.parseColor("#C81E1E")); gravity = Gravity.CENTER
         })
         bubbleCol.addView(TextView(this).apply {
-            text = "(${m.promptVi})"
-            textSize = 13.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#334155")); gravity = Gravity.CENTER
+            text = m.promptVi
+            textSize = 17f; kidsBold(); setTextColor(Color.parseColor("#334155")); gravity = Gravity.CENTER
             setPadding(0, dp(4), 0, dp(6))
         })
         bubbleCol.addView(TextView(this).apply {
             text = "🔊 Chạm để nghe lại"
-            textSize = 11.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#2563EB")); gravity = Gravity.CENTER
+            textSize = 15f; kidsBold(); setTextColor(Color.parseColor("#2563EB")); gravity = Gravity.CENTER
         })
         heroRow.addView(bubbleCol)
         mainCol.addView(heroRow)
@@ -253,7 +270,7 @@ class TreasureHuntActivity : AppCompatActivity() {
         }
         m.clueArts.forEachIndexed { cIdx, art ->
             val cv = SmartVisualCardView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(dp(92), dp(92)).apply { if (cIdx < 2) marginEnd = dp(10) }
+                layoutParams = LinearLayout.LayoutParams(ui.sized(102), ui.sized(102)).apply { if (cIdx < 2) marginEnd = dp(8) }
                 bindSpec("ART:$art", "🔍", false)
             }
             cv.setOnClickListener { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); speech.speakEnglish(art.replace("_", " ")) }
@@ -262,8 +279,8 @@ class TreasureHuntActivity : AppCompatActivity() {
         mainCol.addView(clueTray)
 
         mainCol.addView(TextView(this).apply {
-            text = "Đã tìm được: $foundCount kho báu ⭐"
-            textSize = 13.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#B45309")); gravity = Gravity.CENTER
+            text = "Đã tìm được $foundCount kho báu"
+            textSize = 18f; kidsBold(); setTextColor(Color.parseColor("#B45309")); gravity = Gravity.CENTER
         })
 
         wrap.addView(mainCol)
@@ -272,8 +289,8 @@ class TreasureHuntActivity : AppCompatActivity() {
 
         // 4. Giant 3D Green "Con tìm thấy rồi! 🎉" Button + Skip
         container.addView(TextView(this).apply {
-            text = "Con tìm thấy rồi! 🎉"
-            textSize = 19f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            text = "Con tìm thấy rồi!"
+            textSize = 24f; minimumHeight = ui.sized(76); kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
             background = GlassThemeEngine.greenButton(density, 22f)
             setPadding(dp(20), dp(16), dp(20), dp(19))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
@@ -282,8 +299,8 @@ class TreasureHuntActivity : AppCompatActivity() {
         })
 
         container.addView(TextView(this).apply {
-            text = "Đổi thử thách khác ↻"
-            textSize = 13.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+            text = "Đổi đồ vật khác"
+            textSize = 18f; minimumHeight = dp(54); kidsBold(); gravity = Gravity.CENTER
             setTextColor(palette.textSecondary); setPadding(dp(12), dp(12), dp(12), dp(6))
             setOnClickListener { timer?.cancel(); idx++; startMission() }
         })

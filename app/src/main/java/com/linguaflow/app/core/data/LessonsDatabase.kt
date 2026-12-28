@@ -21,7 +21,7 @@ data class LessonSummary(
 
 object LessonsDatabase {
     private const val ASSET_GZ = "linguaflow_lessons_1000.db.gz"
-    private const val DB_NAME = "linguaflow_lessons_1050_v71.db"
+    private const val DB_PREFIX = "linguaflow_lessons"
     private var db: SQLiteDatabase? = null
     @Volatile var isReady: Boolean = false
         private set
@@ -31,13 +31,13 @@ object LessonsDatabase {
         db?.let { if (it.isOpen) { isReady = true; return it } }
         return try {
             val appCtx = context.applicationContext
-            // Clean up legacy v3 unpacked DB so updated 1,000-lesson artwork & android_metadata are active
-            try { appCtx.getDatabasePath("linguaflow_lessons_1000_v3.db").delete(); appCtx.getDatabasePath("linguaflow_lessons_1000_v52.db").delete(); appCtx.getDatabasePath("linguaflow_lessons_1050_v70.db").delete() } catch (_: Throwable) {}
-
-            val dbFile = appCtx.getDatabasePath(DB_NAME)
+            // Tên tệp gắn với phiên bản ứng dụng: cập nhật app là nhận ngay dữ liệu mới, không dùng lại bản cũ.
+            val dbName = "${DB_PREFIX}_${AssetVersion.code(appCtx)}.db"
+            AssetVersion.deleteOldCopies(appCtx, DB_PREFIX, dbName)
+            val dbFile = appCtx.getDatabasePath(dbName)
             if (!dbFile.exists() || dbFile.length() < 32_768L) {
                 dbFile.parentFile?.mkdirs()
-                val tmp = File(dbFile.parentFile, "$DB_NAME.tmp")
+                val tmp = File(dbFile.parentFile, "$dbName.tmp")
                 appCtx.assets.open(ASSET_GZ).use { raw ->
                     GZIPInputStream(raw).use { gz -> FileOutputStream(tmp).use { out -> gz.copyTo(out) } }
                 }

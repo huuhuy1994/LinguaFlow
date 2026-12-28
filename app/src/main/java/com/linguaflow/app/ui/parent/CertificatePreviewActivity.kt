@@ -1,14 +1,14 @@
 package com.linguaflow.app.ui.parent
 
+import com.linguaflow.app.ui.theme.kidsBold
 import android.graphics.Bitmap
 import android.graphics.Color
-import android.graphics.Typeface
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
+import com.linguaflow.app.ui.common.KidsActivity
 import androidx.core.view.WindowCompat
 import com.linguaflow.app.R
 import com.linguaflow.app.core.audio.GlassSoundSynth
@@ -22,7 +22,7 @@ import com.linguaflow.app.ui.visual.KidsUiIconView
  * LinguaFlow Kids v8.3 — Full-Screen In-App Weekly Superstar Certificate Preview (Matches Sketch 3!):
  * Shows the child's personalized golden storybook certificate live on screen with 1-tap Share/Save.
  */
-class CertificatePreviewActivity : AppCompatActivity() {
+class CertificatePreviewActivity : KidsActivity() {
 
     private var previewBitmap: Bitmap? = null
     private val density get() = resources.displayMetrics.density
@@ -47,7 +47,7 @@ class CertificatePreviewActivity : AppCompatActivity() {
             GlassTouchHelper.attachSpring(this)
             setOnClickListener { finish() }
         }
-        findViewById<TextView>(R.id.shell_title).apply {
+        findViewById<TextView>(R.id.shell_title).apply { kidsBold();
             text = "Bằng Khen Tuần"
             setTextColor(palette.textPrimary)
         }
@@ -70,7 +70,7 @@ class CertificatePreviewActivity : AppCompatActivity() {
 
         container.addView(TextView(this).apply {
             text = "Lưu & Chia sẻ Bằng Khen ✨"
-            textSize = 17.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            textSize = 17.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
             background = GlassThemeEngine.greenButton(density, 20f)
             setPadding(dp(18), dp(15), dp(18), dp(18))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)

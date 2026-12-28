@@ -40,8 +40,10 @@
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="🐣 Bé 4–6 tuổi"
-                android:textSize="15sp"
+                android:minHeight="44dp"
+                android:gravity="center_vertical"
+                android:text=""
+                android:textSize="19sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -54,7 +56,7 @@
                 android:paddingEnd="8dp"
                 android:paddingBottom="6dp"
                 android:text="🔥 1"
-                android:textSize="13.5sp"
+                android:textSize="17sp"
                 android:textStyle="bold" />
 
             <LinearLayout
@@ -71,8 +73,8 @@
 
                 <com.linguaflow.app.ui.visual.KidsUiIconView
                     android:id="@+id/iv_star_badge"
-                    android:layout_width="19dp"
-                    android:layout_height="19dp"
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
                     android:layout_marginEnd="4dp" />
 
                 <TextView
@@ -80,25 +82,20 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="20"
-                    android:textSize="14sp"
+                    android:textSize="17sp"
                     android:textStyle="bold" />
             </LinearLayout>
-
-            <!-- Mini 2.5D Pet Companion Shortcut Badge -->
-            <com.linguaflow.app.ui.visual.SmartVisualCardView
-                android:id="@+id/btn_pet_badge"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:layout_marginEnd="6dp" />
 
             <!-- Discreet Parent Gate Padlock -->
             <com.linguaflow.app.ui.visual.KidsUiIconView
                 android:id="@+id/btn_parent_lock"
-                android:layout_width="34dp"
-                android:layout_height="34dp" />
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:contentDescription="Góc phụ huynh" />
         </LinearLayout>
 
         <ScrollView
+            android:id="@+id/main_scroll"
             android:layout_width="match_parent"
             android:layout_height="0dp"
             android:layout_weight="1"
@@ -140,16 +137,16 @@
 
                 <com.linguaflow.app.ui.visual.KidsUiIconView
                     android:id="@+id/tab_learn_icon"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp" />
+                    android:layout_width="38dp"
+                    android:layout_height="38dp" />
 
                 <TextView
                     android:id="@+id/tab_learn_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
+                    android:layout_marginTop="0dp"
                     android:text="Học"
-                    android:textSize="12.5sp"
+                    android:textSize="17sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -166,16 +163,16 @@
 
                 <com.linguaflow.app.ui.visual.KidsUiIconView
                     android:id="@+id/tab_play_icon"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp" />
+                    android:layout_width="38dp"
+                    android:layout_height="38dp" />
 
                 <TextView
                     android:id="@+id/tab_play_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
+                    android:layout_marginTop="0dp"
                     android:text="Chơi"
-                    android:textSize="12.5sp"
+                    android:textSize="17sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -191,16 +188,16 @@
 
                 <com.linguaflow.app.ui.visual.KidsUiIconView
                     android:id="@+id/tab_lingua_icon"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp" />
+                    android:layout_width="38dp"
+                    android:layout_height="38dp" />
 
                 <TextView
                     android:id="@+id/tab_lingua_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
+                    android:layout_marginTop="0dp"
                     android:text="Lingua"
-                    android:textSize="12.5sp"
+                    android:textSize="17sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>

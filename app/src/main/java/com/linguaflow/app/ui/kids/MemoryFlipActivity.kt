@@ -1,16 +1,16 @@
 package com.linguaflow.app.ui.kids
 
+import com.linguaflow.app.ui.theme.kidsBold
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ObjectAnimator
 import android.graphics.Color
 import android.view.View
-import android.graphics.Typeface
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
+import com.linguaflow.app.ui.common.KidsActivity
 import androidx.core.view.WindowCompat
 import com.linguaflow.app.R
 import com.linguaflow.app.core.audio.GlassSoundSynth
@@ -27,7 +27,7 @@ import com.linguaflow.app.ui.theme.GlassTouchHelper
 import com.linguaflow.app.ui.visual.KidsUiIconView
 import com.linguaflow.app.ui.visual.SmartVisualCardView
 
-class MemoryFlipActivity : AppCompatActivity() {
+class MemoryFlipActivity : KidsActivity() {
 
     private data class Tile(val id: Int, val item: VocabItem, val showWord: Boolean, var faceUp: Boolean = false, var matched: Boolean = false)
 
@@ -47,6 +47,7 @@ class MemoryFlipActivity : AppCompatActivity() {
 
     private val density get() = resources.displayMetrics.density
     private fun dp(v: Int): Int = (v * density).toInt()
+    private val ui by lazy { com.linguaflow.app.ui.common.KidsUi(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,7 +57,7 @@ class MemoryFlipActivity : AppCompatActivity() {
         val lesson = CurriculumRepository.getLesson(lid) ?: LessonsDatabase.getLessonById(this, lid) ?: CurriculumRepository.getAllLessons().first()
         currentLessonId = lesson.id
         lessonTitle = lesson.title
-        currentWords = lesson.vocab.take(4)
+        currentWords = lesson.vocab.shuffled().take(4)
 
         setContentView(R.layout.activity_scroll_shell)
         rootLayout = findViewById(R.id.shell_root)
@@ -91,7 +92,7 @@ class MemoryFlipActivity : AppCompatActivity() {
         rootLayout.setBackgroundColor(Color.TRANSPARENT)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 16f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
-        findViewById<TextView>(R.id.shell_title).apply { text = "Memory Flip · $lessonTitle"; setTextColor(palette.textPrimary) }
+        findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = "Lật tranh"; setTextColor(palette.textPrimary) }
 
         container.removeAllViews()
         cardViews.clear()
@@ -104,9 +105,9 @@ class MemoryFlipActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
         }
         head.addView(TextView(this).apply {
-            text = if (matchedPairs == totalPairs) "🎉 Bé thắng rồi! Hoàn thành sau $moves lượt lật (+3 ⭐)"
-            else "Lật thẻ ghép cặp Hình 2.5D ↔ Từ tiếng Anh ($matchedPairs/$totalPairs cặp · $moves lượt)"
-            textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary); gravity = Gravity.CENTER
+            text = if (matchedPairs == totalPairs) "Bé thắng rồi! Nhận 3 sao vàng!"
+            else "Tìm tranh và từ giống nhau: $matchedPairs/$totalPairs"
+            textSize = 20f; kidsBold(); setTextColor(palette.textPrimary); gravity = Gravity.CENTER
         })
         if (matchedPairs == totalPairs && totalPairs > 0) {
             val replayRow = LinearLayout(this).apply {
@@ -114,21 +115,21 @@ class MemoryFlipActivity : AppCompatActivity() {
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) }
             }
             replayRow.addView(TextView(this).apply {
-                text = "Chơi lại ▶"; textSize = 14.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                text = "Chơi lại"; textSize = 20f; minimumHeight = dp(60); kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
                 background = GlassThemeEngine.greenButton(density, 14f); setPadding(dp(10), dp(11), dp(10), dp(13))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) }
                 GlassTouchHelper.attachSpring(this)
                 setOnClickListener { setupDeck(currentWords); postRender() }
             })
             replayRow.addView(TextView(this).apply {
-                text = "Chủ đề khác 🎲"; textSize = 14.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                text = "Bài khác"; textSize = 20f; minimumHeight = dp(60); kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
                 background = GlassThemeEngine.warmButton(density, 14f); setPadding(dp(10), dp(11), dp(10), dp(13))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                 GlassTouchHelper.attachSpring(this)
                 setOnClickListener {
                     val other = KidsTopicCatalog.randomOtherKidLesson(currentLessonId)
                     if (other != null) {
-                        currentLessonId = other.id; lessonTitle = other.title; currentWords = other.vocab.take(4)
+                        currentLessonId = other.id; lessonTitle = other.title; currentWords = other.vocab.shuffled().take(4)
                     }
                     setupDeck(currentWords); postRender()
                 }
@@ -145,7 +146,7 @@ class MemoryFlipActivity : AppCompatActivity() {
         tiles.chunked(2).forEachIndexed { rowIdx, pair ->
             val row = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(134)).apply { bottomMargin = dp(10) }
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, ui.sized(144)).apply { bottomMargin = dp(10) }
             }
             pair.forEachIndexed { colIdx, tile ->
                 val globalIdx = rowIdx * 2 + colIdx
@@ -165,20 +166,17 @@ class MemoryFlipActivity : AppCompatActivity() {
                 }
                 if (!open) {
                     card.addView(KidsUiIconView(this).apply {
-                        layoutParams = LinearLayout.LayoutParams(dp(44), dp(44))
+                        layoutParams = LinearLayout.LayoutParams(ui.sized(66), ui.sized(66))
                         setIcon("star", Color.argb(65, 255, 255, 255), Color.WHITE, showBadge = true)
-                    })
-                    card.addView(TextView(this).apply {
-                        text = "?"; textSize = 18f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE); gravity = Gravity.CENTER
                     })
                 } else if (tile.showWord) {
                     val ink = if (tile.matched) Color.WHITE else GlassThemeEngine.candyPalette(globalIdx, palette.isDark).titleInk
                     val subInk = if (tile.matched) Color.parseColor("#E0F2FE") else GlassThemeEngine.candyPalette(globalIdx, palette.isDark).subInk
-                    card.addView(TextView(this).apply { text = tile.item.en; textSize = 19f; setTypeface(null, Typeface.BOLD); setTextColor(ink); gravity = Gravity.CENTER })
-                    card.addView(TextView(this).apply { text = tile.item.vi; textSize = 13.5f; setTextColor(subInk); gravity = Gravity.CENTER; setPadding(0, dp(3), 0, 0) })
+                    card.addView(TextView(this).apply { text = tile.item.en; textSize = 26f; kidsBold(); setTextColor(ink); gravity = Gravity.CENTER })
+                    card.addView(TextView(this).apply { text = tile.item.vi; textSize = 17f; setTextColor(subInk); gravity = Gravity.CENTER; setPadding(0, dp(3), 0, 0) })
                 } else {
                     card.addView(SmartVisualCardView(this).apply {
-                        layoutParams = LinearLayout.LayoutParams(dp(100), dp(100))
+                        layoutParams = LinearLayout.LayoutParams(ui.sized(112), ui.sized(112))
                         bind(tile.item, palette.isDark)
                     })
                 }

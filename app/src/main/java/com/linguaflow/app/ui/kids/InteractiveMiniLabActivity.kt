@@ -1,16 +1,16 @@
 package com.linguaflow.app.ui.kids
 
+import com.linguaflow.app.ui.theme.kidsBold
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.graphics.Color
-import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
+import com.linguaflow.app.ui.common.KidsActivity
 import androidx.core.view.WindowCompat
 import com.linguaflow.app.R
 import com.linguaflow.app.core.audio.GlassSoundSynth
@@ -27,7 +27,7 @@ import com.linguaflow.app.ui.visual.SmartVisualCardView
  * - "body_touch": Tap-to-Hear 12 Body Parts with Sparkle Bounce!
  * - "time_sky": Interactive Time-of-Day Sky Shifter + 7 Days + 12 Months!
  */
-class InteractiveMiniLabActivity : AppCompatActivity() {
+class InteractiveMiniLabActivity : KidsActivity() {
 
     private lateinit var speech: NativeSpeechEngine
     private lateinit var rootLayout: LinearLayout
@@ -88,7 +88,7 @@ class InteractiveMiniLabActivity : AppCompatActivity() {
             "time_sky" -> "Bầu trời, Thứ & 12 Tháng"
             else -> "Đếm Táo & Pha Màu"
         }
-        findViewById<TextView>(R.id.shell_title).apply { text = titleTxt; setTextColor(palette.textPrimary) }
+        findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = titleTxt; setTextColor(palette.textPrimary) }
 
         container.removeAllViews()
 
@@ -100,7 +100,7 @@ class InteractiveMiniLabActivity : AppCompatActivity() {
         listOf("count_color" to "Số & Màu", "body_touch" to "Cơ thể bé", "time_sky" to "Thứ & Tháng").forEachIndexed { idx, (id, lbl) ->
             val sel = labId == id
             tabRow.addView(TextView(this).apply {
-                text = lbl; textSize = 13.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+                text = lbl; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER
                 setTextColor(if (sel) Color.WHITE else palette.textPrimary)
                 background = GlassThemeEngine.chipBg(palette, sel, density)
                 setPadding(dp(6), dp(10), dp(6), dp(12))
@@ -131,11 +131,11 @@ class InteractiveMiniLabActivity : AppCompatActivity() {
         }
         countCard.addView(TextView(this).apply {
             text = "Chạm số để đếm những quả táo đỏ!"
-            textSize = 16.5f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary); gravity = Gravity.CENTER
+            textSize = 16.5f; kidsBold(); setTextColor(palette.textPrimary); gravity = Gravity.CENTER
         })
         countCard.addView(TextView(this).apply {
             text = "$appleCount  ·  ${numWords[appleCount].uppercase()}  ${if (appleCount == 1) "APPLE" else "APPLES"}"
-            textSize = 20f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#EA580C")); gravity = Gravity.CENTER
+            textSize = 20f; kidsBold(); setTextColor(Color.parseColor("#EA580C")); gravity = Gravity.CENTER
             setPadding(0, dp(6), 0, dp(10))
         })
 
@@ -169,7 +169,7 @@ class InteractiveMiniLabActivity : AppCompatActivity() {
             for (n in range) {
                 val sel = n == appleCount
                 nRow.addView(TextView(this).apply {
-                    text = "$n"; textSize = 19f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+                    text = "$n"; textSize = 19f; kidsBold(); gravity = Gravity.CENTER
                     setTextColor(if (sel) Color.WHITE else GlassThemeEngine.candyPalette(n, palette.isDark).titleInk)
                     background = if (sel) GlassThemeEngine.greenButton(density, 14f) else GlassThemeEngine.candyCard(n, palette, density, 14f)
                     setPadding(dp(4), dp(10), dp(4), dp(12))
@@ -206,7 +206,7 @@ class InteractiveMiniLabActivity : AppCompatActivity() {
         }
         mixCard.addView(TextView(this).apply {
             text = "Phép thuật Pha Màu!"
-            textSize = 17f; setTypeface(null, Typeface.BOLD); setTextColor(GlassThemeEngine.candyPalette(2, palette.isDark).titleInk)
+            textSize = 17f; kidsBold(); setTextColor(GlassThemeEngine.candyPalette(2, palette.isDark).titleInk)
         })
         mixCard.addView(SmartVisualCardView(this).apply {
             layoutParams = LinearLayout.LayoutParams(dp(250), dp(104)).apply { topMargin = dp(10); bottomMargin = dp(8) }
@@ -215,7 +215,7 @@ class InteractiveMiniLabActivity : AppCompatActivity() {
         })
         mixCard.addView(TextView(this).apply {
             text = "${curMix.en}\n(${curMix.vi})"
-            textSize = 16.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(palette.textPrimary)
+            textSize = 16.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(palette.textPrimary)
             setPadding(0, 0, 0, dp(12))
         })
         val mixBtnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT) }
@@ -223,7 +223,7 @@ class InteractiveMiniLabActivity : AppCompatActivity() {
             val sel = idx == selectedMixIdx
             mixBtnRow.addView(TextView(this).apply {
                 text = when (idx) { 0 -> "Cam"; 1 -> "Xanh lá"; 2 -> "Tím"; else -> "Hồng" }
-                textSize = 13.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+                textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER
                 setTextColor(Color.WHITE)
                 background = GradientDrawable().apply {
                     cornerRadius = 16f * density
@@ -270,7 +270,7 @@ class InteractiveMiniLabActivity : AppCompatActivity() {
         }
         bigArt.setOnClickListener { bounce(bigArt); GlassSoundSynth.play(GlassSoundSynth.Kind.POP); speech.speakEnglish(curEn) }
         hero.addView(bigArt)
-        hero.addView(TextView(this).apply { text = "$curEn  ·  $curVi"; textSize = 23f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#1D4ED8")); gravity = Gravity.CENTER })
+        hero.addView(TextView(this).apply { text = "$curEn  ·  $curVi"; textSize = 23f; kidsBold(); setTextColor(Color.parseColor("#1D4ED8")); gravity = Gravity.CENTER })
         val audioRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(0, dp(10), 0, 0) }
         audioRow.addView(KidsUiIconView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(16) }; setIcon("speaker", Color.parseColor("#3B82F6"), Color.WHITE, true); GlassTouchHelper.attachSpring(this); setOnClickListener { speech.speakEnglish(curEn) } })
         audioRow.addView(KidsUiIconView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)); setIcon("turtle", Color.parseColor("#2DBB6F"), Color.WHITE, true); GlassTouchHelper.attachSpring(this); setOnClickListener { speech.speakSlowTurtle(curEn) } })
@@ -301,8 +301,8 @@ class InteractiveMiniLabActivity : AppCompatActivity() {
                     }
                 }
                 tile.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(74), dp(74)); bindSpec("ART:$k", "🧒", palette.isDark) })
-                tile.addView(TextView(this).apply { text = en; textSize = 13.5f; setTypeface(null, Typeface.BOLD); setTextColor(if (sel) Color.WHITE else palette.textPrimary); gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
-                tile.addView(TextView(this).apply { text = vi; textSize = 11f; setTextColor(if (sel) Color.parseColor("#E0F2FE") else palette.textSecondary); gravity = Gravity.CENTER })
+                tile.addView(TextView(this).apply { text = en; textSize = 14.5f; kidsBold(); setTextColor(if (sel) Color.WHITE else palette.textPrimary); gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
+                tile.addView(TextView(this).apply { text = vi; textSize = 14.5f; setTextColor(if (sel) Color.parseColor("#E0F2FE") else palette.textSecondary); gravity = Gravity.CENTER })
                 r.addView(tile)
             }
             container.addView(r)
@@ -337,7 +337,7 @@ class InteractiveMiniLabActivity : AppCompatActivity() {
             bindSpec("ART:${cur.art}", "🌅", !cur.darkText)
             setOnClickListener { bounce(this); speech.speakEnglish(cur.greet) }
         })
-        skyCard.addView(TextView(this).apply { text = "${cur.en} · ${cur.vi}"; textSize = 21f; setTypeface(null, Typeface.BOLD); setTextColor(ink); gravity = Gravity.CENTER })
+        skyCard.addView(TextView(this).apply { text = "${cur.en} · ${cur.vi}"; textSize = 21f; kidsBold(); setTextColor(ink); gravity = Gravity.CENTER })
         skyCard.addView(TextView(this).apply { text = "“${cur.greet}”"; textSize = 14.5f; setTextColor(ink); gravity = Gravity.CENTER; setPadding(0, dp(2), 0, dp(10)) })
 
         val phaseRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT) }
@@ -345,7 +345,7 @@ class InteractiveMiniLabActivity : AppCompatActivity() {
             val sel = idx == selectedSkyIdx
             phaseRow.addView(TextView(this).apply {
                 text = ph.vi.removePrefix("Buổi ").removePrefix("Ban ")
-                textSize = 12f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+                textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER
                 setTextColor(if (sel) Color.WHITE else Color.parseColor("#1E293B"))
                 background = if (sel) GlassThemeEngine.greenButton(density, 12f) else GlassThemeEngine.glassCard(palette.copy(isDark = false), density, 12f)
                 setPadding(dp(2), dp(8), dp(2), dp(10))
@@ -363,15 +363,15 @@ class InteractiveMiniLabActivity : AppCompatActivity() {
             setPadding(dp(14), dp(14), dp(14), dp(14))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
         }
-        dayCard.addView(TextView(this).apply { text = "7 Ngày trong Tuần (Chạm để nghe)"; textSize = 16f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary); setPadding(0, 0, 0, dp(8)) })
+        dayCard.addView(TextView(this).apply { text = "7 Ngày trong Tuần (Chạm để nghe)"; textSize = 16f; kidsBold(); setTextColor(palette.textPrimary); setPadding(0, 0, 0, dp(8)) })
         val days = listOf("Monday" to "Thứ 2", "Tuesday" to "Thứ 3", "Wednesday" to "Thứ 4", "Thursday" to "Thứ 5", "Friday" to "Thứ 6", "Saturday" to "Thứ 7", "Sunday" to "Chủ Nhật")
-        days.chunked(4).forEachIndexed { rIdx, chunk ->
+        days.chunked(3).forEachIndexed { rIdx, chunk ->
             val r = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(6) } }
             chunk.forEachIndexed { cIdx, (en, vi) ->
-                val ci = rIdx * 4 + cIdx
+                val ci = rIdx * 3 + cIdx
                 val candy = GlassThemeEngine.candyPalette(ci, palette.isDark)
                 r.addView(TextView(this).apply {
-                    text = "$en\n$vi"; textSize = 12f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(candy.titleInk)
+                    text = "$en\n$vi"; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(candy.titleInk)
                     background = GlassThemeEngine.candyCard(ci, palette, density, 14f); setPadding(dp(4), dp(8), dp(4), dp(10))
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (cIdx < chunk.lastIndex) marginEnd = dp(6) }
                     GlassTouchHelper.attachSpring(this)
@@ -388,7 +388,7 @@ class InteractiveMiniLabActivity : AppCompatActivity() {
             setPadding(dp(14), dp(14), dp(14), dp(14))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         }
-        monthCard.addView(TextView(this).apply { text = "12 Tháng trong Năm (Chạm để nghe)"; textSize = 16f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary); setPadding(0, 0, 0, dp(8)) })
+        monthCard.addView(TextView(this).apply { text = "12 Tháng trong Năm (Chạm để nghe)"; textSize = 16f; kidsBold(); setTextColor(palette.textPrimary); setPadding(0, 0, 0, dp(8)) })
         val months = listOf(
             "January" to "Tháng 1", "February" to "Tháng 2", "March" to "Tháng 3", "April" to "Tháng 4",
             "May" to "Tháng 5", "June" to "Tháng 6", "July" to "Tháng 7", "August" to "Tháng 8",
@@ -400,7 +400,7 @@ class InteractiveMiniLabActivity : AppCompatActivity() {
                 val ci = (rIdx + cIdx) % 6
                 val candy = GlassThemeEngine.candyPalette(ci, palette.isDark)
                 r.addView(TextView(this).apply {
-                    text = "$en\n$vi"; textSize = 12.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(candy.titleInk)
+                    text = "$en\n$vi"; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(candy.titleInk)
                     background = GlassThemeEngine.candyCard(ci, palette, density, 14f); setPadding(dp(4), dp(8), dp(4), dp(10))
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (cIdx < chunk.lastIndex) marginEnd = dp(6) }
                     GlassTouchHelper.attachSpring(this)

@@ -1,14 +1,14 @@
 package com.linguaflow.app.ui.kids
 
+import com.linguaflow.app.ui.theme.kidsBold
 import android.graphics.Color
-import android.graphics.Typeface
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
+import com.linguaflow.app.ui.common.KidsActivity
 import androidx.core.view.WindowCompat
 import com.linguaflow.app.R
 import com.linguaflow.app.core.audio.GlassSoundSynth
@@ -25,7 +25,7 @@ import com.linguaflow.app.ui.visual.*
  *   "Lingua says: Touch your NOSE!", "Jump three times!", "Clap your hands!", "Wave goodbye!"...
  * - Large chunky 3D pop-out illustration card + tactile 3D green "Con làm rồi! 🎉" & orange "Nghe chậm 🐢" buttons.
  */
-class LinguaSaysActivity : AppCompatActivity() {
+class LinguaSaysActivity : KidsActivity() {
 
     private data class ActionPrompt(
         val commandEn: String,
@@ -45,7 +45,7 @@ class LinguaSaysActivity : AppCompatActivity() {
         ActionPrompt("Lingua says: Touch your TOES!", "TOES", "Cúi chạm NGÓN CHÂN nào!", "toe"),
         ActionPrompt("Lingua says: CLAP your hands!", "CLAP", "VỖ TAY thật to nào!", "clap"),
         ActionPrompt("Lingua says: JUMP up high!", "JUMP", "NHẢY CAO lên nào!", "jump"),
-        ActionPrompt("Lingua says: WAVE hello!", "WAVE", "VẪY TAY chào Lingua nhé!", "wave"),
+        ActionPrompt("Lingua says: WAVE hello!", "WAVE", "VẪY TAY chào Lingua nhé!", "hello"),
         ActionPrompt("Lingua says: SMILE big!", "SMILE", "CƯỜI THẬT TƯƠI lên nào!", "smile"),
         ActionPrompt("Lingua says: DANCE around!", "DANCE", "NHÚN NHẢY theo nhạc nào!", "dance"),
         ActionPrompt("Lingua says: RUN in place!", "RUN", "CHẠY BƯỚC NHỎ tại chỗ nào!", "run"),
@@ -64,11 +64,13 @@ class LinguaSaysActivity : AppCompatActivity() {
     private var deck = listOf<ActionPrompt>()
     private var idx = 0
     private var doneCount = 0
+    private var waitingNext = false
     private var mascotView: RobotMascotView? = null
     private var confettiView: ConfettiOverlayView? = null
 
     private val density get() = resources.displayMetrics.density
     private fun dp(v: Int): Int = (v * density).toInt()
+    private val ui by lazy { com.linguaflow.app.ui.common.KidsUi(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -107,6 +109,8 @@ class LinguaSaysActivity : AppCompatActivity() {
     }
 
     private fun completeAction() {
+        if (waitingNext) return // Bấm liên tiếp chỉ nhận sao một lần
+        waitingNext = true
         doneCount++
         val p = ProfileManager.getActiveProfile()
         p.starsBank += 2
@@ -122,6 +126,7 @@ class LinguaSaysActivity : AppCompatActivity() {
         Toast.makeText(this, "🎉 Giỏi quá! Bé làm chuẩn luôn! (+2 ⭐)", Toast.LENGTH_SHORT).show()
 
         container.postDelayed({
+            waitingNext = false
             if (!isFinishing && !isDestroyed) {
                 idx++
                 showCurrentCommand()
@@ -144,12 +149,12 @@ class LinguaSaysActivity : AppCompatActivity() {
         val topBar = findViewById<LinearLayout>(R.id.shell_top_bar)
         topBar.background = GlassThemeEngine.glassCard(palette, density, 18f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, true)
-        findViewById<TextView>(R.id.shell_title).apply { text = "Trò Chơi Giọng Nói"; setTextColor(palette.textPrimary) }
+        findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = "Làm theo Lingua"; setTextColor(palette.textPrimary) }
         topBar.findViewWithTag<TextView>("ls_star_pill")?.let { topBar.removeView(it) }
         topBar.addView(TextView(this).apply {
             tag = "ls_star_pill"
             text = "⭐ ${p.starsBank}"
-            textSize = 13.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#92400E"))
+            textSize = 14.5f; kidsBold(); setTextColor(Color.parseColor("#92400E"))
             background = GlassThemeEngine.candyCard(2, palette, density, 14f)
             setPadding(dp(10), dp(5), dp(10), dp(6))
         })
@@ -194,11 +199,11 @@ class LinguaSaysActivity : AppCompatActivity() {
         }
         bubble.addView(TextView(this).apply {
             text = c.commandEn
-            textSize = 18.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#1E3A8A")); gravity = Gravity.CENTER
+            textSize = 23f; kidsBold(); setTextColor(Color.parseColor("#1E3A8A")); gravity = Gravity.CENTER
         })
         bubble.addView(TextView(this).apply {
             text = c.commandVi
-            textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#EA580C")); gravity = Gravity.CENTER
+            textSize = 17.5f; kidsBold(); setTextColor(Color.parseColor("#B23C00")); gravity = Gravity.CENTER
             setPadding(0, dp(4), 0, 0)
         })
         heroRow.addView(bubble)
@@ -206,26 +211,26 @@ class LinguaSaysActivity : AppCompatActivity() {
 
         // 2. Chunky 3D Pop-Out Action Illustration Card
         val artCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; clipChildren = false
+            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; clipChildren = false
             background = GlassThemeEngine.candyCard(2, palette, density, 26f)
             setPadding(dp(18), dp(16), dp(18), dp(18))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
         }
         artCard.addView(SmartVisualCardView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(176), dp(176)).apply { topMargin = -dp(6) }
+            layoutParams = LinearLayout.LayoutParams(ui.sized(236), ui.sized(236))
             bindSpec("ART:${c.artKey}", "🌟", false)
             setOnClickListener { GlassSoundSynth.play(GlassSoundSynth.Kind.POP); speech.speakEnglish(c.highlightWord.lowercase()) }
         })
         artCard.addView(TextView(this).apply {
             text = c.highlightWord
-            textSize = 24f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#B45309"))
+            textSize = 30f; kidsBold(); setTextColor(Color.parseColor("#A34A00")); gravity = Gravity.CENTER
             setPadding(0, dp(6), 0, 0)
         })
         col.addView(artCard)
 
         col.addView(TextView(this).apply {
-            text = "Đã hoàn thành: $doneCount động tác ⭐"
-            textSize = 13.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#047857"))
+            text = "Đã làm được $doneCount động tác"
+            textSize = 18f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.parseColor("#047857"))
         })
 
         wrap.addView(col)
@@ -234,8 +239,8 @@ class LinguaSaysActivity : AppCompatActivity() {
 
         // 3. Thick 3D Green "Con làm rồi! 🎉" & Orange "Nghe chậm 🐢" Buttons (Matches Sketch 2!)
         container.addView(TextView(this).apply {
-            text = "Con làm rồi! 🎉"
-            textSize = 19f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            text = "Con làm rồi!"
+            textSize = 24f; minimumHeight = ui.sized(76); kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
             background = GlassThemeEngine.greenButton(density, 22f)
             setPadding(dp(20), dp(16), dp(20), dp(20))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
@@ -244,9 +249,9 @@ class LinguaSaysActivity : AppCompatActivity() {
         })
 
         container.addView(TextView(this).apply {
-            text = "Nghe chậm 🐢"
-            textSize = 16.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
-            background = GlassThemeEngine.warmButton(density, 20f)
+            text = "Đọc chậm"
+            textSize = 20f; minimumHeight = dp(60); kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            background = GlassThemeEngine.pinkButton(density, 22f)
             setPadding(dp(18), dp(13), dp(18), dp(16))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             GlassTouchHelper.attachSpring(this)

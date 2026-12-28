@@ -1,5 +1,7 @@
 package com.linguaflow.app.ui.kids
 
+import com.linguaflow.app.ui.theme.KidsFonts
+import com.linguaflow.app.ui.theme.kidsBold
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ObjectAnimator
@@ -14,7 +16,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
+import com.linguaflow.app.ui.common.KidsActivity
 import androidx.core.view.WindowCompat
 import com.linguaflow.app.R
 import com.linguaflow.app.core.audio.GlassSoundSynth
@@ -32,7 +34,7 @@ import kotlin.math.sin
  * - 8 colorful 3D beveled prize wedges (+5 ⭐, +10 ⭐, +15 ⭐, Sữa tươi, Bánh cá, Vương miện, Cánh 3D, +30 XP)
  * - Smooth physics deceleration spin + golden top pointer peg + confetti & star burst!
  */
-class LuckyWheelActivity : AppCompatActivity() {
+class LuckyWheelActivity : KidsActivity() {
 
     private data class WheelPrize(
         val label: String,
@@ -65,6 +67,7 @@ class LuckyWheelActivity : AppCompatActivity() {
 
     private val density get() = resources.displayMetrics.density
     private fun dp(v: Int): Int = (v * density).toInt()
+    private val ui by lazy { com.linguaflow.app.ui.common.KidsUi(this) }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -168,12 +171,12 @@ class LuckyWheelActivity : AppCompatActivity() {
         val topBar = findViewById<LinearLayout>(R.id.shell_top_bar)
         topBar.background = GlassThemeEngine.glassCard(palette, density, 18f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, true)
-        findViewById<TextView>(R.id.shell_title).apply { text = "Vòng Quay Kho Báu 3D 🎡"; setTextColor(palette.textPrimary) }
+        findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = "Vòng quay kho báu"; setTextColor(palette.textPrimary) }
         topBar.findViewWithTag<TextView>("lw_star_pill")?.let { topBar.removeView(it) }
         topBar.addView(TextView(this).apply {
             tag = "lw_star_pill"
             text = "⭐ ${p.starsBank}"
-            textSize = 13.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#92400E"))
+            textSize = 14.5f; kidsBold(); setTextColor(Color.parseColor("#92400E"))
             background = GlassThemeEngine.candyCard(2, palette, density, 14f)
             setPadding(dp(10), dp(5), dp(10), dp(6))
         })
@@ -195,11 +198,11 @@ class LuckyWheelActivity : AppCompatActivity() {
 
         // 3D Wheel Stage with Golden Top Pointer
         val wheelStage = FrameLayout(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(292), dp(306)).apply { bottomMargin = dp(8) }
+            layoutParams = LinearLayout.LayoutParams(ui.sized(352), ui.sized(368)).apply { bottomMargin = dp(8) }
         }
         val wv = WheelCanvasView(this, prizes.map { it.label to Color.parseColor(it.colorHex) }).apply {
             rotation = currentRotation
-            layoutParams = FrameLayout.LayoutParams(dp(276), dp(276)).apply {
+            layoutParams = FrameLayout.LayoutParams(ui.sized(336), ui.sized(336)).apply {
                 gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
             }
         }
@@ -216,7 +219,7 @@ class LuckyWheelActivity : AppCompatActivity() {
 
         // Cheering 3D Robot
         val bot = RobotMascotView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(96), dp(104)).apply { bottomMargin = dp(6) }
+            layoutParams = LinearLayout.LayoutParams(ui.sized(140), ui.sized(150)).apply { bottomMargin = dp(6) }
             setAccessory(p.equippedAccessory)
             setRobotColor(p.robotColorId)
             setMood(RobotMascotView.Mood.STAR_EYES)
@@ -230,8 +233,8 @@ class LuckyWheelActivity : AppCompatActivity() {
 
         // Giant 3D Spin Button
         container.addView(TextView(this).apply {
-            text = if (spunToday) "Quay thêm 1 lượt (-3 ⭐) 🎡" else "QUAY KHO BÁU MIỄN PHÍ! 🎁"
-            textSize = 18f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            text = if (spunToday) "Quay thêm (3 ⭐)" else "Quay nào!"
+            textSize = 26f; minimumHeight = ui.sized(78); kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
             background = if (spunToday) GlassThemeEngine.accentButton(palette, density, 22f) else GlassThemeEngine.greenButton(density, 22f)
             setPadding(dp(18), dp(16), dp(18), dp(19))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
@@ -259,7 +262,7 @@ class LuckyWheelActivity : AppCompatActivity() {
         private val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
         private val txt = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             textAlign = Paint.Align.CENTER
-            typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+            typeface = KidsFonts.bold(context)
             color = Color.WHITE
         }
         private val oval = RectF()
@@ -278,7 +281,6 @@ class LuckyWheelActivity : AppCompatActivity() {
 
             oval.set(cx - r, cy - r, cx + r, cy + r)
             val sweep = 360f / slices.size
-            txt.textSize = 13f * d
             slices.forEachIndexed { idx, (lbl, col) ->
                 val startAng = idx * sweep
                 paint.color = col
@@ -291,6 +293,11 @@ class LuckyWheelActivity : AppCompatActivity() {
                 val ty = cy + (r * 0.62f * sin(midRad)).toFloat()
                 canvas.save()
                 canvas.rotate(startAng + sweep * 0.5f + 90f, tx, ty)
+                // Chữ tự thu nhỏ cho vừa lát bánh, không tràn sang lát bên cạnh
+                txt.textSize = 17f * d
+                val room = r * 0.46f
+                val need = txt.measureText(lbl)
+                if (need > room) txt.textSize = txt.textSize * room / need
                 canvas.drawText(lbl, tx, ty, txt)
                 canvas.restore()
             }

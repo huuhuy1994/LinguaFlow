@@ -1,19 +1,18 @@
 package com.linguaflow.app.ui.kids
 
+import com.linguaflow.app.ui.theme.kidsBold
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.graphics.Color
-import android.graphics.Typeface
 import android.content.Intent
 import android.os.Bundle
-import android.text.TextUtils
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
+import com.linguaflow.app.ui.common.KidsActivity
 import androidx.core.view.WindowCompat
 import com.linguaflow.app.R
 import com.linguaflow.app.core.audio.GlassSoundSynth
@@ -31,7 +30,7 @@ import com.linguaflow.app.ui.visual.SmartVisualCardView
 /**
  * LinguaFlow Kids v7.1 — Sunny Pet Garden, Robot Wardrobe & Real 2.5D Sticker Album (Matching Sketch 2!)
  */
-class StickerWardrobeActivity : AppCompatActivity() {
+class StickerWardrobeActivity : KidsActivity() {
 
     private lateinit var rootLayout: LinearLayout
     private lateinit var container: LinearLayout
@@ -64,12 +63,12 @@ class StickerWardrobeActivity : AppCompatActivity() {
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 18f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
         val topBar = findViewById<LinearLayout>(R.id.shell_top_bar)
-        findViewById<TextView>(R.id.shell_title).apply { text = "Vườn Thú Cưng"; setTextColor(palette.textPrimary) }
+        findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = "Vườn Thú Cưng"; setTextColor(palette.textPrimary) }
         topBar.findViewWithTag<TextView>("top_star_pill")?.let { topBar.removeView(it) }
         topBar.addView(TextView(this).apply {
             tag = "top_star_pill"
             text = "⭐ ${p.starsBank} · ${p.petXp} XP"
-            textSize = 13f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#92400E"))
+            textSize = 14.5f; kidsBold(); setTextColor(Color.parseColor("#92400E"))
             background = GlassThemeEngine.candyCard(2, palette, density, 14f)
             setPadding(dp(10), dp(5), dp(10), dp(6))
         })
@@ -144,11 +143,11 @@ class StickerWardrobeActivity : AppCompatActivity() {
         val gardenCandy = GlassThemeEngine.candyPalette(1, palette.isDark)
         gardenCard.addView(TextView(this).apply {
             text = "${curPet.second} · ${ProfileManager.petEvolutionStage(p.petXp)}"
-            textSize = 17.5f; setTypeface(null, Typeface.BOLD); setTextColor(gardenCandy.titleInk); gravity = Gravity.CENTER
+            textSize = 17.5f; kidsBold(); setTextColor(gardenCandy.titleInk); gravity = Gravity.CENTER
         })
         gardenCard.addView(TextView(this).apply {
             text = "⭐ ${p.starsBank} sao vàng   ·   ${p.petXp} XP"
-            textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#D97706")); gravity = Gravity.CENTER
+            textSize = 14.5f; kidsBold(); setTextColor(Color.parseColor("#D97706")); gravity = Gravity.CENTER
             setPadding(0, dp(2), 0, dp(8))
         })
 
@@ -177,14 +176,14 @@ class StickerWardrobeActivity : AppCompatActivity() {
             }
             stBox.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(36), dp(36)); bindSpec(stArt, "🥚", palette.isDark) })
             stBox.addView(TextView(this).apply {
-                text = stLbl; textSize = 10.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; maxLines = 1
+                text = stLbl; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; maxLines = 2
                 setTextColor(if (isCur) Color.WHITE else palette.textPrimary)
                 setPadding(0, dp(2), 0, 0)
             })
             evoRow.addView(stBox)
             if (idx < 3) {
                 evoRow.addView(TextView(this).apply {
-                    text = "→"; textSize = 13f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+                    text = "→"; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER
                     setTextColor(Color.parseColor("#64748B"))
                     layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT).apply {
                         marginEnd = dp(3)
@@ -202,7 +201,7 @@ class StickerWardrobeActivity : AppCompatActivity() {
         pets.forEachIndexed { idx, (pid, pname, _) ->
             val sel = p.selectedPetId == pid
             petRow.addView(TextView(this).apply {
-                text = pname; textSize = 13f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+                text = pname; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER
                 setTextColor(if (sel) Color.WHITE else palette.textPrimary)
                 background = GlassThemeEngine.chipBg(palette, sel, density)
                 setPadding(dp(6), dp(9), dp(6), dp(11))
@@ -252,9 +251,9 @@ class StickerWardrobeActivity : AppCompatActivity() {
                 }
             }
             card.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(58), dp(58)); bindSpec(tr.art, "⭐", palette.isDark) })
-            card.addView(TextView(this).apply { text = tr.label; textSize = 12.5f; setTypeface(null, Typeface.BOLD); setTextColor(tc.titleInk); gravity = Gravity.CENTER; setPadding(0, dp(4), 0, dp(4)) })
+            card.addView(TextView(this).apply { text = tr.label; textSize = 14.5f; kidsBold(); setTextColor(tc.titleInk); gravity = Gravity.CENTER; setPadding(0, dp(4), 0, dp(4)) })
             card.addView(TextView(this).apply {
-                text = "${tr.cost} ⭐"; textSize = 12.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE); gravity = Gravity.CENTER
+                text = "${tr.cost} ⭐"; textSize = 14.5f; kidsBold(); setTextColor(Color.WHITE); gravity = Gravity.CENTER
                 background = GlassThemeEngine.greenButton(density, 10f); setPadding(dp(10), dp(4), dp(10), dp(5))
             })
             treatRow.addView(card)
@@ -268,7 +267,7 @@ class StickerWardrobeActivity : AppCompatActivity() {
         // Launch Creative Sticker Scene Storyteller!
         container.addView(TextView(this).apply {
             text = "Sáng tạo Cảnh Sticker Kể Chuyện ✨"
-            textSize = 16f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            textSize = 16f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
             background = GlassThemeEngine.pinkButton(density, 20f)
             setPadding(dp(16), dp(14), dp(16), dp(16))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
@@ -298,7 +297,7 @@ class StickerWardrobeActivity : AppCompatActivity() {
             val sel = p.robotColorId == cid
             colorRow.addView(TextView(this).apply {
                 text = if (sel) "✓ $cname" else cname
-                textSize = 11.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; maxLines = 1
+                textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; maxLines = 2
                 setTextColor(if (sel) Color.WHITE else GlassThemeEngine.candyPalette(cIdx, palette.isDark).titleInk)
                 background = if (sel) GlassThemeEngine.greenButton(density, 14f) else GlassThemeEngine.candyCard(cIdx, palette, density, 14f)
                 setPadding(dp(4), dp(8), dp(4), dp(10))
@@ -339,7 +338,7 @@ class StickerWardrobeActivity : AppCompatActivity() {
                     unlocked -> "Mặc ngay"
                     else -> "${acc.starCost} ⭐"
                 }
-                textSize = 12.5f; setTypeface(null, Typeface.BOLD)
+                textSize = 14.5f; kidsBold()
                 setTextColor(if (equipped || !unlocked) Color.WHITE else palette.textPrimary)
                 background = when {
                     equipped -> GlassThemeEngine.greenButton(density, 12f)
@@ -366,7 +365,7 @@ class StickerWardrobeActivity : AppCompatActivity() {
         albumCard.addView(makeTitle("Bộ sưu tập Sticker 2.5D ($unlockedCount/${kidLessons.size})", palette, 16.5f))
         albumCard.addView(makeSub("Hoàn thành mỗi bài học để mở khóa nhãn dán tranh 2.5D lấp lánh!", palette, 12.5f))
 
-        kidLessons.chunked(4).forEach { rowItems ->
+        kidLessons.chunked(3).forEach { rowItems ->
             val r = LinearLayout(this).apply {
                 orientation = LinearLayout.HORIZONTAL
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }
@@ -379,10 +378,10 @@ class StickerWardrobeActivity : AppCompatActivity() {
                     background = if (got) GlassThemeEngine.candyCard(2, palette, density, 14f) else GlassThemeEngine.glassCard(palette, density, 14f)
                     alpha = if (got) 1f else 0.48f
                     setPadding(dp(4), dp(8), dp(4), dp(8))
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (cIdx < 3) marginEnd = dp(6) }
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { if (cIdx < 2) marginEnd = dp(8) }
                 }
                 if (got && firstV != null) {
-                    slot.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(54), dp(54)); bind(firstV, palette.isDark) })
+                    slot.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(76), dp(76)); bind(firstV, palette.isDark) })
                 } else {
                     slot.addView(KidsUiIconView(this).apply {
                         layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply { topMargin = dp(6); bottomMargin = dp(6) }
@@ -390,14 +389,14 @@ class StickerWardrobeActivity : AppCompatActivity() {
                     })
                 }
                 slot.addView(TextView(this).apply {
-                    text = l.vi; textSize = 11f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; maxLines = 1; ellipsize = TextUtils.TruncateAt.END
+                    text = l.vi; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; maxLines = 4
                     setTextColor(if (got) palette.textPrimary else palette.textSecondary)
                     setPadding(0, dp(3), 0, 0)
                 })
                 r.addView(slot)
             }
             // Pad incomplete final row
-            repeat(4 - rowItems.size) { r.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) }) }
+            repeat(3 - rowItems.size) { r.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) }) }
             albumCard.addView(r)
         }
         container.addView(albumCard)
@@ -413,6 +412,6 @@ class StickerWardrobeActivity : AppCompatActivity() {
         orientation = LinearLayout.VERTICAL; background = GlassThemeEngine.glassCard(p, density, 22f); setPadding(dp(16), dp(14), dp(16), dp(16))
         layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
     }
-    private fun makeTitle(t: String, p: GlassThemeEngine.Palette, sp: Float) = TextView(this).apply { text = t; textSize = sp; setTypeface(null, Typeface.BOLD); setTextColor(p.textPrimary) }
+    private fun makeTitle(t: String, p: GlassThemeEngine.Palette, sp: Float) = TextView(this).apply { text = t; textSize = sp; kidsBold(); setTextColor(p.textPrimary) }
     private fun makeSub(t: String, p: GlassThemeEngine.Palette, sp: Float) = TextView(this).apply { text = t; textSize = sp; setTextColor(p.textSecondary) }
 }

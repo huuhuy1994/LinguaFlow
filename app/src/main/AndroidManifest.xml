@@ -25,7 +25,7 @@
         android:theme="@style/Theme.LinguaFlow">
 
         <activity
-            android:name=".ui.main.MainActivity"
+            android:name=".ui.main.MainActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode"
             android:exported="true"
             android:windowSoftInputMode="adjustResize" />
 
@@ -74,31 +74,32 @@
             </intent-filter>
         </activity-alias>
 
-        <activity android:name=".ui.lesson.LessonActivity" android:exported="false" />
-        <activity android:name=".ui.exercise.ExerciseActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".ui.srs.FlashcardSrsActivity" android:exported="false" />
-        <activity android:name=".ui.kids.BubblePopActivity" android:exported="false" />
-        <activity android:name=".ui.kids.TopicMapActivity" android:exported="false" />
-        <activity android:name=".ui.kids.InteractiveMiniLabActivity" android:exported="false" />
-        <activity android:name=".ui.kids.SingAlongActivity" android:exported="false" />
-        <activity android:name=".ui.kids.TreasureHuntActivity" android:exported="false" />
-        <activity android:name=".ui.kids.StickerSceneActivity" android:exported="false" />
-        <activity android:name=".ui.kids.LinguaSaysActivity" android:exported="false" />
-        <activity android:name=".ui.kids.LuckyWheelActivity" android:exported="false" />
-        <activity android:name=".ui.kids.MemoryFlipActivity" android:exported="false" />
-        <activity android:name=".ui.kids.StickerWardrobeActivity" android:exported="false" />
-        <activity android:name=".ui.kids.LetterTracingActivity" android:exported="false" />
-        <activity android:name=".ui.kids.CvcBlendingActivity" android:exported="false" />
-        <activity android:name=".ui.kids.AiTalkActivity" android:exported="false" />
-        <activity android:name=".ui.kids.AudioBathActivity" android:exported="false" />
-        <activity android:name=".ui.kids.SplitBattleActivity" android:exported="false" />
-        <activity android:name=".ui.kids.PlacementTestActivity" android:exported="false" />
-        <activity android:name=".ui.parent.ParentHubActivity" android:exported="false" />
-        <activity android:name=".ui.parent.DictionaryActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".ui.parent.WorldCatalogActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".ui.parent.ParentToolsActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
-        <activity android:name=".ui.parent.CertificatePreviewActivity" android:exported="false" />
-        <activity android:name=".ui.settings.SettingsActivity" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.welcome.WelcomeActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.lesson.LessonActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
+        <activity android:name=".ui.exercise.ExerciseActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.srs.FlashcardSrsActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
+        <activity android:name=".ui.kids.BubblePopActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
+        <activity android:name=".ui.kids.TopicMapActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
+        <activity android:name=".ui.kids.InteractiveMiniLabActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
+        <activity android:name=".ui.kids.SingAlongActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
+        <activity android:name=".ui.kids.TreasureHuntActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
+        <activity android:name=".ui.kids.StickerSceneActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
+        <activity android:name=".ui.kids.LinguaSaysActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
+        <activity android:name=".ui.kids.LuckyWheelActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
+        <activity android:name=".ui.kids.MemoryFlipActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
+        <activity android:name=".ui.kids.StickerWardrobeActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
+        <activity android:name=".ui.kids.LetterTracingActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
+        <activity android:name=".ui.kids.CvcBlendingActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
+        <activity android:name=".ui.kids.AiTalkActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
+        <activity android:name=".ui.kids.AudioBathActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
+        <activity android:name=".ui.kids.SplitBattleActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
+        <activity android:name=".ui.kids.PlacementTestActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
+        <activity android:name=".ui.parent.ParentHubActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
+        <activity android:name=".ui.parent.DictionaryActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.parent.WorldCatalogActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.parent.ParentToolsActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" android:windowSoftInputMode="adjustResize" />
+        <activity android:name=".ui.parent.CertificatePreviewActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
+        <activity android:name=".ui.settings.SettingsActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" android:windowSoftInputMode="adjustResize" />
 
         <receiver
             android:name=".widget.WordOfDayWidgetProvider"

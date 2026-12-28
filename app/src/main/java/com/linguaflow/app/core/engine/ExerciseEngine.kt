@@ -3,6 +3,7 @@ package com.linguaflow.app.core.engine
 import com.linguaflow.app.core.data.CurriculumRepository
 import com.linguaflow.app.core.data.ExerciseBankRepository
 import com.linguaflow.app.core.model.Lesson
+import com.linguaflow.app.core.model.SrsCard
 import com.linguaflow.app.core.model.VisualType
 import com.linguaflow.app.core.model.VocabItem
 
@@ -31,7 +32,9 @@ object ExerciseEngine {
         PREPOSITION("preposition", "📦", "Vị trí in/on/under", "Nhìn tranh chọn giới từ vị trí đúng"),
         STORY_SEQ("story_seq", "🎞️", "Xếp chuỗi 3 tranh", "Sắp xếp 3 khung tranh kể chuyện đúng thứ tự"),
         HOMEWORK("homework", "📝", "Bài tập Phụ huynh giao", "Bộ câu hỏi tạo riêng từ danh sách từ ở trường"),
-        PATHTEST("pathtest", "🏆", "Kiểm tra tổng kết", "16 câu tổng hợp toàn bộ lộ trình")
+        PATHTEST("pathtest", "🏆", "Kiểm tra tổng kết", "16 câu tổng hợp toàn bộ lộ trình"),
+        GUIDED("guided", "🌈", "Luyện tập", "Từ dễ đến khó, vừa sức với tuổi của bé"),
+        REVIEW("review", "🔁", "Ôn từ hay quên", "Ôn lại đúng những từ bé sắp quên hoặc hay nhầm")
     }
 
     enum class QKind {
@@ -68,8 +71,73 @@ object ExerciseEngine {
         val correctBucketIsLeft: Boolean = true,
         val storyId: String = "",
         val seqFrames: List<String> = emptyList(),
-        val seqShuffled: List<String> = emptyList()
+        val seqShuffled: List<String> = emptyList(),
+        /** Câu được hỏi lại ở cuối buổi vì lần đầu bé chưa trả lời đúng ngay. */
+        val isRetry: Boolean = false
     )
+
+    /** Trả lại câu đã sai ở cuối buổi, đảo lại vị trí đáp án để bé không chọn theo trí nhớ vị trí. */
+    fun asRetry(q: Question): Question = q.copy(
+        isRetry = true,
+        options = q.options.shuffled(),
+        clozeOptions = q.clozeOptions.shuffled(),
+        textOptions = q.textOptions.shuffled()
+    )
+
+    /**
+     * Buổi luyện ngay sau khi học từ. Thứ tự đi từ nhận biết (nghe, nhìn) đến tự nhớ lại (nói, đánh vần, ghép câu).
+     * Bé 4–6 tuổi chưa biết đọc nên chỉ dùng câu hỏi có tranh và tiếng.
+     */
+    fun buildGuidedSession(lesson: Lesson, ageGroup: String, canSpeak: Boolean, allLessons: List<Lesson> = CurriculumRepository.getAllLessons()): List<Question> {
+        val v = lesson.vocab.shuffled()
+        if (v.isEmpty()) return emptyList()
+        fun w(i: Int) = v[i % v.size]
+        val pool = lesson.vocab
+        val qs = mutableListOf<Question>()
+        if (ageGroup == "4-6" || ageGroup == "3-5") {
+            for (i in 0 until minOf(4, v.size)) qs.add(makeListen(w(i), pool))
+            qs.add(makeVisualOrSituation(lesson, w(4), pool))
+            if (!lesson.isAbstractLesson) buildOddOneOutQuestions(lesson, allLessons, 1).firstOrNull()?.let { qs.add(it) }
+            qs.add(makeTf(w(0), pool))
+            if (canSpeak) qs.add(Question(QKind.SPEAK, target = w(1), fullSentence = w(1).en))
+        } else {
+            qs.add(makeListen(w(0), pool))
+            qs.add(makeListen(w(1), pool))
+            qs.add(makeVisualOrSituation(lesson, w(2), pool))
+            qs.add(makeMean(w(3), pool))
+            qs.add(Question(QKind.MATCH, w(0), matchLeft = pool.take(5), matchRight = pool.take(5).shuffled(), matchByMeaning = lesson.isAbstractLesson))
+            spellableWords(lesson).shuffled().firstOrNull()?.let { qs.add(makeSpell(it)) }
+            buildClozeCandidates(lesson).shuffled().firstOrNull()?.let { qs.add(it) }
+            buildSentenceQuestions(lesson).firstOrNull()?.let { qs.add(it) }
+            if (canSpeak) qs.add(Question(QKind.SPEAK, target = w(4), fullSentence = w(4).en))
+        }
+        return qs
+    }
+
+    /** Ôn tập giãn cách: từ càng được nhớ lâu thì câu hỏi càng khó. */
+    fun buildReviewSession(cards: List<SrsCard>, ageGroup: String, allLessons: List<Lesson> = CurriculumRepository.getAllLessons()): List<Question> {
+        if (cards.isEmpty()) return emptyList()
+        val young = ageGroup == "4-6" || ageGroup == "3-5"
+        val pictures = allLessons.filter { it.group == ageGroup }.ifEmpty { allLessons }
+            .flatMap { it.vocab }.filter { isVisualQuizSafe(it) }.distinctBy { it.en.lowercase() }
+        return cards.mapNotNull { c ->
+            val home = allLessons.firstOrNull { l -> l.vocab.any { it.en.equals(c.word, ignoreCase = true) } }
+            val word = home?.vocab?.first { it.en.equals(c.word, ignoreCase = true) }
+                ?: VocabItem(c.word, c.ipa, c.vi, c.emoji, visualType = c.visualType, visualSpec = c.visualSpec)
+            // Đáp án nhiễu lấy từ chính bài đó để đủ khó, thiếu thì lấy thêm từ có tranh cùng độ tuổi.
+            val pool = ((home?.vocab ?: emptyList()) + pictures.shuffled().take(6) + word).distinctBy { it.en.lowercase() }
+            if (pool.size < 2) return@mapNotNull null
+            val hasPicture = isVisualQuizSafe(word)
+            when {
+                !hasPicture -> makeSituation(word, pool)
+                c.repetitions == 0 || (young && c.repetitions % 2 == 0) -> makeListen(word, pool)
+                young -> Question(QKind.PIC, target = word, options = optionsFor(word, pool))
+                c.repetitions == 1 -> Question(QKind.PIC, target = word, options = optionsFor(word, pool))
+                cleanLetters(word.en).length in 3..8 && !word.en.trim().contains(' ') -> makeSpell(word)
+                else -> makeMean(word, pool)
+            }
+        }
+    }
 
     fun isVisualQuizSafe(word: VocabItem): Boolean = word.visualType != VisualType.SITUATION
 
@@ -156,6 +224,8 @@ object ExerciseEngine {
             Mode.HOMEWORK -> emptyList()
             Mode.STORY_COMP -> emptyList()
             Mode.PATHTEST -> emptyList()
+            Mode.GUIDED -> buildGuidedSession(lesson, lesson.group, canSpeak = false, allLessons = allLessons)
+            Mode.REVIEW -> emptyList()
         }
     }
 
@@ -182,7 +252,13 @@ object ExerciseEngine {
     fun buildHomeworkSession(words: List<VocabItem>): List<Question> {
         if (words.size < 4) return emptyList()
         return words.mapIndexed { i, w ->
-            when (i % 3) { 0 -> Question(QKind.PIC, w, optionsFor(w, words)); 1 -> Question(QKind.LISTEN, w, optionsFor(w, words)); else -> Question(QKind.MEAN, w, optionsFor(w, words)) }
+            // Từ không có tranh riêng chỉ hiện hình quyển sách chung, nên không thể hỏi "đây là gì".
+            val hasPicture = w.visualSpec.isNotBlank() && !w.visualSpec.startsWith("DIRECT:") && isVisualQuizSafe(w)
+            when {
+                hasPicture && i % 3 == 0 -> Question(QKind.PIC, w, optionsFor(w, words))
+                hasPicture && i % 3 == 1 -> Question(QKind.LISTEN, w, optionsFor(w, words))
+                else -> Question(QKind.MEAN, w, optionsFor(w, words))
+            }
         }.shuffled()
     }
 
@@ -291,7 +367,7 @@ object ExerciseEngine {
 
     fun buildSentenceQuestions(lesson: Lesson): List<Question> {
         val raw = mutableListOf<Pair<String, String>>()
-        raw.add(lesson.practiceSentence to lesson.subtitle)
+        raw.add(lesson.practiceSentence to meaningOfPracticeSentence(lesson))
         lesson.dialogue.forEach { raw.add(it.en to it.vi) }
         lesson.extraSentences.forEach { raw.add(it.en to it.vi) }
 
@@ -348,8 +424,30 @@ object ExerciseEngine {
         }
     }
 
+    /**
+     * Không bao giờ đưa hai đáp án cùng đúng: bỏ các từ trùng nghĩa hoặc trùng tranh với đáp án
+     * (ví dụ hi / hello đều là "xin chào").
+     */
     private fun optionsFor(target: VocabItem, pool: List<VocabItem>): List<VocabItem> =
-        (pool.filter { it.en != target.en }.shuffled().take(3) + target).shuffled()
+        (distractorsFor(target, pool).take(3) + target).shuffled()
+
+    private fun distractorsFor(target: VocabItem, pool: List<VocabItem>): List<VocabItem> = pool
+        .filter { !it.en.equals(target.en, ignoreCase = true) && !sameMeaning(it, target) && !samePicture(it, target) }
+        .shuffled()
+        .distinctBy { it.vi.trim().lowercase() }
+
+    private fun samePicture(a: VocabItem, b: VocabItem) = a.visualSpec.isNotBlank() && !a.visualSpec.startsWith("DIRECT:") && a.visualSpec == b.visualSpec
+
+    private fun sameMeaning(a: VocabItem, b: VocabItem) = a.vi.trim().equals(b.vi.trim(), ignoreCase = true)
+
+    /** Câu mẫu của bài không có sẵn bản dịch riêng, nên tìm trong hội thoại; không có thì để trống. */
+    private fun meaningOfPracticeSentence(lesson: Lesson): String {
+        fun norm(s: String) = s.trim().trimEnd('.', '!', '?').lowercase()
+        val key = norm(lesson.practiceSentence)
+        return lesson.dialogue.firstOrNull { norm(it.en) == key }?.vi
+            ?: lesson.extraSentences.firstOrNull { norm(it.en) == key }?.vi
+            ?: ""
+    }
 
     private fun makeVisualOrSituation(lesson: Lesson, w: VocabItem, pool: List<VocabItem>): Question =
         if (lesson.isAbstractLesson || !isVisualQuizSafe(w)) makeSituation(w, pool)
@@ -360,9 +458,8 @@ object ExerciseEngine {
     private fun makeMean(w: VocabItem, pool: List<VocabItem>) = Question(QKind.MEAN, w, optionsFor(w, pool))
 
     private fun makeTf(w: VocabItem, pool: List<VocabItem>): Question {
-        val truth = Math.random() < 0.5
-        val shown = if (truth) w else pool.filter { it.en != w.en }.randomOrNull() ?: w
-        return Question(QKind.TF, target = w, tfShown = shown, tfTruth = truth)
+        val wrong = if (Math.random() < 0.5) null else distractorsFor(w, pool).firstOrNull()
+        return Question(QKind.TF, target = w, tfShown = wrong ?: w, tfTruth = wrong == null)
     }
 
     private fun spellableWords(lesson: Lesson): List<VocabItem> =
@@ -378,7 +475,7 @@ object ExerciseEngine {
     private fun buildClozeCandidates(lesson: Lesson): List<Question> {
         val lines = mutableListOf<Pair<String, String>>()
         lesson.dialogue.forEach { lines.add(it.en to it.vi) }
-        lines.add(lesson.practiceSentence to "")
+        lines.add(lesson.practiceSentence to meaningOfPracticeSentence(lesson))
         lesson.extraSentences.forEach { lines.add(it.en to it.vi) }
         val seen = mutableSetOf<String>()
         val out = mutableListOf<Question>()
@@ -389,8 +486,9 @@ object ExerciseEngine {
                 val match = regex.find(en) ?: continue
                 val matchedForm = match.value
                 val text = en.replaceRange(match.range, "_____")
-                val distractors = lesson.vocab.filter { it.en != w.en }.shuffled().take(3).map { it.en }
-                out.add(Question(QKind.CLOZE, w, clozeText = text, clozeAnswer = matchedForm, clozeHintVi = vi, clozeOptions = (distractors + matchedForm).shuffled(), fullSentence = en))
+                val distractors = distractorsFor(w, lesson.vocab).take(3).map { it.en }
+                // Không có gợi ý nghĩa thì "This is a ___." đúng với mọi từ, nên luôn kèm nghĩa của từ cần điền.
+                out.add(Question(QKind.CLOZE, w, clozeText = text, clozeAnswer = matchedForm, clozeHintVi = vi.ifBlank { "Gợi ý: ${w.vi}" }, clozeOptions = (distractors + matchedForm).shuffled(), fullSentence = en))
                 break
             }
         }
@@ -398,7 +496,7 @@ object ExerciseEngine {
     }
 
     private fun buildDictation(lesson: Lesson): List<Question> {
-        val sentences = mutableListOf(lesson.practiceSentence to lesson.subtitle)
+        val sentences = mutableListOf(lesson.practiceSentence to meaningOfPracticeSentence(lesson))
         lesson.dialogue.forEach { sentences.add(it.en to it.vi) }
         lesson.extraSentences.forEach { sentences.add(it.en to it.vi) }
         return sentences.distinctBy { it.first }.take(5).mapIndexed { idx, (en, vi) ->

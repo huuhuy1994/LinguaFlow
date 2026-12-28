@@ -1,16 +1,16 @@
 package com.linguaflow.app.ui.srs
 
+import com.linguaflow.app.ui.theme.kidsBold
 import android.animation.Animator
 import android.animation.AnimatorListenerAdapter
 import android.animation.ObjectAnimator
 import android.graphics.Color
-import android.graphics.Typeface
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
+import com.linguaflow.app.ui.common.KidsActivity
 import androidx.core.view.WindowCompat
 import com.linguaflow.app.R
 import com.linguaflow.app.core.audio.GlassSoundSynth
@@ -26,7 +26,7 @@ import com.linguaflow.app.ui.visual.ArtBitmapCache
 import com.linguaflow.app.ui.visual.KidsUiIconView
 import com.linguaflow.app.ui.visual.SmartVisualCardView
 
-class FlashcardSrsActivity : AppCompatActivity() {
+class FlashcardSrsActivity : KidsActivity() {
 
     private lateinit var speech: NativeSpeechEngine
     private lateinit var rootLayout: LinearLayout
@@ -91,21 +91,21 @@ class FlashcardSrsActivity : AppCompatActivity() {
         rootLayout.setBackgroundColor(Color.TRANSPARENT)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 16f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
-        findViewById<TextView>(R.id.shell_title).apply { text = "Flashcard 3D · Ôn tập SRS"; setTextColor(palette.textPrimary) }
+        findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = "Thẻ ôn tập"; setTextColor(palette.textPrimary) }
 
         container.removeAllViews()
         if (queue.isEmpty()) {
             val doneCard = makeCard(palette).apply { gravity = Gravity.CENTER_HORIZONTAL }
             doneCard.addView(KidsUiIconView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(64), dp(64)); setIcon("trophy", Color.parseColor("#F59E0B"), Color.WHITE, true) })
             doneCard.addView(makeTitle("Xuất sắc! Bé đã ôn hết thẻ hôm nay!", palette, 20f).apply { gravity = Gravity.CENTER; setPadding(0, dp(10), 0, dp(4)) })
-            doneCard.addView(makeSub("Đã ôn $reviewedCount thẻ · Thuật toán SM-2 đã tự lên lịch nhắc ôn tối ưu cho trí nhớ dài hạn.", palette, 14f).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(14)) })
+            doneCard.addView(makeSub("Đã ôn $reviewedCount thẻ. Ứng dụng sẽ tự nhắc ôn lại đúng lúc sắp quên.", palette, 14f).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(14)) })
             doneCard.addView(makeBtn("Về trang chủ", GlassThemeEngine.accentButton(palette, density, 14f), Color.WHITE) { finish() })
             container.addView(doneCard)
             return
         }
 
         val card = queue.first()
-        container.addView(makeSub("Còn lại: ${queue.size} thẻ · Chạm vào thẻ để lật 3D!", palette, 14f).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(10)) })
+        container.addView(makeSub("Còn ${queue.size} thẻ. Chạm vào thẻ để lật", palette, 14f).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(10)) })
 
         val flashCard = makeCard(palette).apply {
             gravity = Gravity.CENTER
@@ -119,7 +119,7 @@ class FlashcardSrsActivity : AppCompatActivity() {
             })
             flashCard.addView(makeTitle(card.word, palette, 30f).apply { gravity = Gravity.CENTER })
             if (card.ipa.isNotBlank()) flashCard.addView(makeSub(card.ipa, palette, 16f).apply { gravity = Gravity.CENTER })
-            flashCard.addView(makeSub("\nChạm vào thẻ để lật xem nghĩa tiếng Việt", palette, 13.5f).apply { gravity = Gravity.CENTER })
+            flashCard.addView(makeSub("\nChạm vào thẻ để lật xem nghĩa tiếng Việt", palette, 14.5f).apply { gravity = Gravity.CENTER })
         } else {
             flashCard.addView(SmartVisualCardView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(dp(96), dp(96)).apply { bottomMargin = dp(8) }
@@ -128,7 +128,7 @@ class FlashcardSrsActivity : AppCompatActivity() {
             flashCard.addView(makeTitle(card.word, palette, 22f).apply { gravity = Gravity.CENTER })
             flashCard.addView(makeTitle(card.vi, palette, 26f).apply { gravity = Gravity.CENTER; setTextColor(palette.accentStart); setPadding(0, dp(6), 0, dp(8)) })
             if (card.exampleEn.isNotBlank()) flashCard.addView(makeSub("Ví dụ: ${card.exampleEn}", palette, 14.5f).apply { gravity = Gravity.CENTER })
-            flashCard.addView(makeSub("\nLặp lại: ${card.repetitions} lần · Chu kỳ hiện tại: ${card.intervalDays} ngày", palette, 12.5f).apply { gravity = Gravity.CENTER })
+            flashCard.addView(makeSub("\nLặp lại: ${card.repetitions} lần · Chu kỳ hiện tại: ${card.intervalDays} ngày", palette, 14.5f).apply { gravity = Gravity.CENTER })
         }
 
         flashCard.setOnClickListener {
@@ -149,7 +149,7 @@ class FlashcardSrsActivity : AppCompatActivity() {
         val audioRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) } }
         audioRow.addView(makeIconActionBtn("speaker", "Nghe chuẩn", GlassThemeEngine.accentButton(palette, density, 14f)) { speech.speakEnglish(card.word) })
         audioRow.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(10), 1) })
-        audioRow.addView(makeIconActionBtn("turtle", "Rùa chậm 0.6x", GlassThemeEngine.greenButton(density, 14f)) { speech.speakSlowTurtle(card.word) })
+        audioRow.addView(makeIconActionBtn("turtle", "Đọc chậm", GlassThemeEngine.pinkButton(density, 14f)) { speech.speakSlowTurtle(card.word) })
         container.addView(audioRow)
 
         if (flipped) {
@@ -189,17 +189,17 @@ class FlashcardSrsActivity : AppCompatActivity() {
         layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         GlassTouchHelper.attachSpring(this)
         addView(KidsUiIconView(this@FlashcardSrsActivity).apply { layoutParams = LinearLayout.LayoutParams(dp(22), dp(22)).apply { marginEnd = dp(8) }; setIcon(icon, Color.TRANSPARENT, Color.WHITE, false) })
-        addView(TextView(this@FlashcardSrsActivity).apply { text = label; textSize = 14f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE) })
+        addView(TextView(this@FlashcardSrsActivity).apply { text = label; textSize = 14.5f; kidsBold(); setTextColor(Color.WHITE) })
         setOnClickListener { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); onClick() }
     }
     private fun makeCard(p: GlassThemeEngine.Palette) = LinearLayout(this).apply {
         orientation = LinearLayout.VERTICAL; background = GlassThemeEngine.glassCard(p, density, 22f); setPadding(dp(18), dp(18), dp(18), dp(20))
         layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
     }
-    private fun makeTitle(t: String, p: GlassThemeEngine.Palette, sp: Float) = TextView(this).apply { text = t; textSize = sp; setTypeface(null, Typeface.BOLD); setTextColor(p.textPrimary) }
+    private fun makeTitle(t: String, p: GlassThemeEngine.Palette, sp: Float) = TextView(this).apply { text = t; textSize = sp; kidsBold(); setTextColor(p.textPrimary) }
     private fun makeSub(t: String, p: GlassThemeEngine.Palette, sp: Float) = TextView(this).apply { text = t; textSize = sp; setTextColor(p.textSecondary) }
     private fun makeBtn(t: String, bg: android.graphics.drawable.Drawable, txtColor: Int, onClick: () -> Unit) = TextView(this).apply {
-        text = t; textSize = 13f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(txtColor)
+        text = t; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(txtColor)
         background = bg; setPadding(dp(8), dp(12), dp(8), dp(14))
         layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         GlassTouchHelper.attachSpring(this); setOnClickListener { onClick() }

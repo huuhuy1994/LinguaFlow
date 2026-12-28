@@ -1,9 +1,10 @@
 package com.linguaflow.app.ui.common
 
+import com.linguaflow.app.ui.theme.kidsBold
+import android.app.Activity
 import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
-import android.graphics.Typeface
 import android.graphics.drawable.ColorDrawable
 import android.view.Gravity
 import android.view.View
@@ -21,6 +22,12 @@ import com.linguaflow.app.ui.visual.KidsUiIconView
  */
 object StorybookDialog {
 
+    /** Bé bấm nhanh hai lần có thể gọi hộp thoại đúng lúc màn hình đang đóng: bỏ qua thay vì văng ứng dụng. */
+    internal fun canShow(context: Context): Boolean {
+        val a = context as? Activity ?: return true
+        return !a.isFinishing && !a.isDestroyed
+    }
+
     fun showListPicker(
         context: Context,
         title: String,
@@ -31,6 +38,7 @@ object StorybookDialog {
         onExtraAction: (() -> Unit)? = null,
         onPick: (Int) -> Unit
     ) {
+        if (!canShow(context)) return
         val d = context.resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
         val palette = GlassThemeEngine.buildPalette(context)
@@ -52,7 +60,7 @@ object StorybookDialog {
             setIcon(iconName, Color.parseColor(badgeColorHex), Color.WHITE, showBadge = true)
         })
         card.addView(TextView(context).apply {
-            text = title; textSize = 18.5f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary)
+            text = title; textSize = 18.5f; kidsBold(); setTextColor(palette.textPrimary)
             gravity = Gravity.CENTER; setPadding(0, dp(8), 0, dp(12))
         })
 
@@ -74,8 +82,8 @@ object StorybookDialog {
                     onPick(idx)
                 }
             }
-            row.addView(TextView(context).apply { text = head; textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(candy.titleInk) })
-            if (sub.isNotBlank()) row.addView(TextView(context).apply { text = sub; textSize = 12.5f; setTextColor(candy.subInk) })
+            row.addView(TextView(context).apply { text = head; textSize = 15f; kidsBold(); setTextColor(candy.titleInk) })
+            if (sub.isNotBlank()) row.addView(TextView(context).apply { text = sub; textSize = 14.5f; setTextColor(candy.subInk) })
             listCol.addView(row)
         }
         scroll.addView(listCol)
@@ -87,7 +95,7 @@ object StorybookDialog {
         }
         if (extraActionLabel != null && onExtraAction != null) {
             btnRow.addView(TextView(context).apply {
-                text = extraActionLabel; textSize = 14f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                text = extraActionLabel; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
                 background = GlassThemeEngine.greenButton(d, 14f); setPadding(dp(10), dp(12), dp(10), dp(14))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) }
                 GlassTouchHelper.attachSpring(this)
@@ -95,7 +103,7 @@ object StorybookDialog {
             })
         }
         btnRow.addView(TextView(context).apply {
-            text = "Đóng"; textSize = 14.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(palette.textPrimary)
+            text = "Đóng"; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(palette.textPrimary)
             background = GlassThemeEngine.glassCard(palette, d, 14f); setPadding(dp(10), dp(12), dp(10), dp(14))
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             GlassTouchHelper.attachSpring(this)
@@ -118,6 +126,7 @@ object StorybookDialog {
         onNeutral: (() -> Unit)? = null,
         onPrimary: () -> Unit
     ) {
+        if (!canShow(context)) return
         val d = context.resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
         val palette = GlassThemeEngine.buildPalette(context)
@@ -137,14 +146,20 @@ object StorybookDialog {
             setIcon(iconName, Color.parseColor(badgeColorHex), Color.WHITE, showBadge = true)
         })
         card.addView(TextView(context).apply {
-            text = title; textSize = 18.5f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary)
+            text = title; textSize = 18.5f; kidsBold(); setTextColor(palette.textPrimary)
             gravity = Gravity.CENTER; setPadding(0, dp(8), 0, dp(10))
         })
-        card.addView(bodyView)
+        // Nội dung dài thì cuộn trong hộp thoại, còn các nút bên dưới luôn hiện đủ, kể cả trên máy nhỏ hoặc chữ to.
+        if (bodyView is ScrollView) card.addView(bodyView)
+        else card.addView(ScrollView(context).apply {
+            isVerticalScrollBarEnabled = false
+            addView(bodyView)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
 
         if (neutralLabel != null && onNeutral != null) {
             card.addView(TextView(context).apply {
-                text = neutralLabel; textSize = 14.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                text = neutralLabel; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
                 background = GlassThemeEngine.accentButton(palette, d, 14f); setPadding(dp(12), dp(12), dp(12), dp(14))
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) }
                 GlassTouchHelper.attachSpring(this)
@@ -158,7 +173,7 @@ object StorybookDialog {
         }
         if (secondaryLabel != null) {
             btnRow.addView(TextView(context).apply {
-                text = secondaryLabel; textSize = 14.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(palette.textPrimary)
+                text = secondaryLabel; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(palette.textPrimary)
                 background = GlassThemeEngine.glassCard(palette, d, 14f); setPadding(dp(12), dp(12), dp(12), dp(14))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) }
                 GlassTouchHelper.attachSpring(this)
@@ -166,7 +181,7 @@ object StorybookDialog {
             })
         }
         btnRow.addView(TextView(context).apply {
-            text = primaryLabel; textSize = 14.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            text = primaryLabel; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
             background = GlassThemeEngine.greenButton(d, 14f); setPadding(dp(12), dp(12), dp(12), dp(14))
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             GlassTouchHelper.attachSpring(this)

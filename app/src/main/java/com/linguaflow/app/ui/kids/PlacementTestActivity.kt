@@ -1,13 +1,13 @@
 package com.linguaflow.app.ui.kids
 
+import com.linguaflow.app.ui.theme.kidsBold
 import android.graphics.Color
-import android.graphics.Typeface
 import android.os.Bundle
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
+import com.linguaflow.app.ui.common.KidsActivity
 import androidx.core.view.WindowCompat
 import com.linguaflow.app.R
 import com.linguaflow.app.core.audio.GlassSoundSynth
@@ -23,7 +23,7 @@ import com.linguaflow.app.ui.visual.SmartVisualCardView
  * Proposal #3: 2-Minute Smart Placement Check (8 adaptive questions across Pre-A1 -> Starters -> Movers -> Flyers).
  * Recommends & unlocks the exact right starting Stage among the 1,000 lessons!
  */
-class PlacementTestActivity : AppCompatActivity() {
+class PlacementTestActivity : KidsActivity() {
 
     private data class PQ(val level: Int, val promptVi: String, val visualSpec: String, val speakWord: String, val answer: String, val opts: List<String>)
 
@@ -69,7 +69,7 @@ class PlacementTestActivity : AppCompatActivity() {
         rootLayout.setBackgroundColor(Color.TRANSPARENT)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 16f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
-        findViewById<TextView>(R.id.shell_title).apply { text = "🧭 Kiểm tra Xếp lớp 2 phút"; setTextColor(palette.textPrimary) }
+        findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = "🧭 Kiểm tra Xếp lớp 2 phút"; setTextColor(palette.textPrimary) }
 
         container.removeAllViews()
         val card = LinearLayout(this).apply {
@@ -93,11 +93,11 @@ class PlacementTestActivity : AppCompatActivity() {
             }
 
             card.addView(TextView(this).apply { text = "🎯"; textSize = 54f; gravity = Gravity.CENTER })
-            card.addView(TextView(this).apply { text = "Kết quả: $score / ${items.size} câu đúng!"; textSize = 22f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary); gravity = Gravity.CENTER; setPadding(0, dp(6), 0, dp(4)) })
-            card.addView(TextView(this).apply { text = recTitle; textSize = 17f; setTypeface(null, Typeface.BOLD); setTextColor(palette.accentStart); gravity = Gravity.CENTER; setPadding(0, dp(6), 0, dp(4)) })
-            card.addView(TextView(this).apply { text = "$recDesc\n\n(Đã tự động mở khóa đúng chặng gợi ý + tặng 5 ⭐! Bé vẫn luôn quay lại học các thế giới trước bất kỳ lúc nào.)"; textSize = 14f; setTextColor(palette.textSecondary); gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(16)) })
+            card.addView(TextView(this).apply { text = "Kết quả: $score / ${items.size} câu đúng!"; textSize = 22f; kidsBold(); setTextColor(palette.textPrimary); gravity = Gravity.CENTER; setPadding(0, dp(6), 0, dp(4)) })
+            card.addView(TextView(this).apply { text = recTitle; textSize = 17f; kidsBold(); setTextColor(palette.accentStart); gravity = Gravity.CENTER; setPadding(0, dp(6), 0, dp(4)) })
+            card.addView(TextView(this).apply { text = "$recDesc\n\n(Đã tự động mở khóa đúng chặng gợi ý + tặng 5 ⭐! Bé vẫn luôn quay lại học các thế giới trước bất kỳ lúc nào.)"; textSize = 14.5f; setTextColor(palette.textSecondary); gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(16)) })
             card.addView(TextView(this).apply {
-                text = "🚀 Vào ngay chặng học gợi ý!"; textSize = 15.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                text = "🚀 Vào ngay chặng học gợi ý!"; textSize = 15.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
                 background = GlassThemeEngine.accentButton(palette, density, 14f); setPadding(dp(14), dp(14), dp(14), dp(14))
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
                 setOnClickListener { finish() }
@@ -108,7 +108,7 @@ class PlacementTestActivity : AppCompatActivity() {
 
         val q = items[idx]
         card.addView(ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = items.size; progress = idx + 1; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(8)).apply { bottomMargin = dp(8) } })
-        card.addView(TextView(this).apply { text = "Câu ${idx + 1} / ${items.size}  ·  ${q.promptVi}"; textSize = 16.5f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary); gravity = Gravity.CENTER })
+        card.addView(TextView(this).apply { text = "Câu ${idx + 1} / ${items.size}  ·  ${q.promptVi}"; textSize = 16.5f; kidsBold(); setTextColor(palette.textPrimary); gravity = Gravity.CENTER })
         card.addView(SmartVisualCardView(this).apply {
             val wide = q.visualSpec.startsWith("COUNT_GROUP:") || q.visualSpec.startsWith("COLOR_MIX:") || q.visualSpec.startsWith("PREPOSITION:")
             layoutParams = LinearLayout.LayoutParams(if (wide) dp(236) else dp(140), dp(140)).apply { topMargin = dp(10); bottomMargin = dp(12) }
@@ -117,7 +117,7 @@ class PlacementTestActivity : AppCompatActivity() {
         })
         shuffledOpts[idx].forEach { opt ->
             card.addView(TextView(this).apply {
-                text = opt; textSize = 17f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(palette.textPrimary)
+                text = opt; textSize = 17f; kidsBold(); gravity = Gravity.CENTER; setTextColor(palette.textPrimary)
                 background = GlassThemeEngine.glassCard(palette, density, 14f); setPadding(dp(14), dp(14), dp(14), dp(14))
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(8) }
                 GlassTouchHelper.attachSpring(this)

@@ -1,8 +1,8 @@
 package com.linguaflow.app.ui.kids
 
+import com.linguaflow.app.ui.theme.kidsBold
 import android.animation.ObjectAnimator
 import android.graphics.Color
-import android.graphics.Typeface
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -11,7 +11,7 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
+import com.linguaflow.app.ui.common.KidsActivity
 import androidx.core.view.WindowCompat
 import com.linguaflow.app.core.audio.GlassSoundSynth
 import com.linguaflow.app.core.audio.NativeSpeechEngine
@@ -33,7 +33,7 @@ import com.linguaflow.app.ui.visual.SmartVisualCardView
  *   so even a 4-year-old pre-reader can listen to the English word and race to tap the big picture!
  * - Built-in 1.0s Adult Handicap, gentle wrong-tap shake, crisp Speaker & Slow Turtle buttons, and Confetti Victory!
  */
-class SplitBattleActivity : AppCompatActivity() {
+class SplitBattleActivity : KidsActivity() {
 
     private lateinit var speech: NativeSpeechEngine
     private lateinit var root: LinearLayout
@@ -66,7 +66,11 @@ class SplitBattleActivity : AppCompatActivity() {
         val kidLessons = CurriculumRepository.getAllLessons().filter {
             !it.isAbstractLesson && (it.group == "4-6" || it.group == "7-10")
         }
-        val webpOnly = kidLessons
+        // Ưu tiên từ bé đã học để thi cho vui, chưa học đủ thì lấy bài đúng độ tuổi.
+        val me = ProfileManager.getActiveProfile()
+        val learned = kidLessons.filter { it.id in me.completedLessons }
+        val source = if (learned.size >= 3) learned else kidLessons.filter { it.group == me.ageGroup }.ifEmpty { kidLessons }
+        val webpOnly = source
             .flatMap { it.vocab }
             .filter { it.visualSpec.startsWith("ART:") && ArtBitmapCache.hasWebp(it.visualSpec) }
             .distinctBy { ArtBitmapCache.normalizeKey(it.visualSpec) }
@@ -163,11 +167,11 @@ class SplitBattleActivity : AppCompatActivity() {
 
         // Responsive picture tile size based on screen height so ALL 8 big 2.5D pictures fit comfortably!
         val screenHdp = resources.displayMetrics.heightPixels / density
-        val artDp = when {
-            screenHdp >= 800f -> 98
-            screenHdp >= 700f -> 86
-            else -> 74
-        }
+        val screenWdp = resources.displayMetrics.widthPixels / density
+        val fs = resources.configuration.fontScale
+        val byHeight = ((screenHdp - 105f) / 2f - 18f - 21f * fs) / 2f - 30f - 23f * fs
+        val byWidth = (screenWdp - 34f) / 2f - 24f
+        val artDp = minOf(byHeight, byWidth).toInt().coerceIn(48, 190)
 
         // TOP HALF: Parent / Sibling (Rotated 180 degrees facing across the phone)
         val topHalf = buildPlayerPanel(isKid = false, artDp = artDp, palette = palette).apply {
@@ -214,20 +218,20 @@ class SplitBattleActivity : AppCompatActivity() {
         }
         midCol.addView(TextView(this).apply {
             text = target?.en?.uppercase() ?: ""
-            textSize = 18.5f; setTypeface(null, Typeface.BOLD)
+            textSize = if ((target?.en?.length ?: 0) > 7) 15f else 18.5f; kidsBold()
             setTextColor(Color.parseColor(if (palette.isDark) "#7DD3FC" else "#1D4ED8"))
             gravity = Gravity.CENTER; maxLines = 1
         })
         midCol.addView(TextView(this).apply {
-            text = "Vòng $round/$maxRounds · Bé $kidScore - $parentScore Bố/Mẹ"
-            textSize = 12f; setTypeface(null, Typeface.BOLD)
-            setTextColor(palette.textSecondary); gravity = Gravity.CENTER; maxLines = 1
+            text = "Bé $kidScore - $parentScore Bố/Mẹ"
+            textSize = 14.5f; kidsBold()
+            setTextColor(palette.textSecondary); gravity = Gravity.CENTER; maxLines = 2
         })
         center.addView(midCol)
 
         center.addView(TextView(this).apply {
             text = if (adultHandicapEnabled) "Chấp 1s" else "Bằng"
-            textSize = 12f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE)
+            textSize = 14.5f; kidsBold(); setTextColor(Color.WHITE)
             background = if (adultHandicapEnabled) GlassThemeEngine.warmButton(density, 12f) else GlassThemeEngine.accentButton(palette, density, 12f)
             setPadding(dp(9), dp(7), dp(9), dp(9))
             GlassTouchHelper.attachSpring(this)
@@ -258,7 +262,7 @@ class SplitBattleActivity : AppCompatActivity() {
         }
         panel.addView(TextView(this).apply {
             text = bannerText
-            textSize = 13.5f; setTypeface(null, Typeface.BOLD)
+            textSize = 14.5f; kidsBold()
             setTextColor(if (roundLocked && ((isKid && roundWinnerSide == 1) || (!isKid && roundWinnerSide == 2))) Color.parseColor("#16A34A") else palette.textPrimary)
             gravity = Gravity.CENTER
             setPadding(0, 0, 0, dp(6))
@@ -310,7 +314,7 @@ class SplitBattleActivity : AppCompatActivity() {
                 // Concise Vietnamese label underneath (turns into "✓ <word>" when won!)
                 tile.addView(TextView(this).apply {
                     text = if (roundLocked && isTarget) "✓ ${opt.en}" else opt.vi
-                    textSize = 13.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; maxLines = 1
+                    textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; maxLines = 1
                     setTextColor(if (roundLocked && isTarget) Color.WHITE else candy.titleInk)
                 })
 
@@ -353,10 +357,10 @@ class SplitBattleActivity : AppCompatActivity() {
             kidScore == parentScore -> "HÒA NHAU THẬT VUI! (+5 ⭐)"
             else -> "Bố/Mẹ thắng sát nút! Bé cố lên ván sau nhé! (+2 ⭐)"
         }
-        card.addView(TextView(this).apply { text = winMsg; textSize = 20f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary); gravity = Gravity.CENTER })
-        card.addView(TextView(this).apply { text = "\nBé: $kidScore điểm   —   Bố/Mẹ: $parentScore điểm\n"; textSize = 16.5f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textSecondary); gravity = Gravity.CENTER })
+        card.addView(TextView(this).apply { text = winMsg; textSize = 20f; kidsBold(); setTextColor(palette.textPrimary); gravity = Gravity.CENTER })
+        card.addView(TextView(this).apply { text = "\nBé: $kidScore điểm   —   Bố/Mẹ: $parentScore điểm\n"; textSize = 16.5f; kidsBold(); setTextColor(palette.textSecondary); gravity = Gravity.CENTER })
         card.addView(TextView(this).apply {
-            text = "Đấu thêm ván mới ▶"; textSize = 16.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            text = "Đấu thêm ván mới ▶"; textSize = 16.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
             background = GlassThemeEngine.greenButton(density, 18f); setPadding(dp(16), dp(14), dp(16), dp(16))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
             GlassTouchHelper.attachSpring(this)
@@ -367,7 +371,7 @@ class SplitBattleActivity : AppCompatActivity() {
             }
         })
         card.addView(TextView(this).apply {
-            text = "Quay lại"; textSize = 15f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(palette.textPrimary)
+            text = "Quay lại"; textSize = 15f; kidsBold(); gravity = Gravity.CENTER; setTextColor(palette.textPrimary)
             background = GlassThemeEngine.glassCard(palette, density, 16f); setPadding(dp(14), dp(12), dp(14), dp(14))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             GlassTouchHelper.attachSpring(this)

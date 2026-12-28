@@ -179,7 +179,7 @@ object GlassThemeEngine {
     }
 
     fun accentButton(@Suppress("UNUSED_PARAMETER") palette: Palette, density: Float, cornerDp: Float = 16f): Drawable = ToyCardDrawable(
-        faceTop = Color.parseColor("#38BDF8"),
+        faceTop = Color.parseColor("#4A9DF5"),
         faceBottom = Color.parseColor("#2563EB"),
         lipColor = Color.parseColor("#1D4ED8"),
         borderColor = Color.parseColor("#60A5FA"),
@@ -189,9 +189,9 @@ object GlassThemeEngine {
     )
 
     fun greenButton(density: Float, cornerDp: Float = 18f): Drawable = ToyCardDrawable(
-        faceTop = Color.parseColor("#4CD98A"),
-        faceBottom = Color.parseColor("#2DBB6F"),
-        lipColor = Color.parseColor("#1E9656"),
+        faceTop = Color.parseColor("#2FBF71"),
+        faceBottom = Color.parseColor("#12934B"),
+        lipColor = Color.parseColor("#0C7038"),
         borderColor = Color.parseColor("#86EFAC"),
         cornerRadiusPx = cornerDp * density,
         depthPx = 6.0f * density,
@@ -199,9 +199,9 @@ object GlassThemeEngine {
     )
 
     fun warmButton(density: Float, cornerDp: Float = 16f): Drawable = ToyCardDrawable(
-        faceTop = Color.parseColor("#FBBF24"),
-        faceBottom = Color.parseColor("#EA580C"),
-        lipColor = Color.parseColor("#C2410C"),
+        faceTop = Color.parseColor("#FB8B2E"),
+        faceBottom = Color.parseColor("#DB5206"),
+        lipColor = Color.parseColor("#A83C04"),
         borderColor = Color.parseColor("#FDE68A"),
         cornerRadiusPx = cornerDp * density,
         depthPx = 6.0f * density,
@@ -213,6 +213,17 @@ object GlassThemeEngine {
         faceBottom = Color.parseColor("#DB2777"),
         lipColor = Color.parseColor("#BE185D"),
         borderColor = Color.parseColor("#FBCFE8"),
+        cornerRadiusPx = cornerDp * density,
+        depthPx = 6.0f * density,
+        strokePx = 1.4f * density
+    )
+
+    /** Thẻ màu tùy chọn (dùng để tô nhẹ đáp án bé chọn nhầm). */
+    fun softCard(top: String, bottom: String, lip: String, density: Float, cornerDp: Float): Drawable = ToyCardDrawable(
+        faceTop = Color.parseColor(top),
+        faceBottom = Color.parseColor(bottom),
+        lipColor = Color.parseColor(lip),
+        borderColor = Color.parseColor(lip),
         cornerRadiusPx = cornerDp * density,
         depthPx = 6.0f * density,
         strokePx = 1.4f * density

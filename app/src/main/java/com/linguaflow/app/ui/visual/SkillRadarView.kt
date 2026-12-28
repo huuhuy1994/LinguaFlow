@@ -1,5 +1,6 @@
 package com.linguaflow.app.ui.visual
 
+import com.linguaflow.app.ui.theme.KidsFonts
 import android.content.Context
 import android.graphics.*
 import android.util.AttributeSet
@@ -11,7 +12,7 @@ class SkillRadarView @JvmOverloads constructor(context: Context, attrs: Attribut
     private val gridPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 2f }
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE; strokeWidth = 5f }
-    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD) }
+    private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER; typeface = KidsFonts.bold(context) }
 
     fun bind(listen: Int, speak: Int, read: Int, vocab: Int, isDark: Boolean) {
         listenPct = listen.coerceIn(10, 100); speakPct = speak.coerceIn(10, 100); readPct = read.coerceIn(10, 100); vocabPct = vocab.coerceIn(10, 100); darkMode = isDark; invalidate()

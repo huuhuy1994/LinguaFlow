@@ -1,5 +1,6 @@
 package com.linguaflow.app.ui.visual
 
+import com.linguaflow.app.ui.theme.KidsFonts
 import android.content.Context
 import android.graphics.*
 import android.util.AttributeSet
@@ -32,7 +33,7 @@ class KidsUiIconView @JvmOverloads constructor(
     }
     private val textPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
+        typeface = KidsFonts.bold(context)
     }
 
     fun setIcon(name: String, badgeBg: Int = Color.parseColor("#3B82F6"), fgColor: Int = Color.WHITE, showBadge: Boolean = true) {

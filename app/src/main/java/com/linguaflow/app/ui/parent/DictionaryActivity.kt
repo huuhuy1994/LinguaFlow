@@ -1,8 +1,8 @@
 package com.linguaflow.app.ui.parent
 
+import com.linguaflow.app.ui.theme.kidsBold
 import android.content.Intent
 import android.graphics.Color
-import android.graphics.Typeface
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
@@ -11,7 +11,7 @@ import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.appcompat.app.AppCompatActivity
+import com.linguaflow.app.ui.common.KidsActivity
 import androidx.core.view.WindowCompat
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -31,7 +31,7 @@ import com.linguaflow.app.ui.theme.GlassTouchHelper
 import com.linguaflow.app.ui.visual.KidsUiIconView
 import com.linguaflow.app.ui.visual.SmartVisualCardView
 
-class DictionaryActivity : AppCompatActivity() {
+class DictionaryActivity : KidsActivity() {
 
     private lateinit var speech: NativeSpeechEngine
     private lateinit var rootLayout: LinearLayout
@@ -70,7 +70,7 @@ class DictionaryActivity : AppCompatActivity() {
         rootLayout.setBackgroundColor(Color.TRANSPARENT)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 18f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, true)
-        findViewById<TextView>(R.id.shell_title).apply { text = "Từ điển ${"%,d".format(totalWords)} từ"; setTextColor(palette.textPrimary) }
+        findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = "Từ điển ${"%,d".format(totalWords)} từ"; setTextColor(palette.textPrimary) }
 
         container.removeAllViews()
         val searchCard = LinearLayout(this).apply {
@@ -78,7 +78,7 @@ class DictionaryActivity : AppCompatActivity() {
             setPadding(dp(16), dp(14), dp(16), dp(16))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
         }
-        searchCard.addView(TextView(this).apply { text = "Tra cứu Anh ↔ Việt (100% Ngoại tuyến FTS4)"; textSize = 15.5f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary) })
+        searchCard.addView(TextView(this).apply { text = "Tra Anh – Việt, không cần mạng"; textSize = 15.5f; kidsBold(); setTextColor(palette.textPrimary) })
         val etDict = EditText(this).apply {
             hint = "Nhập từ tiếng Anh hoặc tiếng Việt (vd: rabbit, cầu vồng)..."
             setText(dictSearchQuery); setTextColor(palette.textPrimary); setHintTextColor(palette.textSecondary)
@@ -93,7 +93,7 @@ class DictionaryActivity : AppCompatActivity() {
         searchCard.addView(etDict)
 
         val filterRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) } }
-        filterRow.addView(makeChipBtn(if (dictKidsTierOnly) "Chỉ từ có tranh" else "Toàn bộ 100K+", dictKidsTierOnly, palette) { dictKidsTierOnly = !dictKidsTierOnly; postRender() })
+        filterRow.addView(makeChipBtn(if (dictKidsTierOnly) "Chỉ từ có tranh" else "Tất cả các từ", dictKidsTierOnly, palette) { dictKidsTierOnly = !dictKidsTierOnly; postRender() })
         filterRow.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(8), 1) })
         filterRow.addView(makeChipBtn("Đã lưu (${p.savedDictWords.size})", dictSavedOnly, palette) { dictSavedOnly = !dictSavedOnly; postRender() })
         searchCard.addView(filterRow)
@@ -131,9 +131,9 @@ class DictionaryActivity : AppCompatActivity() {
         p.lookedUpWords.add(entry.en); ProfileManager.checkBadges(p); ProfileManager.save()
         val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(dp(4), dp(6), dp(4), dp(4)) }
         box.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(136), dp(136)); bind(entry.visualType, entry.visualSpec, entry.emoji, palette.isDark) })
-        box.addView(TextView(this).apply { text = "${entry.en}  ${entry.ipa}"; textSize = 21f; setTypeface(null, Typeface.BOLD); setTextColor(palette.textPrimary); gravity = Gravity.CENTER; setPadding(0, dp(8), 0, dp(2)) })
+        box.addView(TextView(this).apply { text = "${entry.en}  ${entry.ipa}"; textSize = 21f; kidsBold(); setTextColor(palette.textPrimary); gravity = Gravity.CENTER; setPadding(0, dp(8), 0, dp(2)) })
         box.addView(TextView(this).apply { text = entry.vi; textSize = 17f; setTextColor(palette.textSecondary); gravity = Gravity.CENTER })
-        if (entry.exampleEn.isNotBlank()) box.addView(TextView(this).apply { text = "\n“${entry.exampleEn}”\n${entry.exampleVi}"; textSize = 13.5f; setTextColor(palette.textSecondary); gravity = Gravity.CENTER })
+        if (entry.exampleEn.isNotBlank()) box.addView(TextView(this).apply { text = "\n“${entry.exampleEn}”\n${entry.exampleVi}"; textSize = 14.5f; setTextColor(palette.textSecondary); gravity = Gravity.CENTER })
         val btnRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; setPadding(0, dp(12), 0, 0) }
         btnRow.addView(KidsUiIconView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(46), dp(46)).apply { marginEnd = dp(14) }; setIcon("speaker", Color.parseColor("#2563EB"), Color.WHITE, true); GlassTouchHelper.attachSpring(this); setOnClickListener { speech.speakEnglish(entry.en) } })
         btnRow.addView(KidsUiIconView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(46), dp(46)); setIcon("turtle", Color.parseColor("#16A34A"), Color.WHITE, true); GlassTouchHelper.attachSpring(this); setOnClickListener { speech.speakSlowTurtle(entry.en) } })
@@ -141,7 +141,7 @@ class DictionaryActivity : AppCompatActivity() {
         val saved = p.savedDictWords.contains(entry.en)
         StorybookDialog.showCustom(
             this, entry.topic.ifBlank { "Từ điển 2.5D" }, "dict", "#8B5CF6", box,
-            primaryLabel = if (saved) "Bỏ lưu" else "Lưu & Thêm SRS",
+            primaryLabel = if (saved) "Bỏ lưu" else "Lưu để ôn",
             neutralLabel = if (entry.lessonId.isNotBlank()) "Mở bài học chứa từ này" else null,
             onNeutral = if (entry.lessonId.isNotBlank()) ({ startActivity(Intent(this, LessonActivity::class.java).putExtra("lesson_id", entry.lessonId)) }) else null
         ) {
@@ -152,7 +152,7 @@ class DictionaryActivity : AppCompatActivity() {
     }
 
     private fun makeChipBtn(label: String, sel: Boolean, p: GlassThemeEngine.Palette, onClick: () -> Unit) = TextView(this).apply {
-        text = label; textSize = 13.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+        text = label; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER
         setTextColor(if (sel) Color.WHITE else p.textPrimary); background = GlassThemeEngine.chipBg(p, sel, density)
         setPadding(dp(10), dp(10), dp(10), dp(12)); layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         GlassTouchHelper.attachSpring(this); setOnClickListener { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); onClick() }

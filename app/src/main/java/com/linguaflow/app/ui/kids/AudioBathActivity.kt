@@ -1,7 +1,7 @@
 package com.linguaflow.app.ui.kids
 
+import com.linguaflow.app.ui.theme.kidsBold
 import android.graphics.Color
-import android.graphics.Typeface
 import android.os.Bundle
 import android.os.CountDownTimer
 import android.os.Handler
@@ -10,7 +10,7 @@ import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
+import com.linguaflow.app.ui.common.KidsActivity
 import androidx.core.view.WindowCompat
 import com.linguaflow.app.R
 import com.linguaflow.app.core.audio.GlassSoundSynth
@@ -27,7 +27,7 @@ import com.linguaflow.app.ui.theme.GlassTouchHelper
  * Proposal #1: "Tắm Tiếng Anh" Passive Audio Immersion & Sleep Timer (10 / 20 / 30 min).
  * Cycle per item: Normal English -> Slow Turtle 0.58x -> Vietnamese Meaning -> Example Sentence.
  */
-class AudioBathActivity : AppCompatActivity() {
+class AudioBathActivity : KidsActivity() {
 
     private data class AudioTrackItem(val en: String, val vi: String, val exampleEn: String, val badge: String)
 
@@ -181,7 +181,7 @@ class AudioBathActivity : AppCompatActivity() {
         rootLayout.setBackgroundColor(Color.parseColor("#0B132B"))
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 16f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
-        findViewById<TextView>(R.id.shell_title).apply { text = "🎧 Tắm Tiếng Anh · Nghe thụ động"; setTextColor(Color.WHITE) }
+        findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = "Tắm tiếng Anh"; setTextColor(Color.WHITE) }
 
         container.removeAllViews()
         val card = LinearLayout(this).apply {
@@ -190,14 +190,14 @@ class AudioBathActivity : AppCompatActivity() {
             setPadding(dp(18), dp(18), dp(18), dp(18))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
         }
-        card.addView(TextView(this).apply { text = "🌙 Giao diện tối dịu mắt — nghe lúc ăn sáng, đi xe hoặc trước khi ngủ"; textSize = 13f; setTextColor(Color.parseColor("#CBD5E1")); gravity = Gravity.CENTER })
+        card.addView(TextView(this).apply { text = "🌙 Giao diện tối dịu mắt — nghe lúc ăn sáng, đi xe hoặc trước khi ngủ"; textSize = 14.5f; setTextColor(Color.parseColor("#CBD5E1")); gravity = Gravity.CENTER })
 
         // Source mode toggle
         val modeRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) } }
         listOf(0 to "🌍 Từ vựng 20 Thế giới", 1 to "📖 25 Truyện tranh").forEach { (m, label) ->
             val sel = sourceMode == m
             modeRow.addView(TextView(this).apply {
-                text = label; textSize = 13f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER
+                text = label; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER
                 setTextColor(Color.WHITE); background = if (sel) GlassThemeEngine.accentButton(palette, density, 14f) else GlassThemeEngine.glassCard(palette, density, 14f)
                 setPadding(dp(8), dp(10), dp(8), dp(10))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (m == 0) marginEnd = dp(8) }
@@ -211,7 +211,7 @@ class AudioBathActivity : AppCompatActivity() {
             val w = worlds.getOrNull(selectedWorldIdx)
             val wRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) } }
             wRow.addView(TextView(this).apply { text = "⬅"; textSize = 20f; setTextColor(Color.WHITE); setPadding(dp(12), dp(8), dp(12), dp(8)); setOnClickListener { if (worlds.isNotEmpty()) { stopPlayback(); selectedWorldIdx = (selectedWorldIdx - 1 + worlds.size) % worlds.size; rebuildPlaylist(); postRender() } } })
-            wRow.addView(TextView(this).apply { text = if (w != null) "${w.emoji} Thế giới ${w.worldNo}: ${w.titleVi}" else "Kho từ vựng"; textSize = 15f; setTypeface(null, Typeface.BOLD); setTextColor(Color.WHITE); gravity = Gravity.CENTER; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) })
+            wRow.addView(TextView(this).apply { text = if (w != null) "${w.emoji} Thế giới ${w.worldNo}: ${w.titleVi}" else "Kho từ vựng"; textSize = 15f; kidsBold(); setTextColor(Color.WHITE); gravity = Gravity.CENTER; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) })
             wRow.addView(TextView(this).apply { text = "➡"; textSize = 20f; setTextColor(Color.WHITE); setPadding(dp(12), dp(8), dp(12), dp(8)); setOnClickListener { if (worlds.isNotEmpty()) { stopPlayback(); selectedWorldIdx = (selectedWorldIdx + 1) % worlds.size; rebuildPlaylist(); postRender() } } })
             card.addView(wRow)
         }
@@ -220,7 +220,7 @@ class AudioBathActivity : AppCompatActivity() {
         val curItem = playlist.getOrNull(trackIdx % playlist.size.coerceAtLeast(1))
         tvNowPlaying = TextView(this).apply {
             text = if (curItem != null) "${curItem.badge}\n${curItem.en}" else "Sẵn sàng phát"
-            textSize = 24f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#7DD3FC")); gravity = Gravity.CENTER; setPadding(0, dp(22), 0, dp(6))
+            textSize = 24f; kidsBold(); setTextColor(Color.parseColor("#7DD3FC")); gravity = Gravity.CENTER; setPadding(0, dp(22), 0, dp(6))
         }
         tvStepHint = TextView(this).apply {
             text = if (playing) "Đang phát liên hoàn (Anh → Chậm 0.6x → Việt → Ví dụ)..." else "Bấm Phát để bắt đầu Tắm Tiếng Anh (${playlist.size} mục)"
@@ -231,7 +231,7 @@ class AudioBathActivity : AppCompatActivity() {
         // Play / Pause main button
         card.addView(TextView(this).apply {
             text = if (playing) "⏸ Tạm dừng nghe" else "▶ Bắt đầu Tắm Tiếng Anh"
-            textSize = 16.5f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+            textSize = 16.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
             background = if (playing) GlassThemeEngine.warmButton(density, 18f) else GlassThemeEngine.greenButton(density, 18f)
             setPadding(dp(18), dp(16), dp(18), dp(16))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
@@ -240,14 +240,14 @@ class AudioBathActivity : AppCompatActivity() {
         })
 
         // Sleep timer selector (10 / 20 / 30 min)
-        tvSleepStatus = TextView(this).apply { text = sleepLeftTxt; textSize = 13.5f; setTypeface(null, Typeface.BOLD); setTextColor(Color.parseColor("#FDE047")); gravity = Gravity.CENTER; setPadding(0, dp(16), 0, dp(8)) }
+        tvSleepStatus = TextView(this).apply { text = sleepLeftTxt; textSize = 14.5f; kidsBold(); setTextColor(Color.parseColor("#FDE047")); gravity = Gravity.CENTER; setPadding(0, dp(16), 0, dp(8)) }
         card.addView(tvSleepStatus)
 
         val tRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT) }
         listOf(10, 20, 30).forEachIndexed { idx, mins ->
             val sel = sleepMinutes == mins
             tRow.addView(TextView(this).apply {
-                text = "🌙 $mins phút"; textSize = 13f; setTypeface(null, Typeface.BOLD); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                text = "🌙 $mins phút"; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
                 background = if (sel) GlassThemeEngine.accentButton(palette, density, 14f) else GlassThemeEngine.glassCard(palette, density, 14f)
                 setPadding(dp(8), dp(10), dp(8), dp(10))
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (idx < 2) marginEnd = dp(6) }

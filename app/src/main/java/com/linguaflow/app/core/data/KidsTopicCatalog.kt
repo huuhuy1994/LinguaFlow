@@ -27,7 +27,7 @@ object KidsTopicCatalog {
             coverArtKey = "blocks",
             colorIndex = 0,
             miniLabId = "count_color",
-            miniLabLabel = "Mở Phòng Lab Đếm Táo & Pha Màu 🎨",
+            miniLabLabel = "Đếm táo và pha màu",
             lessonIds = listOf(
                 "hello", "colors", "colors_more", "colors_shiny", "colormixing",
                 "shapes", "shapes_more",
@@ -43,7 +43,7 @@ object KidsTopicCatalog {
             coverArtKey = "doctor",
             colorIndex = 1,
             miniLabId = "body_touch",
-            miniLabLabel = "Mở Hình Tương Tác Chạm Cơ Thể Bé 🧒",
+            miniLabLabel = "Chạm để học về cơ thể",
             lessonIds = listOf(
                 "body", "body_head_arms", "body_legs_feet", "body_care_more", "face", "senses",
                 "family", "family_more", "feelings", "together", "kindness_skills", "volunteering",
@@ -85,7 +85,7 @@ object KidsTopicCatalog {
             coverArtKey = "unicorn",
             colorIndex = 4,
             miniLabId = "time_sky",
-            miniLabLabel = "Mở Vòng Xoay Bầu Trời, Thứ & 12 Tháng 🌅",
+            miniLabLabel = "Khám phá bầu trời và 12 tháng",
             lessonIds = listOf(
                 "fairy_royalty", "fairy_magic", "fairy_items", "fairy_stories", "fairytale", "superhero", "pirates", "circus",
                 "fest_vn", "fest_world", "fest_party", "birthday", "holidays", "festivals",
