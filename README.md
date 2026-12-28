@@ -1,12 +1,27 @@
-# LinguaFlow Kids v9.3.0
+# LinguaFlow Kids v9.5.0
 
-Ứng dụng Android học tiếng Anh cho trẻ em Việt Nam. Phiên bản `9.3.0` (`versionCode = 90300`), giữ nguyên `applicationId = com.linguaflow.app` và khóa ký `app/linguaflow-signing.jks`, nên cài đè lên bản cũ không mất sao hay tiến độ của bé.
+Ứng dụng Android học tiếng Anh cho trẻ em Việt Nam. Phiên bản `9.5.0` (`versionCode = 90500`), giữ nguyên `applicationId = com.linguaflow.app` và khóa ký `app/linguaflow-signing.jks`, nên cài đè lên bản cũ không mất sao hay tiến độ của bé.
 
 ## Tạo file APK
 
 1. Đưa mã nguồn này lên nhánh `main`. GitHub Actions tự chạy kiểm thử rồi tạo APK đã ký.
 2. Vào tab **Actions**, mở lần chạy mới nhất, tải `LinguaFlow-Kids-v9-APK`.
-3. Muốn nút "Kiểm tra & Cài đè bản mới" trong ứng dụng thấy bản này, tạo tag `v9.3.0` để GitHub đăng thành Release.
+3. Muốn nút "Kiểm tra & Cài đè bản mới" trong ứng dụng thấy bản này, tạo tag `v9.5.0` để GitHub đăng thành Release.
+
+## Mới trong 9.5.0
+
+- Thay giọng của cả 12 bài bằng mô hình chuyên để hát, âm sắc gần giọng trẻ em, lời rõ hơn. Vocal: CHiAKi (DiffSinger).
+- Giọng có lấy hơi giữa các câu, mạnh nhẹ theo câu, nhịp xê dịch nhẹ; câu lặp lại là lần hát khác, không chép lại.
+- Nâng tông vừa giọng bé, tám bài được hát chậm lại cho bé theo kịp, giọng hát nổi hơn nhạc đệm.
+
+## Mới trong 9.4.0
+
+- 12 bài hát thu sẵn trọn vẹn, đúng giai điệu, nhịp và lời của bài gốc, có nhạc đệm. Bản cũ ghép từng mẩu tiếng máy đọc nên đứt giữa các câu và sai nốt.
+- Chữ sáng theo mốc thời gian của từng từ, xuất cùng lúc với file nhạc (`assets/songs/songs.json`).
+- Màn hình hát mới: chọn bài bằng tranh, tạm dừng, lùi hoặc tới một câu, hát chậm, chỉ nghe nhạc, tập từng câu.
+- Bé hát cùng nhạc rồi nghe lại khớp với nhạc. Sao được cộng theo số câu bé có hát.
+- Bỏ ba bài Five Little Ducks, If You're Happy và The Wheels on the Bus vì chưa chắc đã hết bản quyền. Thay bằng Bingo, Mary Had a Little Lamb, This Is the Way, This Old Man và Jingle Bells.
+- Nạp nhạc riêng chuyển vào khu vực bố mẹ. Bài đã nạp ở bản cũ vẫn còn.
 
 ## Mới trong 9.3.0
 
@@ -50,6 +65,7 @@
 | Tạo câu hỏi | `core/engine/ExerciseEngine.kt` |
 | Bộ đọc dùng chung | `core/audio/TtsHub.kt` |
 | Tính giờ học | `core/session/ScreenTimeTracker.kt` |
+| Hát tiếng Anh | `ui/kids/SingAlongActivity.kt`, `core/audio/SongPlayer.kt`, `core/data/SongBook.kt`, `core/data/FamilySongs.kt` |
 | Khám phá số, bảng màu | `ui/kids/NumberExplorerActivity.kt`, `ui/kids/ColorPaletteActivity.kt` |
 | Mở cơ sở dữ liệu đóng gói | `core/data/PackedDatabase.kt` |
 | Hồ sơ, sao, lịch ôn | `core/profile/ProfileManager.kt` |
@@ -58,4 +74,6 @@ Dữ liệu: 1.051 bài học, từ điển khoảng 102.000 từ, 546 tranh, d�
 
 Dựng lại từ điển: `python3 scripts/build_dict_100k_db.py` (thêm `--fetch-online` để lấy lại từ nguồn).
 
-Giấy phép phông chữ (SIL OFL) và từ điển (GNU GPL) nằm trong thư mục `licenses`. Dữ liệu từ điển theo GPL, cần xem kỹ điều khoản nếu định phát hành ứng dụng thương mại.
+Dựng lại bài hát: xem `scripts/songs/README.md`.
+
+Giấy phép phông chữ (SIL OFL), từ điển (GNU GPL) và ghi chú nguồn gốc bài hát nằm trong thư mục `licenses`. Dữ liệu từ điển theo GPL, cần xem kỹ điều khoản nếu định phát hành ứng dụng thương mại.

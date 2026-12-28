@@ -2,8 +2,12 @@ package com.linguaflow.app
 
 import com.linguaflow.app.core.data.CurriculumRepository
 import com.linguaflow.app.core.data.ExerciseBankRepository
-import com.linguaflow.app.core.audio.PitchLockedVocalVocoder
-import com.linguaflow.app.core.audio.SongAudioManager
+import com.linguaflow.app.core.audio.KaraokeStudioRecorder
+import com.linguaflow.app.core.audio.SongClock
+import com.linguaflow.app.core.data.FamilySongs
+import com.linguaflow.app.core.data.SongBook
+import com.linguaflow.app.core.data.SongLine
+import com.linguaflow.app.core.data.wordIndexAt
 import com.linguaflow.app.core.data.KidsTopicCatalog
 import com.linguaflow.app.core.engine.ExerciseEngine
 import com.linguaflow.app.core.engine.SpeechDiffEvaluator
@@ -110,7 +114,7 @@ class LinguaFlowCoreTest {
         assertEquals(100, exact.accuracyPercent)
         assertTrue(exact.passed)
 
-        assertEquals(90300, InAppUpdateManager.parseVersionCodeFromTag("v9.3.0"))
+        assertEquals(90500, InAppUpdateManager.parseVersionCodeFromTag("v9.5.0"))
         val helloLesson = CurriculumRepository.getLesson("hello")!!
         assertFalse("Hello lesson should now have full picture art", helloLesson.isAbstractLesson)
         assertEquals("ART:hello", helloLesson.vocab.first { it.en == "hello" }.visualSpec)
@@ -119,39 +123,96 @@ class LinguaFlowCoreTest {
 
     @Test
     fun lrcParserHandlesStandardTimestamps() {
-        val sample = """
-            [00:02.50] Twinkle, twinkle, little star,
-            [00:06.10] How I wonder what you are!
-            [00:10.00] Up above the world so high,
-        """.trimIndent()
-        val parsed = SongAudioManager.parseLrcText(sample)
-        assertEquals(3, parsed.size)
-        assertEquals(2500L, parsed[0].timeMs)
-        assertEquals("Twinkle, twinkle, little star,", parsed[0].text)
-        assertEquals(6100L, parsed[1].timeMs)
-        assertEquals(10000L, parsed[2].timeMs)
+        val lines = FamilySongs.parseLrc("[ti:Twinkle]\n[00:01.20] Twinkle twinkle\n[00:03.5]little star\n[00:05]\n[01:02:250] <01:02.25>How <01:02.60>I wonder\n[00:08.00][00:20.00] Again")
+        assertEquals(listOf("Twinkle twinkle", "little star", "Again", "Again", "How I wonder"), lines.map { it.en })
+        assertEquals(listOf(1200, 3500, 8000, 20000, 62250), lines.map { it.startMs })
+        assertEquals("Dòng trống đánh dấu câu trước đã hết", 5000, lines[1].endMs)
+        for (l in lines) {
+            assertEquals(l.startMs, l.words.first().startMs)
+            assertTrue(l.words.zipWithNext().all { (a, b) -> a.endMs == b.startMs && a.to < b.from } && l.words.last().endMs == l.endMs)
+        }
+        assertTrue(FamilySongs.parseLrc("Hello\nkhông có mốc thời gian").isEmpty())
+    }
+
+    private fun bundledSongs() = SongBook.parse(File(assetsDir, "songs/songs.json").readText(Charsets.UTF_8))
+
+    @Test
+    fun everyBundledSongHasBothTracksAndWordTimingsInsideTheMusic() {
+        val songs = bundledSongs()
+        assertEquals(12, songs.size)
+        assertEquals(12, songs.map { it.id }.toSet().size)
+        val pictures = ZipFile(File(assetsDir, "linguaflow_art_25d_v90.zip")).use { zip -> zip.entries().toList().map { it.name.substringAfterLast('/').substringBeforeLast('.') }.toSet() }
+        for (s in songs) {
+            for (track in listOf("vocal", "beat")) assertTrue("${s.id} thiếu $track", File(assetsDir, "songs/${s.id}_$track.ogg").length() > 100_000)
+            assertTrue("${s.id}: ${s.art} có tranh chưa tồn tại", s.art.size == 3 && s.art.all { it in pictures })
+            assertTrue(s.lines.size >= 6)
+            assertTrue("${s.id}: phách phải tăng dần", s.beats.toList().zipWithNext().all { (a, b) -> b > a } && s.beats.last() <= s.durationMs)
+            assertTrue("${s.id}: có nhạc dạo để bé chuẩn bị", s.lines.first().startMs in 2000..6000)
+            assertTrue("${s.id}: nhạc kết sau câu cuối", s.lines.last().endMs < s.durationMs)
+            assertTrue("${s.id}: các câu không chồng lên nhau", s.lines.zipWithNext().all { (a, b) -> b.startMs >= a.endMs - 1 })
+            for (l in s.lines) {
+                assertTrue(l.vi.isNotBlank())
+                assertTrue("${s.id}: ${l.en}", l.words.zipWithNext().all { (a, b) -> b.startMs >= a.endMs - 1 && b.from >= a.to })
+                for (w in l.words) {
+                    assertTrue("${s.id}: từ quá ngắn trong ${l.en}", w.endMs - w.startMs >= 90)
+                    val text = l.en.substring(w.from, w.to)
+                    assertTrue("'$text' trong '${l.en}'", text.isNotBlank() && text.none { it.isWhitespace() || it == ',' || it == '-' })
+                }
+            }
+        }
     }
 
     @Test
-    fun vocoderPitchLockProducesValidSungAudio() {
-        // Synthetic 160Hz flat spoken wave -> sing 3 syllables locked to C4 (60), G4 (67), C5 (72)
-        val sr = PitchLockedVocalVocoder.TARGET_SR
-        val spoken = FloatArray(sr) { i -> kotlin.math.sin(2.0 * Math.PI * 160.0 * i / sr).toFloat() * 0.6f }
-        val notes = listOf(
-            PitchLockedVocalVocoder.SyllableNote("Twin", 60, 1, 'i'),
-            PitchLockedVocalVocoder.SyllableNote("kle", 67, 1, 'e'),
-            PitchLockedVocalVocoder.SyllableNote("star", 72, 2, 'a')
-        )
-        val beatSamples = sr / 2
-        val tuned = PitchLockedVocalVocoder.singSyllablesToMelody(spoken, notes, beatSamples)
-        assertEquals(4 * beatSamples, tuned.size)
-        val maxAmp = tuned.maxOf { kotlin.math.abs(it) }
-        assertTrue("LPC sung vocal output must be audible and non-clipping ($maxAmp)", maxAmp in 0.2f..0.96f)
+    fun highlightFollowsTheMusic() {
+        for (s in bundledSongs()) for ((i, l) in s.lines.withIndex()) for ((k, w) in l.words.withIndex()) {
+            val middle = (w.startMs + w.endMs) / 2
+            // Câu kế tiếp hiện sớm một chút, nên từ cuối câu có thể đã chuyển dòng
+            if (s.lineIndexAt(middle) == i) assertEquals("${s.id}: ${l.en}", k, l.wordIndexAt(middle))
+            else assertTrue("${s.id}: ${l.en}", k == l.words.lastIndex && s.lineIndexAt(middle) == i + 1)
+        }
+        val twinkle = bundledSongs().first()
+        assertEquals(0, twinkle.lineIndexAt(0))
+        assertEquals(-1, twinkle.lines[0].wordIndexAt(0))
+        assertEquals(-1, twinkle.beatIndexAt(-5)); assertEquals(0, twinkle.beatIndexAt(0)); assertEquals(twinkle.beats.lastIndex, twinkle.beatIndexAt(9_999_999))
+    }
 
-        // Also verify Pure Formant Singing fallback produces non-silent melodic output
-        val formantSung = PitchLockedVocalVocoder.synthesizePureFormantSinging(notes, beatSamples)
-        assertEquals(4 * beatSamples, formantSung.size)
-        assertTrue(formantSung.maxOf { kotlin.math.abs(it) } > 0.08f)
+    @Test
+    fun songClockIsSmoothAndSurvivesSeeking() {
+        val clock = SongClock()
+        clock.reset(0)
+        // Máy chỉ báo vị trí mỗi 200 ms, đồng hồ vẫn phải chạy đều và không lùi
+        var previous = 0
+        for (t in 0..4000 step 33) {
+            val pos = clock.update(t / 200 * 200, 10_000L + t, 1f)
+            assertTrue("lùi ở $t", pos >= previous); assertTrue("lệch ở $t: $pos", kotlin.math.abs(pos - t) <= 200)
+            previous = pos
+        }
+        // Tua tới: máy còn báo vị trí cũ một lúc
+        clock.reset(20_000)
+        assertEquals(20_000, clock.update(4000, 14_100L, 1f))
+        assertEquals(20_100, clock.update(20_100, 14_300L, 1f))
+        // Tua lùi
+        clock.reset(1000)
+        assertEquals(1000, clock.update(20_300, 14_400L, 1f))
+        assertTrue(clock.update(1200, 14_700L, 1f) in 1200..1300)
+        // Hát chậm: thời gian bài trôi chậm hơn thời gian thật
+        val slow = SongClock(); slow.reset(0); slow.update(0, 0L, 0.8f)
+        assertEquals(240, slow.update(0, 300L, 0.8f))
+    }
+
+    @Test
+    fun singingScoreCountsOnlyLinesTheChildReallySang() {
+        fun line(from: Int, to: Int) = SongLine("la la", "", from, to, emptyList())
+        val lines = listOf(line(1000, 3000), line(3000, 5000), line(5000, 7000), line(7000, 9000))
+        fun take(songStart: Int, slow: Boolean, sings: (Int) -> Boolean) = KaraokeStudioRecorder.Take(
+            true, FloatArray(200) { if (sings(it * KaraokeStudioRecorder.CHUNK_MS)) 0.09f else 0.004f }, songStart, slow
+        )
+        assertEquals("im lặng", 0, KaraokeStudioRecorder.sungLines(take(0, false) { false }, lines))
+        assertEquals("hát câu 1 và 3", 2, KaraokeStudioRecorder.sungLines(take(0, false) { it in 1000..3000 || it in 5000..7000 }, lines))
+        assertEquals("micro bật trước nhạc 500 ms", 2, KaraokeStudioRecorder.sungLines(take(500, false) { it in 1500..3500 || it in 5500..7500 }, lines))
+        assertEquals("hát chậm thì câu dài ra", 1, KaraokeStudioRecorder.sungLines(take(0, true) { it in 8750..11250 }, lines))
+        assertEquals("nhạc nền lọt đều vào micro không tính là hát", 0, KaraokeStudioRecorder.sungLines(KaraokeStudioRecorder.Take(true, FloatArray(200) { 0.03f }, 0, false), lines))
+        assertEquals("dừng sớm thì câu chưa tới không được tính", 1, KaraokeStudioRecorder.sungLines(KaraokeStudioRecorder.Take(true, FloatArray(47) { if (it > 15) 0.09f else 0.004f }, 0, false), lines))
     }
 
     @Test

@@ -215,6 +215,20 @@ class KidsUiIconView @JvmOverloads constructor(
             "back" -> {
                 canvas.drawPath(Path().apply { moveTo(cx + r * 0.30f, cy - r * 0.62f); lineTo(cx - r * 0.38f, cy); lineTo(cx + r * 0.30f, cy + r * 0.62f) }, stroke)
             }
+            "start" -> canvas.drawPath(triangle(cx - r * 0.50f, cx + r * 0.80f, cy, r * 0.78f), fill)
+            "pause" -> {
+                canvas.drawRoundRect(cx - r * 0.62f, cy - r * 0.72f, cx - r * 0.16f, cy + r * 0.72f, r * 0.14f, r * 0.14f, fill)
+                canvas.drawRoundRect(cx + r * 0.16f, cy - r * 0.72f, cx + r * 0.62f, cy + r * 0.72f, r * 0.14f, r * 0.14f, fill)
+            }
+            "stop" -> canvas.drawRoundRect(cx - r * 0.62f, cy - r * 0.62f, cx + r * 0.62f, cy + r * 0.62f, r * 0.18f, r * 0.18f, fill)
+            "next" -> {
+                canvas.drawPath(triangle(cx - r * 0.72f, cx + r * 0.42f, cy, r * 0.68f), fill)
+                canvas.drawRoundRect(cx + r * 0.46f, cy - r * 0.68f, cx + r * 0.72f, cy + r * 0.68f, r * 0.10f, r * 0.10f, fill)
+            }
+            "previous" -> {
+                canvas.drawPath(triangle(cx + r * 0.72f, cx - r * 0.42f, cy, r * 0.68f), fill)
+                canvas.drawRoundRect(cx - r * 0.72f, cy - r * 0.68f, cx - r * 0.46f, cy + r * 0.68f, r * 0.10f, r * 0.10f, fill)
+            }
             "sing" -> {
                 // Musical eighth notes
                 canvas.drawCircle(cx - r * 0.34f, cy + r * 0.44f, r * 0.24f, fill)
@@ -250,5 +264,9 @@ class KidsUiIconView @JvmOverloads constructor(
                 p.close(); canvas.drawPath(p, fill)
             }
         }
+    }
+
+    private fun triangle(baseX: Float, tipX: Float, cy: Float, half: Float) = Path().apply {
+        moveTo(baseX, cy - half); lineTo(tipX, cy); lineTo(baseX, cy + half); close()
     }
 }

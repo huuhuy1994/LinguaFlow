@@ -99,7 +99,9 @@ class FlashcardSrsActivity : KidsActivity() {
             doneCard.addView(KidsUiIconView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(64), dp(64)); setIcon("trophy", Color.parseColor("#F59E0B"), Color.WHITE, true) })
             doneCard.addView(makeTitle("Xuất sắc! Bé đã ôn hết thẻ hôm nay!", palette, 20f).apply { gravity = Gravity.CENTER; setPadding(0, dp(10), 0, dp(4)) })
             doneCard.addView(makeSub("Đã ôn $reviewedCount thẻ. Ứng dụng sẽ tự nhắc ôn lại đúng lúc sắp quên.", palette, 14f).apply { gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(14)) })
-            doneCard.addView(makeBtn("Về trang chủ", GlassThemeEngine.accentButton(palette, density, 14f), Color.WHITE) { finish() })
+            doneCard.addView(makeBtn("Về trang chủ", GlassThemeEngine.accentButton(palette, density, 14f), Color.WHITE) { finish() }.apply {
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            })
             container.addView(doneCard)
             return
         }
@@ -164,6 +166,8 @@ class FlashcardSrsActivity : KidsActivity() {
                 }
                 val txtC = if (rating == SrsSm2Engine.Rating.HARD) palette.textPrimary else Color.WHITE
                 val btn = makeBtn("${rating.labelVi}\n($intervalTxt)", bg, txtC) {
+                    // Bé bấm đôi: lần bấm thứ hai rơi vào thẻ đã chấm xong, bỏ qua
+                    if (queue.firstOrNull() !== card) return@makeBtn
                     val updated = SrsSm2Engine.review(card, rating)
                     val p = ProfileManager.getActiveProfile()
                     p.srsDeck[card.word.lowercase()] = updated

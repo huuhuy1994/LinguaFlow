@@ -126,8 +126,8 @@ object StorybookDialog {
         neutralLabel: String? = null,
         onNeutral: (() -> Unit)? = null,
         onPrimary: () -> Unit
-    ) {
-        if (!canShow(context)) return
+    ): Dialog? {
+        if (!canShow(context)) return null
         val d = context.resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
         val palette = GlassThemeEngine.buildPalette(context)
@@ -192,6 +192,7 @@ object StorybookDialog {
         dialog.setContentView(card)
         dialog.show()
         fixWidth(dialog)
+        return dialog
     }
 
     /**

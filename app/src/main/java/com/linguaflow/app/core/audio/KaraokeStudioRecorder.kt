@@ -11,240 +11,226 @@ import android.media.audiofx.AcousticEchoCanceler
 import android.media.audiofx.NoiseSuppressor
 import android.os.Handler
 import android.os.Looper
-import java.io.BufferedInputStream
+import android.os.SystemClock
+import com.linguaflow.app.core.data.SongBook
+import com.linguaflow.app.core.data.SongLine
+import org.json.JSONObject
 import java.io.BufferedOutputStream
 import java.io.File
-import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.util.concurrent.Executors
 import kotlin.math.sqrt
 
 /**
- * LinguaFlow Kids v9.1 — Full-Song Karaoke Studio Recorder:
- * - Records the child's voice for the ENTIRE duration of the song (up to 180 seconds, NOT capped at 3s!)
- *   while the background Beat plays simultaneously.
- * - Uses VOICE_COMMUNICATION + hardware AcousticEchoCanceler & NoiseSuppressor when available so the
- *   speaker beat doesn't drown out the child's singing.
- * - Measures real singing voice activity to provide encouraging, honest feedback and streams back the
- *   saved take smoothly alongside the Beat track!
+ * Thu giọng bé trong lúc nhạc nền đang phát, rồi phát lại khớp với nhạc.
+ * Bản thu chỉ nằm trong máy, thu bài nào thì đè lên bản cũ của bài đó.
  */
 object KaraokeStudioRecorder {
 
-    data class TakeSummary(
-        val saved: Boolean,
-        val durationSec: Int,
-        val sangRatio: Float,
-        val scorePoints: Int
-    )
+    /** [levels] là độ to của từng đoạn [CHUNK_MS], [songStartMs] là lúc nhạc bắt đầu tính từ đầu bản thu. */
+    data class Take(val saved: Boolean, val levels: FloatArray, val songStartMs: Int, val slow: Boolean)
 
+    const val CHUNK_MS = 64
     private const val SAMPLE_RATE = 16000
-    private const val MAX_RECORD_MS = 180_000L
+    private const val CHUNK_BYTES = SAMPLE_RATE * 2 * CHUNK_MS / 1000
+    private const val MAX_RECORD_MS = 240_000L
     private const val DIR_NAME = "kid_song_takes"
 
-    private val executor = Executors.newSingleThreadExecutor()
+    private val executor = Executors.newCachedThreadPool()
     private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
 
-    @Volatile private var recording = false
-    @Volatile private var playingBack = false
-    @Volatile private var activePlaybackTrack: AudioTrack? = null
+    /** Mỗi lần thu hoặc phát là một phiên riêng. Dừng phiên cũ không ảnh hưởng tới phiên vừa mở. */
+    private class Session { @Volatile var running = true; @Volatile var startedAt = 0L; @Volatile var songStartedAt = 0L }
+    @Volatile private var recording: Session? = null
+    @Volatile private var playback: Session? = null
 
-    private fun takeFile(context: Context, songId: String): File =
-        File(File(context.applicationContext.filesDir, DIR_NAME).apply { mkdirs() }, "take_${songId}.pcm")
+    private fun dir(context: Context) = File(context.applicationContext.filesDir, DIR_NAME).apply { mkdirs() }
+    private fun takeFile(context: Context, songId: String) = File(dir(context), "take_$songId.pcm")
+    private fun infoFile(context: Context, songId: String) = File(dir(context), "take_$songId.json")
 
-    fun hasSavedTake(context: Context, songId: String): Boolean {
-        val f = takeFile(context, songId)
-        return f.exists() && f.length() > SAMPLE_RATE
+    fun hasSavedTake(context: Context, songId: String): Boolean = takeFile(context, songId).length() > SAMPLE_RATE
+
+    /** Bản thu theo nhạc của bản cài cũ không khớp với nhạc bây giờ, nên chỉ phát lại riêng giọng bé. */
+    fun matchesMusic(context: Context, songId: String): Boolean = info(context, songId)?.optInt("music", 1) == SongBook.MUSIC_VERSION
+
+    /** Bản thu được hát ở tốc độ chậm thì nhạc nền lúc nghe lại cũng phải chậm. */
+    fun wasSlow(context: Context, songId: String): Boolean = info(context, songId)?.optBoolean("slow") ?: false
+
+    private fun info(context: Context, songId: String): JSONObject? = try {
+        infoFile(context, songId).takeIf { it.exists() }?.let { JSONObject(it.readText()) }
+    } catch (_: Exception) { null }
+
+    /**
+     * [onReady] được gọi khi micro đã thật sự thu, lúc đó mới nên bật nhạc. [onStopped] luôn được gọi đúng một lần.
+     */
+    @SuppressLint("MissingPermission")
+    fun start(context: Context, songId: String, slow: Boolean, onReady: () -> Unit, onLevel: (Float) -> Unit, onStopped: (Take) -> Unit) {
+        stopAll()
+        val session = Session()
+        recording = session
+        val app = context.applicationContext
+        executor.execute {
+            val levels = ArrayList<Float>()
+            val tmp = File(dir(app), "take_$songId.tmp")
+            var recorder: AudioRecord? = null
+            var echo: AcousticEchoCanceler? = null
+            var noise: NoiseSuppressor? = null
+            var saved = false
+            try {
+                recorder = openRecorder() ?: throw IllegalStateException("micro")
+                try {
+                    if (AcousticEchoCanceler.isAvailable()) echo = AcousticEchoCanceler.create(recorder.audioSessionId)?.apply { enabled = true }
+                    if (NoiseSuppressor.isAvailable()) noise = NoiseSuppressor.create(recorder.audioSessionId)?.apply { enabled = true }
+                } catch (_: Exception) {}
+                recorder.startRecording()
+                val buffer = ByteArray(CHUNK_BYTES)
+                BufferedOutputStream(FileOutputStream(tmp)).use { out ->
+                    while (session.running) {
+                        if (session.startedAt > 0 && SystemClock.elapsedRealtime() - session.startedAt > MAX_RECORD_MS) break
+                        var filled = 0
+                        while (filled < buffer.size) {
+                            val n = recorder.read(buffer, filled, buffer.size - filled)
+                            if (n <= 0) throw IllegalStateException("micro $n")
+                            filled += n
+                        }
+                        if (session.startedAt == 0L) {
+                            session.startedAt = SystemClock.elapsedRealtime() - CHUNK_MS
+                            mainHandler.post { if (session.running) onReady() }
+                        }
+                        out.write(buffer)
+                        val level = rms(buffer)
+                        levels.add(level)
+                        mainHandler.post { if (session.running) onLevel((level * 5f).coerceIn(0f, 1f)) }
+                    }
+                }
+                saved = session.songStartedAt > 0L && levels.size * CHUNK_MS > 1000
+            } catch (_: Exception) {
+                saved = false
+            } finally {
+                session.running = false
+                try { recorder?.stop() } catch (_: Exception) {}
+                try { echo?.release() } catch (_: Exception) {}
+                try { noise?.release() } catch (_: Exception) {}
+                try { recorder?.release() } catch (_: Exception) {}
+            }
+            val songStart = (session.songStartedAt - session.startedAt).toInt().coerceAtLeast(0)
+            if (saved) saved = store(app, songId, tmp, songStart, slow, levels) else tmp.delete()
+            val take = Take(saved, levels.toFloatArray(), songStart, slow)
+            mainHandler.post { if (recording === session) recording = null; onStopped(take) }
+        }
     }
 
-    fun isRecording(): Boolean = recording
-    fun isPlayingBack(): Boolean = playingBack
+    /** Gọi ngay khi nhạc nền bắt đầu kêu, để sau này phát lại khớp nhau. */
+    fun markSongStarted() { recording?.let { if (it.songStartedAt == 0L) it.songStartedAt = SystemClock.elapsedRealtime() } }
+
+    fun stopRecording() { recording?.running = false }
 
     @SuppressLint("MissingPermission")
-    fun startFullSongRecording(
-        context: Context,
-        songId: String,
-        onLevel: (Float) -> Unit,
-        onStopped: (TakeSummary) -> Unit
-    ) {
-        stopAll()
-        recording = true
-        val outFile = takeFile(context, songId)
-
-        executor.execute {
-            var recorder: AudioRecord? = null
-            var aec: AcousticEchoCanceler? = null
-            var ns: NoiseSuppressor? = null
-            var totalBytes = 0L
-            var activeChunks = 0
-            var totalChunks = 0
-            val startMs = System.currentTimeMillis()
-
-            try {
-                val minBuf = AudioRecord.getMinBufferSize(
-                    SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT
-                ).coerceAtLeast(4096)
-
-                val rec: AudioRecord = try {
-                    AudioRecord(
-                        MediaRecorder.AudioSource.VOICE_COMMUNICATION,
-                        SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, minBuf * 2
-                    )
-                } catch (_: Throwable) {
-                    AudioRecord(
-                        MediaRecorder.AudioSource.MIC,
-                        SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, minBuf * 2
-                    )
-                }
-                recorder = rec
-
-                if (rec.state != AudioRecord.STATE_INITIALIZED) {
-                    recording = false
-                    mainHandler.post { onStopped(TakeSummary(false, 0, 0f, 0)) }
-                    return@execute
-                }
-
-                try {
-                    if (AcousticEchoCanceler.isAvailable()) {
-                        aec = AcousticEchoCanceler.create(rec.audioSessionId)?.apply { enabled = true }
-                    }
-                    if (NoiseSuppressor.isAvailable()) {
-                        ns = NoiseSuppressor.create(rec.audioSessionId)?.apply { enabled = true }
-                    }
-                } catch (_: Throwable) {}
-
-                val tmp = File(outFile.parentFile, "${outFile.name}.tmp")
-                val buf = ByteArray(2048)
-                rec.startRecording()
-
-                BufferedOutputStream(FileOutputStream(tmp)).use { bos ->
-                    while (recording && (System.currentTimeMillis() - startMs) < MAX_RECORD_MS) {
-                        val n = rec.read(buf, 0, buf.size)
-                        if (n > 0) {
-                            bos.write(buf, 0, n)
-                            totalBytes += n
-                            var sumSq = 0.0
-                            var i = 0
-                            while (i + 1 < n) {
-                                val s = ((buf[i + 1].toInt() shl 8) or (buf[i].toInt() and 0xFF)).toShort().toDouble() / 32768.0
-                                sumSq += s * s
-                                i += 2
-                            }
-                            val rms = sqrt(sumSq / maxOf(1, n / 2)).toFloat()
-                            totalChunks++
-                            if (rms > 0.022f) activeChunks++
-                            val level = (rms * 4.5f).coerceIn(0f, 1f)
-                            mainHandler.post { if (recording) onLevel(level) }
-                        }
-                    }
-                    bos.flush()
-                }
-                try { rec.stop() } catch (_: Throwable) {}
-
-                val durSec = ((totalBytes / (SAMPLE_RATE * 2L))).toInt().coerceAtLeast(0)
-                val ratio = if (totalChunks > 0) activeChunks.toFloat() / totalChunks.toFloat() else 0f
-                val ok = tmp.exists() && totalBytes > SAMPLE_RATE
-                if (ok) {
-                    if (outFile.exists()) outFile.delete()
-                    if (!tmp.renameTo(outFile)) {
-                        tmp.copyTo(outFile, overwrite = true)
-                        tmp.delete()
-                    }
-                } else {
-                    try { tmp.delete() } catch (_: Throwable) {}
-                }
-
-                val pts = when {
-                    !ok || durSec < 1 -> 0
-                    ratio < 0.06f -> 75
-                    else -> (88 + (ratio * 14f).toInt()).coerceIn(88, 100)
-                }
-                recording = false
-                mainHandler.post { onStopped(TakeSummary(ok, durSec, ratio, pts)) }
-            } catch (_: Throwable) {
-                recording = false
-                mainHandler.post { onStopped(TakeSummary(false, 0, 0f, 0)) }
-            } finally {
-                try { aec?.release() } catch (_: Throwable) {}
-                try { ns?.release() } catch (_: Throwable) {}
-                try { recorder?.release() } catch (_: Throwable) {}
-            }
+    private fun openRecorder(): AudioRecord? {
+        val size = AudioRecord.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT).coerceAtLeast(CHUNK_BYTES * 2) * 2
+        for (source in intArrayOf(MediaRecorder.AudioSource.VOICE_COMMUNICATION, MediaRecorder.AudioSource.MIC)) {
+            val r = try { AudioRecord(source, SAMPLE_RATE, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, size) } catch (_: Exception) { continue }
+            if (r.state == AudioRecord.STATE_INITIALIZED) return r
+            r.release()
         }
+        return null
     }
 
-    fun stopRecording() {
-        recording = false
-    }
+    private fun store(context: Context, songId: String, tmp: File, songStart: Int, slow: Boolean, levels: List<Float>): Boolean = try {
+        val target = takeFile(context, songId)
+        target.delete()
+        if (!tmp.renameTo(target)) { tmp.copyTo(target, overwrite = true); tmp.delete() }
+        infoFile(context, songId).writeText(JSONObject().put("songStartMs", songStart).put("slow", slow).put("music", SongBook.MUSIC_VERSION).put("gain", playbackGain(levels).toDouble()).toString())
+        true
+    } catch (_: Exception) { tmp.delete(); false }
 
-    fun playSavedTake(context: Context, songId: String, onDone: () -> Unit) {
+    /**
+     * Phát lại giọng bé từ đúng chỗ ứng với [songPosMs] của bài hát. Nhạc nền do màn hình tự phát song song.
+     */
+    fun playTake(context: Context, songId: String, songPosMs: Int, onDone: () -> Unit) {
         stopPlayback()
-        val f = takeFile(context, songId)
-        if (!f.exists() || f.length() < 1024L) {
-            mainHandler.post(onDone)
-            return
-        }
-        playingBack = true
+        val file = takeFile(context, songId)
+        if (file.length() < SAMPLE_RATE) { mainHandler.post(onDone); return }
+        val info = info(context, songId)
+        val speed = if (info?.optBoolean("slow") == true) SongPlayer.SLOW_SPEED else 1f
+        val skipMs = (info?.optInt("songStartMs") ?: 0) + (songPosMs / speed).toInt()
+        val gain = (info?.optDouble("gain", DEFAULT_GAIN) ?: DEFAULT_GAIN).toFloat()
+        val session = Session()
+        playback = session
         executor.execute {
             var track: AudioTrack? = null
             try {
-                val minBuf = AudioTrack.getMinBufferSize(
-                    SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT
-                ).coerceAtLeast(4096)
-                val builtTrack = AudioTrack.Builder()
-                    .setAudioAttributes(
-                        AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_MEDIA)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                            .build()
-                    )
-                    .setAudioFormat(
-                        AudioFormat.Builder()
-                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                            .setSampleRate(SAMPLE_RATE)
-                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                            .build()
-                    )
-                    .setBufferSizeInBytes(minBuf * 2)
+                val min = AudioTrack.getMinBufferSize(SAMPLE_RATE, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT).coerceAtLeast(CHUNK_BYTES)
+                track = AudioTrack.Builder()
+                    .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                    .setAudioFormat(AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT).setSampleRate(SAMPLE_RATE).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                    .setBufferSizeInBytes(min * 2)
                     .setTransferMode(AudioTrack.MODE_STREAM)
                     .build()
-                track = builtTrack
-                activePlaybackTrack = builtTrack
-                builtTrack.play()
-
-                val buf = ByteArray(4096)
-                BufferedInputStream(FileInputStream(f)).use { bis ->
-                    while (playingBack) {
-                        val n = bis.read(buf)
+                track.play()
+                file.inputStream().buffered().use { input ->
+                    var toSkip = skipMs.toLong() * SAMPLE_RATE * 2 / 1000
+                    while (toSkip > 0) { val n = input.skip(toSkip); if (n <= 0) break; toSkip -= n }
+                    val buffer = ByteArray(CHUNK_BYTES)
+                    while (session.running) {
+                        val n = input.read(buffer)
                         if (n <= 0) break
-                        var i = 0
-                        while (i + 1 < n) {
-                            val s = ((buf[i + 1].toInt() shl 8) or (buf[i].toInt() and 0xFF)).toShort().toInt()
-                            val boosted = (s * 1.25f).toInt().coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt())
-                            buf[i] = (boosted and 0xFF).toByte()
-                            buf[i + 1] = ((boosted shr 8) and 0xFF).toByte()
-                            i += 2
-                        }
-                        builtTrack.write(buf, 0, n)
+                        amplify(buffer, n, gain)
+                        if (track.write(buffer, 0, n) < 0) break
                     }
                 }
-            } catch (_: Throwable) {
+            } catch (_: Exception) {
             } finally {
-                playingBack = false
-                try { track?.stop(); track?.release() } catch (_: Throwable) {}
-                if (activePlaybackTrack === track) activePlaybackTrack = null
-                mainHandler.post(onDone)
+                try { if (!session.running) { track?.pause(); track?.flush() } else track?.stop() } catch (_: Exception) {}
+                try { track?.release() } catch (_: Exception) {}
+                mainHandler.post { if (playback === session) { playback = null; if (session.running) onDone() } }
             }
         }
     }
 
-    fun stopPlayback() {
-        playingBack = false
-        val tr = activePlaybackTrack
-        activePlaybackTrack = null
-        try { tr?.pause(); tr?.flush(); tr?.stop(); tr?.release() } catch (_: Throwable) {}
+    fun stopPlayback() { playback?.running = false; playback = null }
+
+    fun stopAll() { stopRecording(); stopPlayback() }
+
+    private const val DEFAULT_GAIN = 1.25
+
+    /** Trẻ nhỏ hát khá khẽ: tăng tiếng cho vừa nghe, nhưng không quá 4 lần để không làm to cả tiếng ồn. */
+    internal fun playbackGain(levels: List<Float>): Float {
+        if (levels.isEmpty()) return DEFAULT_GAIN.toFloat()
+        val loud = levels.sorted()[(levels.size * 9 / 10).coerceAtMost(levels.size - 1)]
+        return (0.16f / loud.coerceAtLeast(0.001f)).coerceIn(1f, 4f)
     }
 
-    fun stopAll() {
-        stopRecording()
-        stopPlayback()
+    private fun rms(pcm: ByteArray): Float {
+        var sum = 0.0
+        for (i in 0 until pcm.size - 1 step 2) { val s = sample(pcm, i) / 32768.0; sum += s * s }
+        return sqrt(sum / (pcm.size / 2)).toFloat()
+    }
+
+    private fun sample(pcm: ByteArray, i: Int): Int = ((pcm[i + 1].toInt() shl 8) or (pcm[i].toInt() and 0xFF)).toShort().toInt()
+
+    private fun amplify(pcm: ByteArray, length: Int, gain: Float) {
+        for (i in 0 until length - 1 step 2) {
+            val v = (sample(pcm, i) * gain).toInt().coerceIn(-32768, 32767)
+            pcm[i] = v.toByte()
+            pcm[i + 1] = (v shr 8).toByte()
+        }
+    }
+
+    /**
+     * Đếm số câu bé có hát theo: trong khoảng thời gian của câu, ít nhất một phần ba thời gian có tiếng rõ hơn nền.
+     * Đây không phải chấm cao độ, chỉ ghi nhận bé có mở miệng hát.
+     */
+    fun sungLines(take: Take, lines: List<SongLine>): Int {
+        if (take.levels.isEmpty()) return 0
+        val quiet = take.levels.sorted()[take.levels.size / 5]
+        val threshold = (quiet * 2.2f).coerceIn(0.012f, 0.06f)
+        val speed = if (take.slow) SongPlayer.SLOW_SPEED else 1f
+        return lines.count { line ->
+            val from = ((take.songStartMs + line.startMs / speed) / CHUNK_MS).toInt()
+            val to = ((take.songStartMs + line.endMs / speed) / CHUNK_MS).toInt()
+            // Bé dừng giữa câu thì phần chưa thu vẫn tính vào độ dài câu
+            to > from && (from until minOf(to, take.levels.size)).count { take.levels[it] > threshold } * 3 >= to - from
+        }
     }
 }

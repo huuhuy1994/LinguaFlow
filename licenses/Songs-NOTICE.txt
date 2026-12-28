@@ -1,0 +1,30 @@
+BÀI HÁT TRONG app/src/main/assets/songs
+
+Lời và giai điệu đều là bài truyền thống, xuất bản lần đầu trước năm 1929:
+
+- Twinkle, Twinkle, Little Star: lời 1806, điệu 1761
+- The Alphabet Song: 1835, cùng điệu
+- Head, Shoulders, Knees and Toes: ghi nhận từ 1912, điệu "There Is a Tavern in the Town" 1883
+- Old MacDonald Had a Farm: 1917
+- Bingo: thập niên 1780
+- Mary Had a Little Lamb: 1830
+- This Is the Way (Here We Go Round the Mulberry Bush): thập niên 1840
+- This Old Man: sưu tầm 1906
+- Row, Row, Row Your Boat: 1852
+- Rain, Rain, Go Away: thế kỷ 17
+- Baa, Baa, Black Sheep: 1744
+- Jingle Bells: 1857
+
+Bản thu do dự án tự tạo bằng phần mềm hát, không lấy từ bản thu nào có sẵn:
+
+- Vocal: CHiAKi (DiffSinger), 千亞紀, bản v1.8.3. Điều khoản: https://chiaki.ch/character/chiaki#chiaki-terms
+  Ứng dụng chỉ chứa bản thu đã hát xong, không chứa bộ giọng CHiAKi.
+- Nhạc cụ: FluidR3 GM, (c) 2000-2002, 2008 Frank Wen (MIT License)
+
+MIT License
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the "Software"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
