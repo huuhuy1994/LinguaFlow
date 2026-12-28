@@ -4,9 +4,6 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import com.linguaflow.app.core.model.*
 import org.json.JSONArray
-import java.io.File
-import java.io.FileOutputStream
-import java.util.zip.GZIPInputStream
 
 data class WorldInfo(
     val id: String, val worldNo: Int, val stage: String, val titleVi: String,
@@ -20,42 +17,15 @@ data class LessonSummary(
 )
 
 object LessonsDatabase {
-    private const val ASSET_GZ = "linguaflow_lessons_1000.db.gz"
-    private const val DB_PREFIX = "linguaflow_lessons"
+    const val ASSET_NAME = "linguaflow_lessons_1000"
     private var db: SQLiteDatabase? = null
     @Volatile var isReady: Boolean = false
         private set
 
     @Synchronized
     fun ensureOpen(context: Context): SQLiteDatabase? {
-        db?.let { if (it.isOpen) { isReady = true; return it } }
-        return try {
-            val appCtx = context.applicationContext
-            // Tên tệp gắn với phiên bản ứng dụng: cập nhật app là nhận ngay dữ liệu mới, không dùng lại bản cũ.
-            val dbName = "${DB_PREFIX}_${AssetVersion.code(appCtx)}.db"
-            AssetVersion.deleteOldCopies(appCtx, DB_PREFIX, dbName)
-            val dbFile = appCtx.getDatabasePath(dbName)
-            if (!dbFile.exists() || dbFile.length() < 32_768L) {
-                dbFile.parentFile?.mkdirs()
-                val tmp = File(dbFile.parentFile, "$dbName.tmp")
-                appCtx.assets.open(ASSET_GZ).use { raw ->
-                    GZIPInputStream(raw).use { gz -> FileOutputStream(tmp).use { out -> gz.copyTo(out) } }
-                }
-                if (dbFile.exists()) dbFile.delete()
-                if (!tmp.renameTo(dbFile)) {
-                    tmp.copyTo(dbFile, overwrite = true)
-                    tmp.delete()
-                }
-            }
-            // CRITICAL ANDROID FIX: NO_LOCALIZED_COLLATORS prevents SQLiteReadOnlyDatabaseException on OPEN_READONLY!
-            val opened = SQLiteDatabase.openDatabase(
-                dbFile.path,
-                null,
-                SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS
-            )
-            db = opened; isReady = true
-            opened
-        } catch (_: Throwable) { null }
+        db?.let { if (it.isOpen) return it }
+        return PackedDatabase.open(context, ASSET_NAME, "SELECT id FROM lessons LIMIT 1")?.also { db = it; isReady = true }
     }
 
     fun getTotalLessonCount(context: Context): Int {

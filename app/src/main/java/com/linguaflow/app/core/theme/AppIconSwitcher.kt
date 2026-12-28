@@ -6,9 +6,9 @@ import android.content.pm.PackageManager
 
 object AppIconSwitcher {
     enum class IconStyle(val id: String, val labelVi: String, val descVi: String, val aliasSuffix: String) {
-        FRESH("fresh", "ColorOS 17 Fresh (Mặc định)", "Kính mờ xanh da trời pha bạc hà tươi vui", ".MainAliasFresh"),
-        CERAMIC("ceramic", "Soft Ceramic 3D", "Men sứ trắng ngọc trai ánh cực quang", ".MainAliasCeramic"),
-        SLATE("slate", "Obsidian Slate Glass", "Kính xanh than tối khớp bộ bàn phím Slate", ".MainAliasSlate")
+        FRESH("fresh", "Xanh da trời", "Kính mờ xanh da trời pha bạc hà tươi vui", ".MainAliasFresh"),
+        CERAMIC("ceramic", "Trắng sứ", "Men sứ trắng ngọc trai ánh cực quang", ".MainAliasCeramic"),
+        SLATE("slate", "Xanh than", "Kính xanh than tối khớp bộ bàn phím Slate", ".MainAliasSlate")
     }
 
     fun switchTo(context: Context, style: IconStyle): Boolean = try {

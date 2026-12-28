@@ -51,6 +51,16 @@ class KidsUi(private val context: Context) {
         layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = bottom }
     }
 
+    /** Hàng các ô cao bằng nhau. Ô con để chiều cao WRAP_CONTENT, khoảng cách dùng [tileLp]. */
+    fun equalRow(bottom: Int = 0): EqualRow = EqualRow(context).apply {
+        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = bottom }
+    }
+
+    fun tileLp(isLast: Boolean, gap: Int = dp(12)) = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (!isLast) marginEnd = gap }
+
+    /** Ô trống giữ chỗ để hàng cuối thiếu ô vẫn thẳng cột. */
+    fun emptyTile(isLast: Boolean, gap: Int = dp(12)): View = View(context).apply { layoutParams = tileLp(isLast, gap); visibility = View.INVISIBLE }
+
     fun gap(w: Int, h: Int = 1): View = View(context).apply { layoutParams = LinearLayout.LayoutParams(w, h) }
 
     fun text(value: String, sp: Float, color: Int, bold: Boolean = true): TextView = TextView(context).apply {

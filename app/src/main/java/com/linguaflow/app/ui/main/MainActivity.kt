@@ -31,6 +31,7 @@ import com.linguaflow.app.core.data.KidsTopicCatalog
 import com.linguaflow.app.core.data.LessonsDatabase
 import com.linguaflow.app.core.engine.ExerciseEngine
 import com.linguaflow.app.core.profile.ProfileManager
+import com.linguaflow.app.core.profile.callName
 import com.linguaflow.app.core.profile.look
 import com.linguaflow.app.core.session.ScreenTimeTracker
 import com.linguaflow.app.ui.common.DoubleTapGuard
@@ -143,7 +144,7 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
         // Tapping profile pill lets parents switch profiles safely via Parent Gate
         btnProfilePill.setOnClickListener {
             idleHint.noteUserInteraction()
-            ParentGateDialog.requireGate(this, "Đổi hồ sơ") { showProfileSwitcherDialog() }
+            ParentGateDialog.requireGate(this, "đổi hồ sơ") { showProfileSwitcherDialog() }
         }
 
         GlassTouchHelper.attachSpring(starsPillBox)
@@ -155,7 +156,7 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
         GlassTouchHelper.attachSpring(btnParentLock)
         btnParentLock.setOnClickListener {
             idleHint.cancel()
-            ParentGateDialog.requireGate(this, "Góc Phụ Huynh") {
+            ParentGateDialog.requireGate(this) {
                 startActivity(Intent(this, ParentHubActivity::class.java))
             }
         }
@@ -329,12 +330,12 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
             ?: ProfileManager.nextRecommendedLesson(p)
 
         val hello = ui.robotPrompt(
-            prompt = if (p.completedLessons.isEmpty()) "Chào ${p.name}! Mình học bài đầu tiên nhé!" else "Chào ${p.name}! Học tiếp nào!",
+            prompt = if (p.completedLessons.isEmpty()) "Chào ${p.callName}! Mình học bài đầu tiên nhé!" else "Chào ${p.callName}! Học tiếp nào!",
             sub = "", look = p.look, mood = RobotMascotView.Mood.HAPPY, palette = palette
         ) {
             idleHint.noteUserInteraction()
             GlassSoundSynth.play(GlassSoundSynth.Kind.POP)
-            speech.speakKidPromptVi("Chào ${p.name}! Hôm nay mình học bài ${nextLesson.vi} nhé!")
+            speech.speakKidPromptVi("Chào ${p.callName}! Hôm nay mình học bài ${nextLesson.vi} nhé!")
         }
         homeMascotView = hello.getChildAt(0) as? RobotMascotView
         contentContainer.addView(hello)
@@ -398,7 +399,7 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
 
         addSectionTitle("Chọn chủ đề", palette)
         KidsTopicCatalog.clusters.chunked(ui.columns).forEach { group ->
-            val row = ui.row(Gravity.TOP, bottom = dp(12))
+            val row = ui.equalRow(bottom = dp(12))
             group.forEachIndexed { i, cl ->
                 val candy = GlassThemeEngine.candyPalette(cl.colorIndex, palette.isDark)
                 val done = cl.lessonIds.count { it in p.completedLessons }
@@ -409,10 +410,9 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
                     layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(14)).apply { topMargin = dp(6); marginStart = dp(10); marginEnd = dp(10) }
                     bind(done, cl.lessonIds.size, candy.badgeBg, palette.isDark)
                 })
-                row.addView(tile)
-                if (i < group.lastIndex) row.addView(ui.gap(dp(12)))
+                row.addView(tile, ui.tileLp(isLast = i == ui.columns - 1))
             }
-            repeat(ui.columns - group.size) { row.addView(ui.gap(dp(12))); row.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) }) }
+            for (i in group.size until ui.columns) row.addView(ui.emptyTile(isLast = i == ui.columns - 1))
             contentContainer.addView(row)
         }
     }
@@ -459,6 +459,8 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
 
         addSectionTitle("Chạm để khám phá", palette)
         val labs = listOf(
+            PlayTile("NUMBER:123", 4, "Số 1 đến 999") { open(NumberExplorerActivity::class.java) },
+            PlayTile("crayon", 3, "Bảng màu") { open(ColorPaletteActivity::class.java) },
             PlayTile("apple", 2, "Đếm táo") { open(InteractiveMiniLabActivity::class.java, "lab_id" to "count_color") },
             PlayTile("boy", 1, "Cơ thể bé") { open(InteractiveMiniLabActivity::class.java, "lab_id" to "body_touch") },
             PlayTile("calendar", 4, "Thứ và tháng") { open(InteractiveMiniLabActivity::class.java, "lab_id" to "time_sky") },
@@ -476,12 +478,11 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
     }
 
     private fun addTileRow(tiles: List<PlayTile>, palette: GlassThemeEngine.Palette) {
-        val row = ui.row(Gravity.TOP, bottom = dp(12))
+        val row = ui.equalRow(bottom = dp(12))
         tiles.forEachIndexed { i, t ->
-            row.addView(makeArtTile(t.art, t.color, t.label, palette, ui.sized(100)) { t.onTap() })
-            if (i < tiles.lastIndex) row.addView(ui.gap(dp(12)))
+            row.addView(makeArtTile(t.art, t.color, t.label, palette, ui.sized(100)) { t.onTap() }, ui.tileLp(isLast = i == ui.columns - 1))
         }
-        repeat((ui.columns - tiles.size).coerceAtLeast(0)) { row.addView(ui.gap(dp(12))); row.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(0, 1, 1f) }) }
+        for (i in tiles.size until ui.columns) row.addView(ui.emptyTile(isLast = i == ui.columns - 1))
         contentContainer.addView(row)
     }
 
@@ -491,12 +492,11 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
             background = GlassThemeEngine.candyCard(colorIdx, palette, density, 28f)
             setPadding(dp(8), dp(12), dp(8), dp(18))
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
             contentDescription = label
             GlassTouchHelper.attachSpring(this)
             addView(SmartVisualCardView(this@MainActivity).apply {
                 layoutParams = LinearLayout.LayoutParams(artSize, artSize).apply { bottomMargin = dp(6) }
-                bindSpec("ART:$art", "🌟", palette.isDark)
+                bindSpec(if (':' in art) art else "ART:$art", "🌟", palette.isDark)
             })
             addView(ui.text(label, 19f, candy.titleInk).apply { maxLines = 2 })
             setOnClickListener {
@@ -850,7 +850,7 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
             text = "Phụ huynh mở khóa thêm hôm nay"; textSize = 15f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.parseColor("#93C5FD"))
             setPadding(dp(12), dp(16), dp(12), dp(6))
             setOnClickListener {
-                ParentGateDialog.requireGate(this@MainActivity, "Mở khóa thời gian học") {
+                ParentGateDialog.requireGate(this@MainActivity, "mở khóa giờ học") {
                     ProfileManager.grantParentOverrideToday()
                     Toast.makeText(this@MainActivity, "Đã mở khóa thêm cho bé hôm nay!", Toast.LENGTH_SHORT).show()
                     postRenderAll()

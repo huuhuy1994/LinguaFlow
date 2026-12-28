@@ -2,6 +2,8 @@ package com.linguaflow.app.core.engine
 
 import com.linguaflow.app.core.data.CurriculumRepository
 import com.linguaflow.app.core.data.ExerciseBankRepository
+import com.linguaflow.app.core.data.KidColors
+import com.linguaflow.app.core.data.NumberWords
 import com.linguaflow.app.core.model.Lesson
 import com.linguaflow.app.core.model.SrsCard
 import com.linguaflow.app.core.model.VisualType
@@ -34,7 +36,9 @@ object ExerciseEngine {
         HOMEWORK("homework", "📝", "Bài tập Phụ huynh giao", "Bộ câu hỏi tạo riêng từ danh sách từ ở trường"),
         PATHTEST("pathtest", "🏆", "Kiểm tra tổng kết", "16 câu tổng hợp toàn bộ lộ trình"),
         GUIDED("guided", "🌈", "Luyện tập", "Từ dễ đến khó, vừa sức với tuổi của bé"),
-        REVIEW("review", "🔁", "Ôn từ hay quên", "Ôn lại đúng những từ bé sắp quên hoặc hay nhầm")
+        REVIEW("review", "🔁", "Ôn từ hay quên", "Ôn lại đúng những từ bé sắp quên hoặc hay nhầm"),
+        NUMBER_HUNT("number_hunt", "🔢", "Nghe và tìm số", "Nghe đọc số rồi chọn đúng số"),
+        COLOR_HUNT("color_hunt", "🌈", "Nghe và tìm màu", "Nghe tên màu rồi chọn đúng màu")
     }
 
     enum class QKind {
@@ -223,6 +227,8 @@ object ExerciseEngine {
             Mode.STORY_SEQ -> buildStorySeqSession(6)
             Mode.HOMEWORK -> emptyList()
             Mode.STORY_COMP -> emptyList()
+            Mode.NUMBER_HUNT -> buildNumberHunt(100)
+            Mode.COLOR_HUNT -> buildColorHunt()
             Mode.PATHTEST -> emptyList()
             Mode.GUIDED -> buildGuidedSession(lesson, lesson.group, canSpeak = false, allLessons = allLessons)
             Mode.REVIEW -> emptyList()
@@ -346,7 +352,8 @@ object ExerciseEngine {
         val otherLessons = allLessons.filter { it.id != lesson.id && it.sceneTheme != lesson.sceneTheme }
             .ifEmpty { allLessons.filter { it.id != lesson.id } }
         val otherPool = otherLessons.flatMap { it.vocab }.filter { w ->
-            isVisualQuizSafe(w) && same.none { it.en.equals(w.en, ignoreCase = true) }
+            // Tranh "debug" vẽ con bọ rùa, dễ bị hiểu là con vật
+            isVisualQuizSafe(w) && w.visualSpec != "ART:debug" && same.none { it.en.equals(w.en, ignoreCase = true) }
         }.distinctBy { it.en.lowercase() }
         if (otherPool.isEmpty()) return emptyList()
 
@@ -410,6 +417,47 @@ object ExerciseEngine {
         }
         return qs.shuffled().take(20)
     }
+
+    private fun numberVocab(n: Int, british: Boolean) = VocabItem(
+        NumberWords.english(n, british), "", NumberWords.vietnamese(n), n.toString(), visualType = VisualType.PARAMETRIC, visualSpec = "NUMBER:$n"
+    )
+
+    /** Các số dễ nghe nhầm với [n]: thirteen/thirty, đảo hai chữ số, lệch một hàng. */
+    internal fun confusingNumbers(n: Int, max: Int): List<Int> {
+        val out = linkedSetOf<Int>()
+        if (n in 13..19) out += (n - 10) * 10
+        if (n in 30..90 && n % 10 == 0) out += n / 10 + 10
+        if (n in 10..99) out += n % 10 * 10 + n / 10
+        if (n >= 100) { out += n / 100 * 100 + n % 10 * 10 + n / 10 % 10; out += n % 100; out += n + 100; out += n - 100 }
+        out += listOf(n + 10, n - 10, n + 1, n - 1)
+        return out.filter { it in 1..max && it != n }
+    }
+
+    /** Nghe đọc số rồi chọn đúng số trong 4 số gần giống nhau. */
+    fun buildNumberHunt(max: Int, count: Int = 10, british: Boolean = false): List<Question> {
+        val top = max.coerceIn(10, 999)
+        val picked = linkedSetOf<Int>()
+        // Một nửa câu lấy số nhỏ, để phạm vi 1–999 không toàn số có ba chữ số.
+        while (picked.size < count.coerceAtMost(top)) picked += if (top > 100 && picked.size % 2 == 0) (11..99).random() else (1..top).random()
+        return picked.shuffled().map { n ->
+            val near = confusingNumbers(n, top).shuffled().take(2)
+            val others = generateSequence { (1..top).random() }.filter { it != n && it !in near }.distinct().take(3 - near.size).toList()
+            val target = numberVocab(n, british)
+            Question(QKind.LISTEN, target, ((near + others).map { numberVocab(it, british) } + target).shuffled())
+        }
+    }
+
+    /** Nghe tên màu rồi chọn đúng màu. Các màu trong một câu luôn khác nhau rõ ràng. */
+    fun buildColorHunt(count: Int = 10, pool: List<KidColors.KidColor> = KidColors.all): List<Question> = pool.shuffled().take(count).map { c ->
+        val picks = mutableListOf(c)
+        KidColors.all.filter { it in pool || pool.size < 8 }.shuffled().forEach { o ->
+            if (picks.size < 4 && picks.all { KidColors.distance(it, o) >= MIN_COLOR_DISTANCE }) picks += o
+        }
+        val options = picks.map { it.toVocab() }
+        Question(QKind.LISTEN, options.first(), options.shuffled())
+    }
+
+    private const val MIN_COLOR_DISTANCE = 190.0
 
     fun buildPathTest(lessonsInGroup: List<Lesson>): List<Question> {
         val pool = lessonsInGroup.flatMap { it.vocab }.distinctBy { it.en.lowercase() }

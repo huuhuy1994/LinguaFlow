@@ -5,9 +5,6 @@ import android.database.sqlite.SQLiteDatabase
 import com.linguaflow.app.core.engine.SpeechDiffEvaluator
 import com.linguaflow.app.core.model.DictEntry
 import com.linguaflow.app.core.model.VisualType
-import java.io.File
-import java.io.FileOutputStream
-import java.util.zip.GZIPInputStream
 
 /**
  * Nghĩa ngắn để làm đáp án cho bé: chỉ lấy nghĩa đầu tiên, bỏ ghi chú như "(động vật học)".
@@ -22,8 +19,7 @@ fun shortMeaning(vi: String): String {
 }
 
 object DictionaryDatabase {
-    private const val ASSET_GZ = "linguaflow_dict_100k.db.gz"
-    private const val DB_PREFIX = "linguaflow_dict"
+    const val ASSET_NAME = "linguaflow_dict_100k"
     private var db: SQLiteDatabase? = null
     @Volatile private var cachedCount: Int = -1
     @Volatile var isReady: Boolean = false
@@ -31,34 +27,8 @@ object DictionaryDatabase {
 
     @Synchronized
     fun ensureOpen(context: Context): SQLiteDatabase? {
-        db?.let { if (it.isOpen) { isReady = true; return it } }
-        return try {
-            val appCtx = context.applicationContext
-            // Tên tệp gắn với phiên bản ứng dụng: cập nhật app là nhận ngay dữ liệu mới, không dùng lại bản cũ.
-            val dbName = "${DB_PREFIX}_${AssetVersion.code(appCtx)}.db"
-            AssetVersion.deleteOldCopies(appCtx, DB_PREFIX, dbName)
-            val dbFile = appCtx.getDatabasePath(dbName)
-            if (!dbFile.exists() || dbFile.length() < 65_536L) {
-                dbFile.parentFile?.mkdirs()
-                val tmp = File(dbFile.parentFile, "$dbName.tmp")
-                appCtx.assets.open(ASSET_GZ).use { raw ->
-                    GZIPInputStream(raw).use { gz -> FileOutputStream(tmp).use { out -> gz.copyTo(out) } }
-                }
-                if (dbFile.exists()) dbFile.delete()
-                if (!tmp.renameTo(dbFile)) {
-                    tmp.copyTo(dbFile, overwrite = true)
-                    tmp.delete()
-                }
-            }
-            // CRITICAL ANDROID FIX: NO_LOCALIZED_COLLATORS prevents SQLiteReadOnlyDatabaseException on OPEN_READONLY!
-            val opened = SQLiteDatabase.openDatabase(
-                dbFile.path,
-                null,
-                SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS
-            )
-            db = opened; isReady = true
-            opened
-        } catch (_: Throwable) { null }
+        db?.let { if (it.isOpen) return it }
+        return PackedDatabase.open(context, ASSET_NAME, "SELECT id FROM entries LIMIT 1")?.also { db = it; isReady = true }
     }
 
     fun getTotalWordCount(context: Context): Int {

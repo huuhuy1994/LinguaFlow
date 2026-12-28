@@ -32,6 +32,13 @@ class SmartVisualCardView @JvmOverloads constructor(
     }
     private val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { textAlign = Paint.Align.CENTER }
     private val rect = RectF()
+    /** Lọc mịn khi thu nhỏ tranh, để viền không bị răng cưa trên máy thật. */
+    private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+
+    /** 0,2 là ô vuông bo góc; 0,5 là hình tròn. */
+    private var cornerShare = 0.20f
+
+    fun setCircle(): SmartVisualCardView { cornerShare = 0.46f; invalidate(); return this }
 
     fun bind(item: VocabItem, isDark: Boolean = false) = bind(item.visualType, item.visualSpec, item.emoji, isDark)
 
@@ -60,7 +67,7 @@ class SmartVisualCardView @JvmOverloads constructor(
 
         val pad = min(w, h) * 0.04f
         rect.set(pad, pad, w - pad, h - pad)
-        val r = min(w, h) * 0.20f
+        val r = min(w, h) * cornerShare
 
         val topC = if (darkMode) Color.parseColor("#2B3D70") else Color.WHITE
         val botC = if (darkMode) Color.parseColor("#22315C") else Color.parseColor("#F0F7FF")
@@ -86,7 +93,7 @@ class SmartVisualCardView @JvmOverloads constructor(
                 val clip = Path().apply { addRoundRect(rect, r, r, Path.Direction.CW) }
                 canvas.save()
                 canvas.clipPath(clip)
-                canvas.drawBitmap(webpBmp, null, rect, null)
+                canvas.drawBitmap(webpBmp, null, rect, bitmapPaint)
                 canvas.restore()
                 strokePaint.strokeWidth = maxOf(1.5f, min(w, h) * 0.022f)
                 strokePaint.color = if (darkMode) Color.argb(110, 255, 255, 255) else Color.argb(235, 255, 255, 255)
@@ -97,7 +104,7 @@ class SmartVisualCardView @JvmOverloads constructor(
             val vecBmp = ArtBitmapCache.getOrRenderVectorBitmap(artKey, size.toInt().coerceAtLeast(96))
             if (vecBmp != null) {
                 val dst = RectF(cx - size * 0.52f, cy - size * 0.52f, cx + size * 0.52f, cy + size * 0.52f)
-                canvas.drawBitmap(vecBmp, null, dst, null)
+                canvas.drawBitmap(vecBmp, null, dst, bitmapPaint)
                 return
             }
         }
@@ -246,9 +253,10 @@ class SmartVisualCardView @JvmOverloads constructor(
     private fun drawColorDroplet(canvas: Canvas, cx: Float, cy: Float, size: Float, hex: String) {
         val base = try { Color.parseColor(hex) } catch (_: Exception) { Color.parseColor("#3B82F6") }
         val r = size * 0.40f
-        fillPaint.shader = LinearGradient(cx - r, cy - r, cx + r, cy + r, lighten(base, 0.25f), darken(base, 0.22f), Shader.TileMode.CLAMP)
+        fillPaint.shader = LinearGradient(cx - r, cy - r, cx + r, cy + r, lighten(base, 0.10f), darken(base, 0.07f), Shader.TileMode.CLAMP)
+        // Chỉ đổ bóng rất nhẹ: đây là mẫu màu, bé phải thấy đúng màu đang học
         canvas.drawCircle(cx, cy, r, fillPaint); fillPaint.shader = null
-        fillPaint.color = Color.argb(160, 255, 255, 255)
+        fillPaint.color = Color.argb(120, 255, 255, 255)
         canvas.drawOval(cx - r * 0.55f, cy - r * 0.62f, cx - r * 0.05f, cy - r * 0.22f, fillPaint)
         strokePaint.color = if (darkMode) Color.argb(140, 255, 255, 255) else Color.argb(110, 30, 50, 90)
         strokePaint.strokeWidth = size * 0.035f
@@ -283,23 +291,34 @@ class SmartVisualCardView @JvmOverloads constructor(
         fillPaint.shader = null
     }
 
+    /** Thẻ số: nền màu tươi, chữ số to tô màu theo hàng trăm, chục, đơn vị và khối xếp bên dưới để thấy được số lượng. */
     private fun drawNumberCard(canvas: Canvas, cx: Float, cy: Float, size: Float, numStr: String) {
         val n = numStr.toIntOrNull()
-        textPaint.color = if (darkMode) Color.parseColor("#93C5FD") else Color.parseColor("#1D4ED8")
-        textPaint.textSize = if (numStr.length <= 2) size * 0.56f else size * 0.36f
-        val offsetY = if (n != null && n in 1..10) -size * 0.10f else 0f
+        val hue = NUMBER_COLORS[(if (n != null) n / 10 + n % 10 else numStr.sumOf { it.code }) % NUMBER_COLORS.size]
+        val r = min(width, height) * cornerShare
+        fillPaint.shader = null
+        fillPaint.color = Color.argb(if (darkMode) 70 else 38, Color.red(hue), Color.green(hue), Color.blue(hue))
+        canvas.drawRoundRect(rect, r, r, fillPaint)
+
+        val blocks = n != null && n in 1..100
+        textPaint.textSize = when { numStr.length <= 2 -> size * (if (blocks) 0.60f else 0.66f); numStr.length == 3 -> size * (if (blocks) 0.48f else 0.44f); else -> size * 0.32f }
         val fm = textPaint.fontMetrics
-        canvas.drawText(numStr, cx, cy + offsetY - (fm.ascent + fm.descent) / 2f, textPaint)
-        if (n != null && n in 1..10) {
-            fillPaint.shader = null; fillPaint.color = Color.parseColor("#10B981")
-            val dotR = size * 0.055f; val perRow = if (n <= 5) n else 5; val rows = if (n <= 5) 1 else 2; val gap = dotR * 2.8f
-            var drawn = 0
-            for (r in 0 until rows) {
-                val countInRow = min(perRow, n - drawn)
-                val startX = cx - ((countInRow - 1) * gap) / 2f
-                val y = cy + size * 0.26f + r * gap * 0.9f
-                for (c in 0 until countInRow) { canvas.drawCircle(startX + c * gap, y, dotR, fillPaint); drawn++ }
+        val ty = (if (blocks) cy - size * 0.24f else cy) - (fm.ascent + fm.descent) / 2f
+        if (n != null && n > 10) {
+            var x = cx - textPaint.measureText(numStr) / 2f
+            numStr.forEachIndexed { i, ch ->
+                val w = textPaint.measureText(ch.toString())
+                textPaint.color = NumberBlocks.digitColor(n, i, darkMode)
+                canvas.drawText(ch.toString(), x + w / 2f, ty, textPaint)
+                x += w
             }
+        } else {
+            textPaint.color = if (darkMode) NumberBlocks.lighten(hue) else hue
+            canvas.drawText(numStr, cx, ty, textPaint)
+        }
+        if (blocks) {
+            val half = size * 0.56f
+            NumberBlocks.upTo100(canvas, RectF(cx - half, cy + size * 0.06f, cx + half, cy + size * 0.58f), n!!, hue)
         }
     }
 
@@ -504,4 +523,8 @@ class SmartVisualCardView @JvmOverloads constructor(
         (Color.green(c) * (1f - f)).toInt().coerceIn(0, 255),
         (Color.blue(c) * (1f - f)).toInt().coerceIn(0, 255)
     )
+
+    private companion object {
+        val NUMBER_COLORS = listOf("#E5484D", "#2F80ED", "#12A150", "#8B5CF6", "#D6409F", "#0E9AA7", "#E8590C", "#3B5BDB", "#C2850C", "#7048E8").map { Color.parseColor(it) }
+    }
 }

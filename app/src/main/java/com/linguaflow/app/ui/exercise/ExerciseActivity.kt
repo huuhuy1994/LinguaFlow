@@ -31,6 +31,7 @@ import com.linguaflow.app.core.audio.GlassSoundSynth
 import com.linguaflow.app.core.audio.NativeSpeechEngine
 import com.linguaflow.app.core.data.CurriculumRepository
 import com.linguaflow.app.core.data.ExerciseBankRepository
+import com.linguaflow.app.core.data.KidColors
 import com.linguaflow.app.core.data.KidsTopicCatalog
 import com.linguaflow.app.core.data.LessonsDatabase
 import com.linguaflow.app.core.engine.ExerciseEngine
@@ -172,6 +173,8 @@ class ExerciseActivity : KidsActivity() {
             ExerciseEngine.Mode.STORY_SEQ -> ExerciseEngine.buildStorySeqSession(6)
             ExerciseEngine.Mode.HOMEWORK -> ExerciseEngine.buildHomeworkSession(ProfileManager.parentHomeworkWords)
             ExerciseEngine.Mode.REVIEW -> ExerciseEngine.buildReviewSession(ProfileManager.wordsToReview(), p.ageGroup)
+            ExerciseEngine.Mode.NUMBER_HUNT -> ExerciseEngine.buildNumberHunt(intent.getIntExtra("max", if (p.ageGroup == "4-6") 20 else 100), british = p.accentUk)
+            ExerciseEngine.Mode.COLOR_HUNT -> ExerciseEngine.buildColorHunt(pool = if (p.ageGroup == "4-6") KidColors.basic else KidColors.all)
             ExerciseEngine.Mode.STORY_COMP -> {
                 val sid = intent.getStringExtra("story_id")
                 val story = (if (!sid.isNullOrBlank()) ExerciseBankRepository.getStory(sid) else null)
@@ -240,7 +243,13 @@ class ExerciseActivity : KidsActivity() {
     private data class Prompt(val vi: String, val sub: String = "", val en: String? = null)
 
     private fun promptOf(q: ExerciseEngine.Question): Prompt = when (q.kind) {
-        QKind.LISTEN -> Prompt("Nghe rồi chọn tranh đúng nhé!", en = q.target.en)
+        QKind.LISTEN -> Prompt(
+            when (mode) {
+                ExerciseEngine.Mode.NUMBER_HUNT -> "Nghe rồi chọn số đúng nhé!"
+                ExerciseEngine.Mode.COLOR_HUNT -> "Nghe rồi chọn màu đúng nhé!"
+                else -> "Nghe rồi chọn tranh đúng nhé!"
+            }, en = q.target.en
+        )
         QKind.PIC -> Prompt("Đây là gì nhỉ? Chọn từ đúng nhé!")
         QKind.SITUATION -> Prompt("Từ nào hợp với câu này?", sub = "“${q.target.vi}”")
         QKind.MEAN -> Prompt("Từ này nghĩa là gì?", en = q.target.en)
@@ -821,7 +830,7 @@ class ExerciseActivity : KidsActivity() {
         q.matchLeft.forEachIndexed { idx, w ->
             val done = w.en in matchDoneSet; val sel = matchSelectedLeft == idx
             left.addView(TextView(this).apply {
-                text = w.en; textSize = 20f; kidsBold(); gravity = Gravity.CENTER; maxLines = 2
+                text = w.en; textSize = if (w.en.length > 9) 16.5f else 20f; kidsBold(); gravity = Gravity.CENTER; maxLines = 2
                 setTextColor(if (done || sel) Color.WHITE else palette.textPrimary)
                 background = when {
                     done -> GlassThemeEngine.greenButton(density, 20f)
@@ -941,7 +950,7 @@ class ExerciseActivity : KidsActivity() {
 
     private fun renderStorySeq(q: ExerciseEngine.Question, palette: GlassThemeEngine.Palette) {
         val art = (resources.displayMetrics.widthPixels - 2 * ui.sidePadding() - dp(16)) / 3 - dp(14)
-        val row = ui.row(bottom = dp(14))
+        val row = ui.equalRow(bottom = dp(14))
         q.seqShuffled.forEachIndexed { sIdx, raw ->
             val spec = raw.substringBefore("|"); val cap = raw.substringAfter("|").replaceFirst(Regex("^\\d+\\.\\s*"), "")
             val pos = seqBuilt.indexOf(sIdx)
@@ -949,7 +958,7 @@ class ExerciseActivity : KidsActivity() {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
                 background = if (pos >= 0) GlassThemeEngine.accentButton(palette, density, 20f) else GlassThemeEngine.candyCard(sIdx, palette, density, 20f)
                 setPadding(dp(6), dp(8), dp(6), dp(12))
-                layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f).apply { if (sIdx < 2) marginEnd = dp(8) }
+                layoutParams = ui.tileLp(isLast = sIdx == 2, gap = dp(8))
                 addView(ui.text(if (pos >= 0) "${pos + 1}" else "?", 26f, if (pos >= 0) Color.WHITE else GlassThemeEngine.candyPalette(sIdx, palette.isDark).titleInk))
                 addView(SmartVisualCardView(this@ExerciseActivity).apply { layoutParams = LinearLayout.LayoutParams(art, art); bindSpec(spec, "🎞️", palette.isDark) })
                 addView(ui.text(cap, 15f, if (pos >= 0) Color.WHITE else palette.textPrimary).apply { setPadding(0, dp(4), 0, 0) })
@@ -1051,7 +1060,7 @@ class ExerciseActivity : KidsActivity() {
             combo = 0
             GlassSoundSynth.play(GlassSoundSynth.Kind.WRONG)
         }
-        if (q.kind in VOCAB_KINDS) {
+        if (q.kind in VOCAB_KINDS && mode !in NO_REVIEW_MODES) {
             if (!firstTry) ProfileManager.enrollWordToSrs(q.target, q.fullSentence)
             ProfileManager.recordReviewAnswer(q.target.en, firstTry)
         } else ProfileManager.save()
@@ -1140,6 +1149,8 @@ class ExerciseActivity : KidsActivity() {
         val ALWAYS_READ_ALOUD = setOf(QKind.COUNT_COLOR, QKind.STORY_Q, QKind.PREPOSITION, QKind.CATEGORY_SORT, QKind.SITUATION)
         val SHOW_ANSWER_CARD = setOf(QKind.PIC, QKind.SITUATION, QKind.MEAN, QKind.SPELL, QKind.CLOZE, QKind.LISTEN, QKind.TF, QKind.SPEAK)
         val VOCAB_KINDS = setOf(QKind.PIC, QKind.SITUATION, QKind.LISTEN, QKind.MEAN, QKind.TF, QKind.SPELL, QKind.CLOZE)
-        val RETRY_MODES = setOf(ExerciseEngine.Mode.GUIDED, ExerciseEngine.Mode.REVIEW, ExerciseEngine.Mode.MIX, ExerciseEngine.Mode.LISTEN, ExerciseEngine.Mode.PIC)
+        val RETRY_MODES = setOf(ExerciseEngine.Mode.GUIDED, ExerciseEngine.Mode.REVIEW, ExerciseEngine.Mode.MIX, ExerciseEngine.Mode.LISTEN, ExerciseEngine.Mode.PIC, ExerciseEngine.Mode.NUMBER_HUNT, ExerciseEngine.Mode.COLOR_HUNT)
+        /** Số và màu có cả trăm câu ngẫu nhiên, không đưa vào thẻ ôn từ vựng. */
+        val NO_REVIEW_MODES = setOf(ExerciseEngine.Mode.NUMBER_HUNT, ExerciseEngine.Mode.COLOR_HUNT)
     }
 }

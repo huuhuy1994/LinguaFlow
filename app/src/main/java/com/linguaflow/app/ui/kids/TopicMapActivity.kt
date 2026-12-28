@@ -182,12 +182,13 @@ class TopicMapActivity : KidsActivity() {
                     setStroke(dp(if (isNext) 6 else 5), ringColor)
                 }
                 elevation = dp(if (isNext) 8 else 5).toFloat()
-                setPadding(dp(8), dp(8), dp(8), dp(8))
+                setPadding(dp(4), dp(4), dp(4), dp(4))
                 layoutParams = LinearLayout.LayoutParams(ringSize, ringSize).apply { bottomMargin = dp(6) }
             }
             if (preview != null) {
                 medalFrame.addView(SmartVisualCardView(this).apply {
                     layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+                    setCircle()
                     bind(preview, isDark = false)
                 })
             }

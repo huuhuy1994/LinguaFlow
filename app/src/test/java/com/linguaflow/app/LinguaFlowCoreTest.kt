@@ -50,8 +50,8 @@ class LinguaFlowCoreTest {
 
     @Test
     fun curriculumLoadsAll110BaseLessonsAnd1400PlusKidsWords() {
-        assertEquals(163, CurriculumRepository.getAllLessons().size)
-        assertEquals(86, CurriculumRepository.getLessonsByGroup("4-6").size)
+        assertEquals(164, CurriculumRepository.getAllLessons().size)
+        assertEquals(87, CurriculumRepository.getLessonsByGroup("4-6").size)
         assertEquals(48, CurriculumRepository.getLessonsByGroup("7-10").size)
         assertEquals(29, CurriculumRepository.getLessonsByGroup("basic").size)
         assertTrue(CurriculumRepository.getAllDictionary().size >= 1400)
@@ -110,7 +110,7 @@ class LinguaFlowCoreTest {
         assertEquals(100, exact.accuracyPercent)
         assertTrue(exact.passed)
 
-        assertEquals(90200, InAppUpdateManager.parseVersionCodeFromTag("v9.2.0"))
+        assertEquals(90300, InAppUpdateManager.parseVersionCodeFromTag("v9.3.0"))
         val helloLesson = CurriculumRepository.getLesson("hello")!!
         assertFalse("Hello lesson should now have full picture art", helloLesson.isAbstractLesson)
         assertEquals("ART:hello", helloLesson.vocab.first { it.en == "hello" }.visualSpec)
@@ -197,7 +197,7 @@ class LinguaFlowCoreTest {
 
         // 4. Verify all 120 lessons in KidsTopicCatalog exist and nextUncompletedLesson works cleanly
         val catalogIds = KidsTopicCatalog.clusters.flatMap { it.lessonIds }.distinct()
-        assertEquals(133, catalogIds.size)
+        assertEquals(134, catalogIds.size)
         catalogIds.forEach { id -> assertNotNull("Missing catalog lesson: $id", CurriculumRepository.getLesson(id)) }
         assertNotNull(KidsTopicCatalog.nextUncompletedLesson(emptySet(), "4-6"))
         assertNotNull(KidsTopicCatalog.randomOtherKidLesson("hello"))
@@ -307,5 +307,42 @@ class LinguaFlowCoreTest {
         assertEquals("xem thường, coi khinh", com.linguaflow.app.core.data.shortMeaning("xem thường, coi khinh, khinh miệt"))
         assertEquals("quá khứ của “go”: đi", com.linguaflow.app.core.data.shortMeaning("quá khứ của “go”: đi"))
         assertEquals("quả táo", com.linguaflow.app.core.data.shortMeaning("quả táo"))
+    }
+
+    @Test
+    fun numbersAreReadCorrectlyInBothLanguages() {
+        val nw = com.linguaflow.app.core.data.NumberWords
+        assertEquals("zero", nw.english(0)); assertEquals("thirteen", nw.english(13)); assertEquals("forty", nw.english(40)); assertEquals("ninety-nine", nw.english(99))
+        assertEquals("one hundred", nw.english(100)); assertEquals("one hundred five", nw.english(105)); assertEquals("one hundred and five", nw.english(105, british = true))
+        assertEquals("nine hundred ninety-nine", nw.english(999)); assertEquals("three hundred and forty-two", nw.english(342, british = true))
+        assertEquals("không", nw.vietnamese(0)); assertEquals("mười", nw.vietnamese(10)); assertEquals("mười một", nw.vietnamese(11)); assertEquals("mười lăm", nw.vietnamese(15))
+        assertEquals("hai mươi mốt", nw.vietnamese(21)); assertEquals("năm mươi lăm", nw.vietnamese(55)); assertEquals("một trăm linh năm", nw.vietnamese(105))
+        assertEquals("một trăm", nw.vietnamese(100)); assertEquals("một trăm mười một", nw.vietnamese(111)); assertEquals("chín trăm chín mươi chín", nw.vietnamese(999))
+        assertEquals("Không số nào đọc trùng nhau", 1000, (0..999).map { nw.english(it) }.toSet().size)
+        assertEquals(1000, (0..999).map { nw.vietnamese(it) }.toSet().size)
+    }
+
+    @Test
+    fun numberAndColorHuntAlwaysHaveFourDifferentChoicesAndOneAnswer() {
+        repeat(60) {
+            for (max in listOf(20, 99, 100, 999)) {
+                val qs = ExerciseEngine.buildNumberHunt(max)
+                assertEquals(10, qs.size)
+                assertEquals("Các câu không lặp số", 10, qs.map { it.target.en }.toSet().size)
+                qs.forEach { q ->
+                    assertEquals(4, q.options.map { it.visualSpec }.toSet().size)
+                    assertEquals(1, q.options.count { it.en == q.target.en })
+                    assertTrue(q.options.all { it.visualSpec.removePrefix("NUMBER:").toInt() in 1..max })
+                }
+            }
+            for (pool in listOf(com.linguaflow.app.core.data.KidColors.all, com.linguaflow.app.core.data.KidColors.basic)) {
+                ExerciseEngine.buildColorHunt(pool = pool).forEach { q ->
+                    assertEquals("Câu hỏi màu ${q.target.en} thiếu lựa chọn", 4, q.options.map { it.en }.toSet().size)
+                    assertEquals(1, q.options.count { it.en == q.target.en })
+                }
+            }
+        }
+        val names = com.linguaflow.app.core.data.KidColors.all
+        assertEquals(names.size, names.map { it.en }.toSet().size); assertEquals(names.size, names.map { it.hex }.toSet().size)
     }
 }

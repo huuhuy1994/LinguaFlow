@@ -63,12 +63,12 @@ class StickerWardrobeActivity : KidsActivity() {
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 18f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
         val topBar = findViewById<LinearLayout>(R.id.shell_top_bar)
-        findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = "Vườn Thú Cưng"; setTextColor(palette.textPrimary) }
+        findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = "Vườn thú cưng"; setTextColor(palette.textPrimary) }
         topBar.findViewWithTag<TextView>("top_star_pill")?.let { topBar.removeView(it) }
         topBar.addView(TextView(this).apply {
             tag = "top_star_pill"
             text = "⭐ ${p.starsBank} · ${p.petXp} XP"
-            textSize = 14.5f; kidsBold(); setTextColor(Color.parseColor("#92400E"))
+            textSize = 14.5f; kidsBold(); setTextColor(GlassThemeEngine.candyPalette(2, palette.isDark).titleInk)
             background = GlassThemeEngine.candyCard(2, palette, density, 14f)
             setPadding(dp(10), dp(5), dp(10), dp(6))
         })
@@ -132,6 +132,7 @@ class StickerWardrobeActivity : KidsActivity() {
         }
         val petArt = SmartVisualCardView(this).apply {
             layoutParams = LinearLayout.LayoutParams(petArtSize, petArtSize)
+            setCircle()
             bindSpec(petArtSpec, "🐱", false)
         }
         robot.setOnClickListener { robot.bounceCheer(); GlassSoundSynth.play(GlassSoundSynth.Kind.POP) }
@@ -152,15 +153,14 @@ class StickerWardrobeActivity : KidsActivity() {
         })
 
         // 4-Stage Visual Pet Evolution Bar (Trứng Thần -> Bé Sơ Sinh -> Bạn Đồng Hành -> Siêu Thú Cưng 👑)
-        val evoRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
+        val evoRow = com.linguaflow.app.ui.common.EqualRow(this).apply {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
         }
         val stages = listOf(
             Triple(0, "Trứng", "ART:egg"),
             Triple(1, "Sơ sinh", curPet.third),
             Triple(2, "Bạn nhỏ", curPet.third),
-            Triple(3, "Siêu thú 👑", curPet.third)
+            Triple(3, "Siêu thú", curPet.third)
         )
         stages.forEachIndexed { idx, (stIdx, stLbl, stArt) ->
             val reached = evoStageIdx >= stIdx
@@ -185,7 +185,7 @@ class StickerWardrobeActivity : KidsActivity() {
                 evoRow.addView(TextView(this).apply {
                     text = "→"; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER
                     setTextColor(Color.parseColor("#64748B"))
-                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT).apply {
+                    layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
                         marginEnd = dp(3)
                     }
                 })
@@ -266,7 +266,7 @@ class StickerWardrobeActivity : KidsActivity() {
 
         // Launch Creative Sticker Scene Storyteller!
         container.addView(TextView(this).apply {
-            text = "Sáng tạo Cảnh Sticker Kể Chuyện ✨"
+            text = "Dán hình kể chuyện"
             textSize = 16f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
             background = GlassThemeEngine.pinkButton(density, 20f)
             setPadding(dp(16), dp(14), dp(16), dp(16))
@@ -280,8 +280,8 @@ class StickerWardrobeActivity : KidsActivity() {
 
         // 2. Robot 3D Porcelain Color Customizer + 3D Accessories
         val wardCard = makeCard(palette)
-        wardCard.addView(makeTitle("Xưởng Đổi Màu & Phụ Kiện Robot 3D", palette, 16.5f))
-        wardCard.addView(makeSub("Chạm để đổi màu vỏ sứ 3D cho Robot Lingua (Miễn phí!):", palette, 12.5f))
+        wardCard.addView(makeTitle("Tủ đồ của Lingua", palette, 16.5f))
+        wardCard.addView(makeSub("Chạm một màu để đổi màu cho Lingua", palette, 12.5f))
 
         val colorRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -319,15 +319,11 @@ class StickerWardrobeActivity : KidsActivity() {
                 background = GlassThemeEngine.glassCard(palette, density, 16f); setPadding(dp(12), dp(10), dp(12), dp(12))
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }
             }
-            val accArt = when (acc.id) {
-                "crown" -> "ART:crown"
-                "wings" -> "ART:butterfly"
-                "glasses" -> "ART:glasses"
-                "hat" -> "ART:hat"
-                "cape" -> "ART:cape"
-                else -> "ART:star"
-            }
-            row.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(44), dp(44)).apply { marginEnd = dp(10) }; bindSpec(accArt, acc.emoji, palette.isDark) })
+            // Xem trước chính robot đang mặc món đồ, bé nhìn là biết chọn gì
+            row.addView(RobotMascotView(this).apply {
+                layoutParams = LinearLayout.LayoutParams(dp(72), dp(76)).apply { marginEnd = dp(10) }
+                setShowPedestal(false); setRobotColor(p.robotColorId); setAccessory(acc.id); setStill()
+            })
             val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
             col.addView(makeTitle(acc.nameVi, palette, 15f))
             col.addView(makeSub(acc.description, palette, 12.5f))
@@ -362,12 +358,11 @@ class StickerWardrobeActivity : KidsActivity() {
         val albumCard = makeCard(palette)
         val kidLessons = KidsTopicCatalog.clusters.flatMap { it.lessonIds }.distinct().mapNotNull { CurriculumRepository.getLesson(it) }
         val unlockedCount = kidLessons.count { p.unlockedStickers.contains(it.id) || p.completedLessons.contains(it.id) }
-        albumCard.addView(makeTitle("Bộ sưu tập Sticker 2.5D ($unlockedCount/${kidLessons.size})", palette, 16.5f))
-        albumCard.addView(makeSub("Hoàn thành mỗi bài học để mở khóa nhãn dán tranh 2.5D lấp lánh!", palette, 12.5f))
+        albumCard.addView(makeTitle("Nhãn dán của bé: $unlockedCount trên ${kidLessons.size}", palette, 16.5f))
+        albumCard.addView(makeSub("Học xong một bài là được thêm một nhãn dán", palette, 12.5f))
 
         kidLessons.chunked(3).forEach { rowItems ->
-            val r = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
+            val r = com.linguaflow.app.ui.common.EqualRow(this).apply {
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }
             }
             rowItems.forEachIndexed { cIdx, l ->
@@ -376,16 +371,24 @@ class StickerWardrobeActivity : KidsActivity() {
                 val slot = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
                     background = if (got) GlassThemeEngine.candyCard(2, palette, density, 14f) else GlassThemeEngine.glassCard(palette, density, 14f)
-                    alpha = if (got) 1f else 0.48f
                     setPadding(dp(4), dp(8), dp(4), dp(8))
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply { if (cIdx < 2) marginEnd = dp(8) }
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (cIdx < 2) marginEnd = dp(8) }
                 }
                 if (got && firstV != null) {
                     slot.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(76), dp(76)); bind(firstV, palette.isDark) })
                 } else {
-                    slot.addView(KidsUiIconView(this).apply {
-                        layoutParams = LinearLayout.LayoutParams(dp(42), dp(42)).apply { topMargin = dp(6); bottomMargin = dp(6) }
-                        setIcon("lock", Color.parseColor("#CBD5E1"), Color.parseColor("#64748B"), true)
+                    // Chưa có thì vẫn hé tranh mờ sau ổ khóa, để bé biết học bài nào sẽ được nhãn dán gì
+                    slot.addView(FrameLayout(this).apply {
+                        layoutParams = LinearLayout.LayoutParams(dp(76), dp(76))
+                        if (firstV != null) addView(SmartVisualCardView(this@StickerWardrobeActivity).apply {
+                            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
+                            alpha = 0.30f
+                            bind(firstV, palette.isDark)
+                        })
+                        addView(KidsUiIconView(this@StickerWardrobeActivity).apply {
+                            layoutParams = FrameLayout.LayoutParams(dp(36), dp(36), Gravity.CENTER)
+                            setIcon("lock", Color.parseColor("#94A3B8"), Color.WHITE, true)
+                        })
                     })
                 }
                 slot.addView(TextView(this).apply {

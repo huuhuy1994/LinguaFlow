@@ -78,6 +78,8 @@
         <activity android:name=".ui.lesson.LessonActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
         <activity android:name=".ui.exercise.ExerciseActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" android:windowSoftInputMode="adjustResize" />
         <activity android:name=".ui.srs.FlashcardSrsActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
+        <activity android:name=".ui.kids.NumberExplorerActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
+        <activity android:name=".ui.kids.ColorPaletteActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
         <activity android:name=".ui.kids.BubblePopActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
         <activity android:name=".ui.kids.TopicMapActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
         <activity android:name=".ui.kids.InteractiveMiniLabActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />

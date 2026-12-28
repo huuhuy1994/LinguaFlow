@@ -32,6 +32,8 @@ abstract class KidsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Không cho Android hiện danh sách số điện thoại, mật khẩu đã lưu đè lên màn hình của bé.
+        window.decorView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         if (resources.configuration.smallestScreenWidthDp < TABLET_MIN_WIDTH_DP) {
             try { requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_PORTRAIT } catch (_: Throwable) {}
         }

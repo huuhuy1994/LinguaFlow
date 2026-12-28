@@ -1,12 +1,20 @@
-# LinguaFlow Kids v9.2.0
+# LinguaFlow Kids v9.3.0
 
-Ứng dụng Android học tiếng Anh cho trẻ em Việt Nam. Phiên bản `9.2.0` (`versionCode = 90200`), giữ nguyên `applicationId = com.linguaflow.app` và khóa ký `app/linguaflow-signing.jks`, nên cài đè lên bản cũ không mất sao hay tiến độ của bé.
+Ứng dụng Android học tiếng Anh cho trẻ em Việt Nam. Phiên bản `9.3.0` (`versionCode = 90300`), giữ nguyên `applicationId = com.linguaflow.app` và khóa ký `app/linguaflow-signing.jks`, nên cài đè lên bản cũ không mất sao hay tiến độ của bé.
 
 ## Tạo file APK
 
 1. Đưa mã nguồn này lên nhánh `main`. GitHub Actions tự chạy kiểm thử rồi tạo APK đã ký.
 2. Vào tab **Actions**, mở lần chạy mới nhất, tải `LinguaFlow-Kids-v9-APK`.
-3. Muốn nút "Kiểm tra & Cài đè bản mới" trong ứng dụng thấy bản này, tạo tag `v9.2.0` để GitHub đăng thành Release.
+3. Muốn nút "Kiểm tra & Cài đè bản mới" trong ứng dụng thấy bản này, tạo tag `v9.3.0` để GitHub đăng thành Release.
+
+## Mới trong 9.3.0
+
+- Sửa hàng ô ở tab Học và tab Chơi bị ép dẹt trên máy thật (`ui/common/EqualRow.kt`).
+- Sửa từ điển và kho bài không mở được trên máy thật: Gradle tự giải nén tệp `.gz` trong assets và bỏ đuôi khi đóng gói, còn mã cũ chỉ tìm tên có đuôi `.gz` (`core/data/PackedDatabase.kt`). Cài đặt, mục Phiên bản, cho biết dữ liệu có mở được không.
+- Khóa phụ huynh có bàn số riêng, không gọi bàn phím của máy.
+- Khám phá số 1–999, bảng 28 màu, trò nghe và tìm số, nghe và tìm màu, bài "Thêm nhiều xe".
+- Thẻ số có khối đếm. Phụ kiện của robot khớp với đầu ở mọi tư thế.
 
 ## Giao diện cho bé
 
@@ -42,9 +50,11 @@
 | Tạo câu hỏi | `core/engine/ExerciseEngine.kt` |
 | Bộ đọc dùng chung | `core/audio/TtsHub.kt` |
 | Tính giờ học | `core/session/ScreenTimeTracker.kt` |
+| Khám phá số, bảng màu | `ui/kids/NumberExplorerActivity.kt`, `ui/kids/ColorPaletteActivity.kt` |
+| Mở cơ sở dữ liệu đóng gói | `core/data/PackedDatabase.kt` |
 | Hồ sơ, sao, lịch ôn | `core/profile/ProfileManager.kt` |
 
-Dữ liệu: 1.050 bài học, từ điển khoảng 102.000 từ, 546 tranh, dùng được khi không có mạng.
+Dữ liệu: 1.051 bài học, từ điển khoảng 102.000 từ, 546 tranh, dùng được khi không có mạng.
 
 Dựng lại từ điển: `python3 scripts/build_dict_100k_db.py` (thêm `--fetch-online` để lấy lại từ nguồn).
 

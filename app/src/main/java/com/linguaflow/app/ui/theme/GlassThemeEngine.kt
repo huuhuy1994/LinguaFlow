@@ -41,11 +41,11 @@ object GlassThemeEngine {
     )
 
     val presetNames = listOf(
-        "Kids Storybook Sáng (Mặc định)",
-        "Porcelain Ice Sáng",
-        "Glacier Sky Xanh",
-        "Obsidian Night (Tối)",
-        "Aurora Lavender"
+        "Truyện tranh",
+        "Trắng sứ",
+        "Xanh trời",
+        "Đêm",
+        "Tím nhạt"
     )
 
     /**

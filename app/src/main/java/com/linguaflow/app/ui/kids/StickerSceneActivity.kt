@@ -6,9 +6,10 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
 import android.view.MotionEvent
 import android.widget.FrameLayout
-import android.widget.HorizontalScrollView
+
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.linguaflow.app.ui.common.KidsActivity
@@ -120,7 +121,7 @@ class StickerSceneActivity : KidsActivity() {
         rootLayout.setBackgroundColor(Color.TRANSPARENT)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 18f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, true)
-        findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = "Sáng tạo Cảnh Sticker ✨"; setTextColor(palette.textPrimary) }
+        findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = "Dán hình kể chuyện"; setTextColor(palette.textPrimary) }
 
         container.removeAllViews()
 
@@ -160,7 +161,7 @@ class StickerSceneActivity : KidsActivity() {
 
         // Storybook Speech Bubble with Bottom Pointer Tail (Matches Sketch!)
         val storyTv = TextView(this).apply {
-            text = "Chạm hoặc kéo Sticker vào cảnh nhé! 🔊"
+            text = "Dán hình vào đây rồi kéo nhé! 🔊"
             textSize = 14.5f; kidsBold()
             setTextColor(Color.parseColor("#1E293B"))
             background = SpeechBubbleDrawable(Color.argb(245, 255, 255, 255), Color.parseColor("#93C5FD"), 14f * density, tailOnLeft = false)
@@ -271,7 +272,7 @@ class StickerSceneActivity : KidsActivity() {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
         }
         trayCard.addView(TextView(this).apply {
-            text = "Chạm Sticker bên dưới để dán vào cảnh:"
+            text = "Chạm một hình để dán vào cảnh"
             textSize = 14.5f; kidsBold(); setTextColor(palette.textPrimary)
             setPadding(0, 0, 0, dp(8))
         })
@@ -283,8 +284,9 @@ class StickerSceneActivity : KidsActivity() {
             .mapNotNull { CurriculumRepository.getLesson(it) }
             .take(24)
 
-        val hTray = HorizontalScrollView(this).apply { isHorizontalScrollBarEnabled = false }
-        val trayRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
+        val ui = com.linguaflow.app.ui.common.KidsUi(this)
+        val cols = if (ui.columns >= 3) 6 else 4
+        val stickers = mutableListOf<View>()
         for (l in unlockedLessons) {
             val v = l.vocab.firstOrNull { it.visualSpec.startsWith("ART:") } ?: continue
             val ak = v.visualSpec.removePrefix("ART:").substringBefore(":")
@@ -292,8 +294,7 @@ class StickerSceneActivity : KidsActivity() {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
                 background = GlassThemeEngine.candyCard(0, palette, density, 14f)
                 setPadding(dp(6), dp(6), dp(6), dp(6))
-                layoutParams = LinearLayout.LayoutParams(dp(68), LinearLayout.LayoutParams.WRAP_CONTENT).apply { marginEnd = dp(8) }
-                GlassTouchHelper.attachSpring(this)
+                                GlassTouchHelper.attachSpring(this)
                 setOnClickListener {
                     if (placed.size >= 14) placed.removeAt(0)
                     val rx = (0.15f + (placed.size % 4) * 0.20f).coerceIn(0.1f, 0.8f)
@@ -304,12 +305,16 @@ class StickerSceneActivity : KidsActivity() {
                     postRender()
                 }
             }
-            itemBox.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(52), dp(52)); bind(v, palette.isDark) })
-            itemBox.addView(TextView(this).apply { text = v.en; textSize = 14.5f; kidsBold(); setTextColor(palette.textPrimary); maxLines = 1 })
-            trayRow.addView(itemBox)
+            itemBox.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(ui.sized(62), ui.sized(62)); bind(v, palette.isDark) })
+            itemBox.addView(ui.text(v.en, 14.5f, palette.textPrimary).apply { maxLines = 2 })
+            stickers.add(itemBox)
         }
-        hTray.addView(trayRow)
-        trayCard.addView(hTray)
+        stickers.chunked(cols).forEach { group ->
+            val row = ui.equalRow(bottom = dp(8))
+            group.forEachIndexed { i, box -> row.addView(box, ui.tileLp(isLast = i == cols - 1, gap = dp(6))) }
+            for (i in group.size until cols) row.addView(ui.emptyTile(isLast = i == cols - 1, gap = dp(6)))
+            trayCard.addView(row)
+        }
         container.addView(trayCard)
     }
 }

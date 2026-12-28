@@ -72,7 +72,7 @@ object KidsTopicCatalog {
             miniLabId = null,
             miniLabLabel = null,
             lessonIds = listOf(
-                "traffic_safety", "traffic_roads", "traffic_special", "vehicles", "town", "directions",
+                "traffic_safety", "traffic_roads", "traffic_special", "vehicles", "vehicles_more", "town", "directions",
                 "fruits", "fruits_tropical", "vegetables", "food", "treats_drinks", "icecream", "cooking", "kitchen_fun",
                 "home", "home_furniture", "clothes", "clothes_more", "hygiene", "routine",
                 "school", "school_tools", "library", "toys", "toys_more", "grocery", "bath_time"

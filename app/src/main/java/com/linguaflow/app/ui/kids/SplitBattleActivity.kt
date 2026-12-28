@@ -169,7 +169,7 @@ class SplitBattleActivity : KidsActivity() {
         val screenHdp = resources.displayMetrics.heightPixels / density
         val screenWdp = resources.displayMetrics.widthPixels / density
         val fs = resources.configuration.fontScale
-        val byHeight = ((screenHdp - 105f) / 2f - 18f - 21f * fs) / 2f - 30f - 23f * fs
+        val byHeight = ((screenHdp - 105f) / 2f - 18f - 21f * fs) / 2f - 32f - 27f * fs
         val byWidth = (screenWdp - 34f) / 2f - 24f
         val artDp = minOf(byHeight, byWidth).toInt().coerceIn(48, 190)
 
@@ -218,7 +218,7 @@ class SplitBattleActivity : KidsActivity() {
         }
         midCol.addView(TextView(this).apply {
             text = target?.en?.uppercase() ?: ""
-            textSize = if ((target?.en?.length ?: 0) > 7) 15f else 18.5f; kidsBold()
+            textSize = (target?.en?.length ?: 0).let { if (it > 9) 12.5f else if (it > 7) 15f else 18.5f }; kidsBold()
             setTextColor(Color.parseColor(if (palette.isDark) "#7DD3FC" else "#1D4ED8"))
             gravity = Gravity.CENTER; maxLines = 1
         })

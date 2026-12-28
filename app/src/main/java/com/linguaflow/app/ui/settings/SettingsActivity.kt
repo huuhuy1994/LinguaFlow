@@ -17,6 +17,9 @@ import com.linguaflow.app.R
 import com.linguaflow.app.core.audio.GlassSoundSynth
 import com.linguaflow.app.core.backup.BackupManager
 import com.linguaflow.app.core.notify.StreakReminderWorker
+import com.linguaflow.app.core.data.DictionaryDatabase
+import com.linguaflow.app.core.data.LessonsDatabase
+import com.linguaflow.app.core.data.PackedDatabase
 import com.linguaflow.app.core.profile.ProfileManager
 import com.linguaflow.app.core.update.InAppUpdateManager
 import android.content.Intent
@@ -62,6 +65,9 @@ class SettingsActivity : KidsActivity() {
         findViewById<KidsUiIconView>(R.id.shell_btn_back).apply { GlassTouchHelper.attachSpring(this) }.setOnClickListener { finish() }
         render()
     }
+
+    private var showAdvanced = false
+    private val ui by lazy { com.linguaflow.app.ui.common.KidsUi(this) }
 
     private fun postRender() { container.post { if (!isFinishing && !isDestroyed) render() } }
 
@@ -109,27 +115,27 @@ class SettingsActivity : KidsActivity() {
         profCard.addView(ageRow)
         profCard.addView(Switch(this).apply {
             text = "Khóa phụ huynh và giao diện cho bé"
-            isChecked = p.kidsUiEnabled; setTextColor(palette.textPrimary); setPadding(0, dp(10), 0, dp(4))
+            isChecked = p.kidsUiEnabled; setTextColor(palette.textPrimary); textSize = 16f; minimumHeight = dp(46); setPadding(0, dp(6), 0, dp(2))
             setOnCheckedChangeListener { _, checked -> p.kidsUiEnabled = checked; ProfileManager.save() }
         })
         profCard.addView(Switch(this).apply {
             text = "Đọc lời hướng dẫn bằng tiếng Việt"
-            isChecked = ProfileManager.kidVoiceGuideEnabled; setTextColor(palette.textPrimary); setPadding(0, dp(4), 0, dp(4))
+            isChecked = ProfileManager.kidVoiceGuideEnabled; setTextColor(palette.textPrimary); textSize = 16f; minimumHeight = dp(46); setPadding(0, dp(2), 0, dp(2))
             setOnCheckedChangeListener { _, checked -> ProfileManager.kidVoiceGuideEnabled = checked; ProfileManager.save() }
         })
         profCard.addView(Switch(this).apply {
             text = "Giọng Anh – Anh (tắt là giọng Mỹ)"
-            isChecked = p.accentUk; setTextColor(palette.textPrimary); setPadding(0, dp(4), 0, dp(4))
+            isChecked = p.accentUk; setTextColor(palette.textPrimary); textSize = 16f; minimumHeight = dp(46); setPadding(0, dp(2), 0, dp(2))
             setOnCheckedChangeListener { _, checked -> p.accentUk = checked; ProfileManager.save() }
         })
         profCard.addView(Switch(this).apply {
             text = "Âm thanh khi trả lời đúng, sai"
-            isChecked = ProfileManager.soundEnabled; setTextColor(palette.textPrimary); setPadding(0, dp(4), 0, dp(4))
+            isChecked = ProfileManager.soundEnabled; setTextColor(palette.textPrimary); textSize = 16f; minimumHeight = dp(46); setPadding(0, dp(2), 0, dp(2))
             setOnCheckedChangeListener { _, checked -> ProfileManager.soundEnabled = checked; ProfileManager.save() }
         })
         profCard.addView(Switch(this).apply {
             text = "Nhắc học hằng ngày lúc ${"%02d:%02d".format(ProfileManager.reminderHour, ProfileManager.reminderMinute)}"
-            isChecked = ProfileManager.reminderEnabled; setTextColor(palette.textPrimary); setPadding(0, dp(4), 0, dp(4))
+            isChecked = ProfileManager.reminderEnabled; setTextColor(palette.textPrimary); textSize = 16f; minimumHeight = dp(46); setPadding(0, dp(2), 0, dp(2))
             setOnCheckedChangeListener { _, checked ->
                 if (checked && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                         ContextCompat.checkSelfPermission(this@SettingsActivity, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
@@ -169,21 +175,26 @@ class SettingsActivity : KidsActivity() {
         themeCard.addView(modeRow)
 
         themeCard.addView(makeSub("Tông màu:", palette, 14.5f).apply { setPadding(0, dp(10), 0, dp(4)) })
-        GlassThemeEngine.presetNames.forEachIndexed { idx, name ->
-            val sel = ProfileManager.glassPreset == idx
-            themeCard.addView(TextView(this).apply {
-                text = if (sel) "✓ $name" else name; textSize = 14.5f; kidsBold()
-                setTextColor(if (sel) Color.WHITE else palette.textPrimary)
-                background = if (sel) GlassThemeEngine.accentButton(palette, density, 12f) else GlassThemeEngine.glassCard(palette, density, 12f)
-                setPadding(dp(12), dp(9), dp(12), dp(9))
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(5) }
-                setOnClickListener { ProfileManager.glassPreset = idx; ProfileManager.themeMode = if (idx == 3) 2 else 1; ProfileManager.save(); postRender() }
-            })
+        val presets = GlassThemeEngine.presetNames.withIndex().toList()
+        presets.chunked(2).forEach { pair ->
+            val row = ui.equalRow().apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(6) }
+            pair.forEachIndexed { col, (idx, name) ->
+                val sel = ProfileManager.glassPreset == idx
+                row.addView(TextView(this).apply {
+                    text = if (sel) "✓ $name" else name; textSize = 15f; kidsBold(); gravity = Gravity.CENTER
+                    setTextColor(if (sel) Color.WHITE else palette.textPrimary)
+                    background = if (sel) GlassThemeEngine.accentButton(palette, density, 14f) else GlassThemeEngine.glassCard(palette, density, 14f)
+                    setPadding(dp(8), dp(10), dp(8), dp(13))
+                    setOnClickListener { ProfileManager.glassPreset = idx; ProfileManager.themeMode = if (idx == 3) 2 else 1; ProfileManager.save(); postRender() }
+                }, ui.tileLp(isLast = col == 1, gap = dp(8)))
+            }
+            if (pair.size == 1) row.addView(ui.emptyTile(isLast = true))
+            themeCard.addView(row)
         }
 
         themeCard.addView(Switch(this).apply {
             text = "Rung nhẹ khi chạm nút"
-            isChecked = ProfileManager.hapticEnabled; setTextColor(palette.textPrimary); setPadding(0, dp(10), 0, dp(4))
+            isChecked = ProfileManager.hapticEnabled; setTextColor(palette.textPrimary); textSize = 16f; minimumHeight = dp(46); setPadding(0, dp(6), 0, dp(2))
             setOnCheckedChangeListener { _, checked -> ProfileManager.hapticEnabled = checked; ProfileManager.save() }
         })
         val tvSpd = makeSub("Tốc độ đọc tiếng Anh: ${"%.2f".format(p.speechRate)}x", palette, 15f).apply { setPadding(0, dp(6), 0, dp(2)) }
@@ -202,9 +213,9 @@ class SettingsActivity : KidsActivity() {
         container.addView(themeCard)
 
         val iconCard = makeCard(palette)
-        iconCard.addView(makeTitle("🎨 Đổi Biểu tượng Ứng dụng (ColorOS 17)", palette, 16.5f))
-        iconCard.addView(makeSub("Mặc định: Icon 1 (ColorOS 17 Fresh). Chạm để đổi tức thì giữa 3 phong cách ngoài màn hình chính:", palette, 14.5f))
-        val iconRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) } }
+        iconCard.addView(makeTitle("Biểu tượng ứng dụng", palette, 16.5f))
+        iconCard.addView(makeSub("Chạm để đổi hình ở màn hình chính của máy. Máy có thể mất vài giây để cập nhật.", palette, 14.5f))
+        val iconRow = ui.equalRow().apply { (layoutParams as LinearLayout.LayoutParams).topMargin = dp(10) }
         val previewDrawables = mapOf(AppIconSwitcher.IconStyle.FRESH to R.drawable.ic_app_fresh, AppIconSwitcher.IconStyle.CERAMIC to R.drawable.ic_app_ceramic, AppIconSwitcher.IconStyle.SLATE to R.drawable.ic_app_slate)
         AppIconSwitcher.IconStyle.entries.forEachIndexed { idx, style ->
             val sel = ProfileManager.appIconStyle == style.id
@@ -218,35 +229,27 @@ class SettingsActivity : KidsActivity() {
                     Toast.makeText(this@SettingsActivity, "Đã đổi biểu tượng sang ${style.labelVi}!", Toast.LENGTH_LONG).show(); postRender()
                 }
             }
-            col.addView(ImageView(this).apply { setImageResource(previewDrawables[style] ?: R.drawable.ic_app_fresh); layoutParams = LinearLayout.LayoutParams(dp(64), dp(64)); scaleType = ImageView.ScaleType.FIT_CENTER })
-            col.addView(TextView(this).apply { text = (if (sel) "✓ " else "") + style.labelVi.substringBefore(" ("); textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(if (sel) Color.WHITE else palette.textPrimary); setPadding(0, dp(6), 0, 0) })
+            col.addView(ImageView(this).apply { setImageResource(previewDrawables[style] ?: R.drawable.ic_app_fresh); layoutParams = LinearLayout.LayoutParams(dp(68), dp(68)); scaleType = ImageView.ScaleType.FIT_CENTER })
+            col.addView(TextView(this).apply { text = (if (sel) "✓ " else "") + style.labelVi; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(if (sel) Color.WHITE else palette.textPrimary); setPadding(0, dp(6), 0, 0) })
             iconRow.addView(col)
         }
         iconCard.addView(iconRow); container.addView(iconCard)
 
-        val aiCard = makeCard(palette)
-        aiCard.addView(makeTitle("🤖 Gemini API Key (Tùy chọn cho AI Talk)", palette, 16f))
-        aiCard.addView(makeSub("Để trống = Robot Lingua chạy 100% ngoại tuyến an toàn. Nhập khóa để bé 7–10 tuổi trò chuyện AI mở rộng.", palette, 14.5f))
-        val etGemini = EditText(this).apply { setText(ProfileManager.geminiApiKey); hint = "AIza... (tùy chọn)"; setTextColor(palette.textPrimary); setHintTextColor(palette.textSecondary); background = GlassThemeEngine.glassCard(palette, density, 12f); setPadding(dp(10), dp(8), dp(10), dp(8)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) } }
-        aiCard.addView(etGemini)
-        aiCard.addView(makeAccentBtn("Lưu Gemini API Key", palette) { ProfileManager.geminiApiKey = etGemini.text.toString().trim(); ProfileManager.save(); Toast.makeText(this, if (ProfileManager.geminiApiKey.isBlank()) "Đã chuyển AI Talk về Ngoại tuyến." else "✅ Đã lưu khóa Gemini!", Toast.LENGTH_SHORT).show() })
-        container.addView(aiCard)
-
         // 3. GitHub In-Place APK Updater (No Uninstall, Preserves All Kid Progress!)
         val updCard = makeCard(palette)
         val (verName, verCode) = InAppUpdateManager.getCurrentVersionInfo(this)
-        updCard.addView(makeTitle("🚀 Tự động cập nhật APK (không mất dữ liệu)", palette, 16f))
-        updCard.addView(makeSub("Phiên bản hiện tại: v$verName (build $verCode) · Ký khóa cố định.", palette, 14.5f))
+        updCard.addView(makeTitle("Phiên bản", palette, 16f))
+        updCard.addView(makeSub("LinguaFlow Kids $verName ($verCode)\n${dataStatus()}", palette, 15f))
         val etRepo = EditText(this).apply {
             setText(ProfileManager.githubRepo); hint = "owner/repo (vd: Huuhuy1994/LinguaFlow)"
             setTextColor(palette.textPrimary); setHintTextColor(palette.textSecondary)
             background = GlassThemeEngine.glassCard(palette, density, 12f); setPadding(dp(10), dp(8), dp(10), dp(8))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }
         }
-        updCard.addView(etRepo)
-        tvUpdateStatus = makeSub("Chạm nút dưới để kiểm tra bản cập nhật mới từ GitHub Releases.", palette, 14.5f).apply { setPadding(0, dp(6), 0, 0) }
+        if (showAdvanced) { updCard.addView(makeSub("Kho mã nguồn trên GitHub:", palette, 14.5f).apply { setPadding(0, dp(8), 0, 0) }); updCard.addView(etRepo) }
+        tvUpdateStatus = makeSub("Cài bản mới đè lên bản cũ thì sao và tiến độ của bé vẫn giữ nguyên.", palette, 14.5f).apply { setPadding(0, dp(6), 0, 0) }
         updCard.addView(tvUpdateStatus)
-        updCard.addView(makeAccentBtn("🔍 Kiểm tra & Cài đè bản mới", palette) {
+        updCard.addView(makeAccentBtn("Kiểm tra bản mới", palette) {
             ProfileManager.githubRepo = etRepo.text.toString().trim().ifBlank { "Huuhuy1994/LinguaFlow" }
             ProfileManager.save()
             tvUpdateStatus?.text = "Đang kiểm tra ${ProfileManager.githubRepo}..."
@@ -254,7 +257,7 @@ class SettingsActivity : KidsActivity() {
                 if (err != null || info == null) {
                     tvUpdateStatus?.text = err ?: "Không tìm thấy bản cập nhật."
                 } else if (!info.isNewer) {
-                    tvUpdateStatus?.text = "✅ Bạn đang dùng bản mới nhất (${info.tagName})!"
+                    tvUpdateStatus?.text = "Bạn đang dùng bản mới nhất (${info.tagName})."
                 } else if (info.apkDownloadUrl.isBlank()) {
                     tvUpdateStatus?.text = "Có bản ${info.tagName} nhưng chưa đính kèm tệp .apk."
                 } else {
@@ -276,15 +279,15 @@ class SettingsActivity : KidsActivity() {
 
         // 4. Backup & Reset Card
         val dataCard = makeCard(palette)
-        dataCard.addView(makeTitle("💾 Sao lưu & Khôi phục JSON", palette, 16f))
+        dataCard.addView(makeTitle("Sao lưu tiến độ", palette, 16f))
         val bRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) } }
-        bRow.addView(makeSmallBtn("📤 Xuất JSON", palette) { exportLauncher.launch("linguaflow_kids_backup.json") })
+        bRow.addView(makeSmallBtn("Lưu ra tệp", palette) { exportLauncher.launch("linguaflow_kids_backup.json") })
         bRow.addView(LinearLayout(this).apply { layoutParams = LinearLayout.LayoutParams(dp(8), 1) })
-        bRow.addView(makeSmallBtn("📥 Nhập JSON", palette) { importLauncher.launch(arrayOf("application/json", "*/*")) })
+        bRow.addView(makeSmallBtn("Mở từ tệp", palette) { importLauncher.launch(arrayOf("application/json", "*/*")) })
         dataCard.addView(bRow)
-        dataCard.addView(makeSmallBtn("🗑️ Đặt lại tiến độ hồ sơ hiện tại", palette) {
+        dataCard.addView(makeSmallBtn("Xóa tiến độ của ${p.name}", palette) {
             val warnMsg = TextView(this).apply {
-                text = "Toàn bộ sao, sticker và lịch ôn SRS của hồ sơ '${p.name}' sẽ về 0."
+                text = "Toàn bộ sao, nhãn dán và lịch ôn của hồ sơ '${p.name}' sẽ về 0."
                 textSize = 14.5f; setTextColor(palette.textSecondary); gravity = Gravity.CENTER
             }
             StorybookDialog.showCustom(this, "Đặt lại tiến độ?", "settings", "#EF4444", warnMsg, "Xóa tiến độ", "Hủy") {
@@ -306,6 +309,31 @@ class SettingsActivity : KidsActivity() {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) }
         })
         container.addView(dataCard)
+
+        container.addView(makeSmallBtn(if (showAdvanced) "Ẩn phần nâng cao" else "Hiện phần nâng cao", palette) { showAdvanced = !showAdvanced; postRender() }.apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
+        })
+        if (showAdvanced) addAdvancedCard(palette)
+    }
+
+    /** Cho biết dữ liệu bài học và từ điển có mở được trên máy này không. */
+    private fun dataStatus(): String {
+        val problem = PackedDatabase.errorOf(LessonsDatabase.ASSET_NAME) ?: PackedDatabase.errorOf(DictionaryDatabase.ASSET_NAME)
+        return when {
+            problem != null -> "Dữ liệu bị lỗi, đang dùng bản rút gọn. Chi tiết: $problem"
+            !LessonsDatabase.isReady || !DictionaryDatabase.isReady -> "Dữ liệu đang được chuẩn bị"
+            else -> "%,d bài học, %,d mục từ điển".format(LessonsDatabase.getTotalLessonCount(this), DictionaryDatabase.getTotalWordCount(this))
+        }
+    }
+
+    private fun addAdvancedCard(palette: GlassThemeEngine.Palette) {
+        val aiCard = makeCard(palette)
+        aiCard.addView(makeTitle("Khóa Gemini API", palette, 16f))
+        aiCard.addView(makeSub("Không bắt buộc. Có khóa thì Lingua trả lời tự do hơn khi trò chuyện, cần mạng. Để trống thì Lingua chỉ dùng câu có sẵn, không cần mạng.", palette, 14.5f))
+        val etGemini = EditText(this).apply { setText(ProfileManager.geminiApiKey); hint = "AIza... (tùy chọn)"; setTextColor(palette.textPrimary); setHintTextColor(palette.textSecondary); background = GlassThemeEngine.glassCard(palette, density, 12f); setPadding(dp(10), dp(8), dp(10), dp(8)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) } }
+        aiCard.addView(etGemini)
+        aiCard.addView(makeAccentBtn("Lưu khóa", palette) { ProfileManager.geminiApiKey = etGemini.text.toString().trim(); ProfileManager.save(); Toast.makeText(this, if (ProfileManager.geminiApiKey.isBlank()) "Lingua dùng câu có sẵn, không cần mạng." else "Đã lưu khóa Gemini.", Toast.LENGTH_SHORT).show() })
+        container.addView(aiCard)
     }
 
     private fun makeCard(p: GlassThemeEngine.Palette) = LinearLayout(this).apply {

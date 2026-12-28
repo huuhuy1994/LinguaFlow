@@ -922,7 +922,7 @@ class SingAlongActivity : KidsActivity() {
         val topBar = findViewById<LinearLayout>(R.id.shell_top_bar)
         topBar.background = GlassThemeEngine.glassCard(palette, density, 18f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, true)
-        findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = "♪ Hát & Vè"; setTextColor(palette.textPrimary) }
+        findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = "Hát tiếng Anh"; setTextColor(palette.textPrimary) }
 
         topBar.findViewWithTag<View>("sing_mp3_btn")?.let { topBar.removeView(it) }
         topBar.findViewWithTag<View>("sing_star_pill")?.let { topBar.removeView(it) }
@@ -990,7 +990,7 @@ class SingAlongActivity : KidsActivity() {
             trackStatus.hasAnyVocal && trackStatus.hasAnyBeat -> "🎵 Đã nạp đủ MP3 Ca sĩ & Nhạc nền Beat thật!"
             trackStatus.hasAnyVocal -> "🎵 Đã nạp MP3 Ca sĩ · Beat dùng nhạc nền Piano sẵn có"
             trackStatus.hasAnyBeat -> "🎹 Đã nạp MP3 Beat thật · Bấm '📂 Nạp MP3' để thêm Ca sĩ"
-            else -> "${song.titleVi} · Chạm '📂 Nạp MP3' để ghép bài hát tải từ mạng"
+            else -> song.titleVi
         }
         container.addView(TextView(this).apply {
             text = trackSummary
@@ -1081,7 +1081,7 @@ class SingAlongActivity : KidsActivity() {
                 PlayMode.KID_SINGING -> "🔴 ĐANG THU GIỌNG BÉ HÁT CÙNG NHẠC NỀN!"
                 PlayMode.BEAT -> "🎹 CHẾ ĐỘ NHẠC NỀN BEAT KHÔNG LỜI"
                 PlayMode.KID_REPLAY -> "🔊 ĐANG PHÁT LẠI BÉ HÁT CÙNG NHẠC"
-                else -> "HÁT TIẾNG ANH · KARAOKE MP3/OGG 🎤"
+                else -> "HÁT CÙNG LINGUA 🎤"
             }
             textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER
             setTextColor(Color.parseColor("#78350F"))
@@ -1121,7 +1121,7 @@ class SingAlongActivity : KidsActivity() {
         lyricCard.addView(spv)
 
         val tvSt = TextView(this).apply {
-            text = statusBanner.ifBlank { "Chọn 'Ca sĩ hát', 'Nhạc Beat' hoặc 'Bé tự hát' có nhạc nền nhé!" }
+            text = statusBanner.ifBlank { "Bấm Ca sĩ hát để nghe, hoặc Bé hát để tự hát nhé!" }
             textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER
             setTextColor(Color.parseColor("#FDE047"))
             setPadding(0, dp(2), 0, dp(8))

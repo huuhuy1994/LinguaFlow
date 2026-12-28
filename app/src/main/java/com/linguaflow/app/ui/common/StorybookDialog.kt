@@ -112,6 +112,7 @@ object StorybookDialog {
         card.addView(btnRow)
         dialog.setContentView(card)
         dialog.show()
+        fixWidth(dialog)
     }
 
     fun showCustom(
@@ -182,7 +183,7 @@ object StorybookDialog {
         }
         btnRow.addView(TextView(context).apply {
             text = primaryLabel; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
-            background = GlassThemeEngine.greenButton(d, 14f); setPadding(dp(12), dp(12), dp(12), dp(14))
+            background = if (badgeColorHex == "#EF4444") GlassThemeEngine.warmButton(d, 14f) else GlassThemeEngine.greenButton(d, 14f); setPadding(dp(12), dp(12), dp(12), dp(14))
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             GlassTouchHelper.attachSpring(this)
             setOnClickListener { dialog.dismiss(); onPrimary() }
@@ -190,5 +191,16 @@ object StorybookDialog {
         card.addView(btnRow)
         dialog.setContentView(card)
         dialog.show()
+        fixWidth(dialog)
+    }
+
+    /**
+     * Chốt bề ngang hộp thoại. Nếu để tự co theo nội dung, Android đo chữ ở bề ngang lớn rồi mới bóp hẹp lại
+     * mà không đo lại chiều cao, nên dòng cuối của tiêu đề dài bị cắt mất.
+     */
+    internal fun fixWidth(dialog: Dialog) {
+        val m = dialog.context.resources.displayMetrics
+        val width = minOf(m.widthPixels - (32 * m.density).toInt(), (400 * m.density).toInt())
+        dialog.window?.setLayout(width, android.view.WindowManager.LayoutParams.WRAP_CONTENT)
     }
 }

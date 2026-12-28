@@ -1,36 +1,42 @@
 package com.linguaflow.app.ui.common
 
 import com.linguaflow.app.ui.theme.kidsBold
+import android.animation.ObjectAnimator
 import android.app.Dialog
 import android.content.Context
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
-import android.text.InputType
 import android.view.Gravity
 import android.view.Window
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import com.linguaflow.app.core.audio.GlassSoundSynth
 import com.linguaflow.app.core.profile.ProfileManager
 import com.linguaflow.app.ui.theme.GlassThemeEngine
 import com.linguaflow.app.ui.theme.GlassTouchHelper
-import com.linguaflow.app.ui.visual.KidsUiIconView
 import kotlin.random.Random
 
 object ParentGateDialog {
 
-    fun requireGate(context: Context, title: String = "Góc Phụ huynh", onVerified: () -> Unit) {
+    /**
+     * [purpose] đọc nối sau "Giải phép tính để", ví dụ "đổi hồ sơ".
+     * Có bàn số riêng trong hộp thoại: không gọi bàn phím của máy nên nút bấm không bị che, cũng không hiện gợi ý số điện thoại đã lưu.
+     */
+    fun requireGate(context: Context, purpose: String = "vào Góc phụ huynh", onVerified: () -> Unit) {
         if (!ProfileManager.getActiveProfile().kidsUiEnabled) {
             onVerified(); return
         }
         if (!StorybookDialog.canShow(context)) return
+        val ui = KidsUi(context)
         val d = context.resources.displayMetrics.density
         fun dp(v: Int) = (v * d).toInt()
         val palette = GlassThemeEngine.buildPalette(context)
-        // Phép cộng dưới 24 thì bé 6–7 tuổi tự giải được, nên dùng phép nhân.
-        val a = Random.nextInt(6, 10); val b = Random.nextInt(6, 10); val answer = a * b
+        val blue = Color.parseColor(if (palette.isDark) "#7DD3FC" else "#1D4ED8")
+
+        // Tích luôn có hai chữ số, nên gõ đủ hai số là tự kiểm tra, không cần thêm nút.
+        var a = 0; var b = 0; var typed = ""
+        fun newQuestion() { a = Random.nextInt(6, 10); b = Random.nextInt(6, 10); typed = "" }
+        newQuestion()
 
         val dialog = Dialog(context)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
@@ -40,85 +46,68 @@ object ParentGateDialog {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
             background = GlassThemeEngine.glassCard(palette, d, 26f)
-            setPadding(dp(22), dp(22), dp(22), dp(20))
-            minimumWidth = dp(310)
+            setPadding(dp(18), dp(18), dp(18), dp(20))
+            minimumWidth = dp(300)
         }
+        card.addView(ui.text("Dành cho bố mẹ", 21f, palette.textPrimary))
+        val hint = ui.text("Giải phép tính để $purpose", 16f, palette.textSecondary, bold = false)
+        card.addView(hint)
+        val sum = ui.text("", 32f, blue).apply {
+            background = GlassThemeEngine.candyCard(0, palette, d, 18f)
+            setPadding(dp(16), dp(10), dp(16), dp(15))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12); bottomMargin = dp(12) }
+        }
+        fun show() { sum.text = "$a × $b = ${typed.padEnd(2, '_').toCharArray().joinToString(" ")}" }
+        show()
+        card.addView(sum)
 
-        // Cute golden lock icon badge
-        card.addView(KidsUiIconView(context).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(58), dp(58))
-            setIcon("lock", Color.parseColor("#F59E0B"), Color.WHITE, showBadge = true)
-        })
-        card.addView(TextView(context).apply {
-            text = "Xác nhận Phụ huynh"
-            textSize = 19f; kidsBold(); setTextColor(palette.textPrimary)
-            gravity = Gravity.CENTER; setPadding(0, dp(10), 0, dp(4))
-        })
-        card.addView(TextView(context).apply {
-            text = "Bố mẹ giải phép tính để mở $title"
-            textSize = 16f; setTextColor(palette.textSecondary); gravity = Gravity.CENTER
-        })
-
-        // Bright Sky Math Pill
-        card.addView(TextView(context).apply {
-            text = "$a  ×  $b  =  ?"
-            textSize = 26f; kidsBold(); setTextColor(Color.parseColor("#1D4ED8"))
-            gravity = Gravity.CENTER
-            background = GlassThemeEngine.candyCard(0, palette, d, 16f)
-            setPadding(dp(20), dp(12), dp(20), dp(14))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(12); bottomMargin = dp(12)
-            }
-        })
-
-        val input = EditText(context).apply {
-            hint = "Nhập đáp án..."
-            inputType = InputType.TYPE_CLASS_NUMBER
-            gravity = Gravity.CENTER
-            textSize = 20f; kidsBold()
-            setTextColor(palette.textPrimary); setHintTextColor(palette.textSecondary)
-            background = GlassThemeEngine.glassCard(palette, d, 14f)
-            setPadding(dp(14), dp(12), dp(14), dp(12))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                bottomMargin = dp(16)
+        fun press(digit: Int) {
+            if (typed.length >= 2) return
+            typed += digit
+            show()
+            GlassSoundSynth.play(GlassSoundSynth.Kind.TICK)
+            if (typed.length < 2) return
+            if (typed.toInt() == a * b) {
+                GlassSoundSynth.play(GlassSoundSynth.Kind.POP)
+                dialog.dismiss()
+                onVerified()
+            } else {
+                // Đổi phép tính sau mỗi lần sai để bé không mò được.
+                GlassSoundSynth.play(GlassSoundSynth.Kind.WRONG)
+                newQuestion(); show()
+                hint.text = "Chưa đúng. Thử phép tính khác nhé."
+                hint.setTextColor(palette.warnColor)
+                ObjectAnimator.ofFloat(sum, "translationX", 0f, -16f, 16f, -10f, 10f, 0f).setDuration(260L).start()
             }
         }
-        card.addView(input)
 
-        val btnRow = LinearLayout(context).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-        }
-        btnRow.addView(TextView(context).apply {
-            text = "Quay lại"; textSize = 15f; kidsBold(); gravity = Gravity.CENTER
+        fun key(label: String, onTap: () -> Unit) = TextView(context).apply {
+            text = label; textSize = if (label.length > 2) 17f else 25f; kidsBold(); gravity = Gravity.CENTER
             setTextColor(palette.textPrimary)
-            background = GlassThemeEngine.glassCard(palette, d, 14f)
-            setPadding(dp(12), dp(13), dp(12), dp(13))
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(10) }
+            background = GlassThemeEngine.glassCard(palette, d, 16f)
+            setPadding(0, 0, 0, dp(4))
+            contentDescription = label
+            layoutParams = LinearLayout.LayoutParams(0, dp(56), 1f).apply { marginStart = dp(4); marginEnd = dp(4) }
             GlassTouchHelper.attachSpring(this)
-            setOnClickListener { dialog.dismiss() }
-        })
-        btnRow.addView(TextView(context).apply {
-            text = "Mở khóa"; textSize = 15f; kidsBold(); gravity = Gravity.CENTER
-            setTextColor(Color.WHITE)
-            background = GlassThemeEngine.greenButton(d, 14f)
-            setPadding(dp(12), dp(13), dp(12), dp(13))
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            GlassTouchHelper.attachSpring(this)
-            setOnClickListener {
-                if (input.text.toString().trim().toIntOrNull() == answer) {
-                    GlassSoundSynth.play(GlassSoundSynth.Kind.POP)
-                    dialog.dismiss()
-                    onVerified()
-                } else {
-                    GlassSoundSynth.play(GlassSoundSynth.Kind.WRONG)
-                    Toast.makeText(context, "Chưa đúng rồi, thử lại nhé!", Toast.LENGTH_SHORT).show()
-                }
+            setOnClickListener { onTap() }
+        }
+        val rows = listOf(listOf("1", "2", "3"), listOf("4", "5", "6"), listOf("7", "8", "9"), listOf("Đóng", "0", "Xóa"))
+        rows.forEach { labels ->
+            val row = ui.row(bottom = dp(8))
+            labels.forEach { label ->
+                row.addView(key(label) {
+                    when (label) {
+                        "Đóng" -> dialog.dismiss()
+                        "Xóa" -> { typed = typed.dropLast(1); show() }
+                        else -> press(label.toInt())
+                    }
+                })
             }
-        })
-        card.addView(btnRow)
+            card.addView(row)
+        }
         dialog.setContentView(card)
         dialog.show()
+        StorybookDialog.fixWidth(dialog)
     }
 
     fun showParentReport(context: Context) {
@@ -146,7 +135,7 @@ object ParentGateDialog {
         }
         card.addView(TextView(context).apply { text = "Báo cáo học tập cho Phụ huynh"; textSize = 18f; kidsBold(); setTextColor(palette.textPrimary) })
         card.addView(TextView(context).apply {
-            text = "\nHồ sơ: ${p.name}\nChuỗi học: $streak ngày · 7 ngày qua: $weekMins phút\nHoàn thành: ${p.completedLessons.size} / 1.000 bài\nTừ đã nhớ lâu (SRS): $mastered / ${p.srsDeck.size} từ\n\nTừ bé hay nói nhầm:\n$weak"
+            text = "\nHồ sơ: ${p.name}\nChuỗi học: $streak ngày · 7 ngày qua: $weekMins phút\nHoàn thành: ${p.completedLessons.size} bài\nTừ đã nhớ lâu (SRS): $mastered / ${p.srsDeck.size} từ\n\nTừ bé hay nói nhầm:\n$weak"
             textSize = 14.5f; setTextColor(palette.textSecondary); setPadding(0, dp(4), 0, dp(16))
         })
         card.addView(TextView(context).apply {
@@ -156,5 +145,6 @@ object ParentGateDialog {
         })
         dialog.setContentView(card)
         dialog.show()
+        StorybookDialog.fixWidth(dialog)
     }
 }
