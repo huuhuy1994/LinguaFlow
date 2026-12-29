@@ -4,7 +4,7 @@
 
 ## Tạo file APK
 
-1. Đưa mã nguồn này lên nhánh `main`. GitHub Actions tự chạy kiểm thử rồi tạo APK đã ký.
+1. Đưa mã nguồn này lên nhánh `main`. GitHub Actions tự chạy kiểm thử rồi tạo APK đã ký. Gộp mọi thay đổi vào **một commit**, kể cả việc xoá tệp cũ. Nếu xoá tệp cũ trước rồi mới đưa mã mới lên, các lượt dựng ở giữa sẽ báo lỗi vì mã cũ còn gọi tới tệp vừa xoá.
 2. Vào tab **Actions**, mở lần chạy mới nhất, tải `LinguaFlow-Kids-v9-APK`.
 3. Muốn nút "Kiểm tra & Cài đè bản mới" trong ứng dụng thấy bản này, tạo tag `v9.7.0` để GitHub đăng thành Release.
 
