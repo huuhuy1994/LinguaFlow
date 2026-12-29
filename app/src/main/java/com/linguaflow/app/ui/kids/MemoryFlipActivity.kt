@@ -72,6 +72,12 @@ class MemoryFlipActivity : KidsActivity() {
     override fun onDestroy() { super.onDestroy(); speech.release() }
     private fun postRender() { container.post { if (!isFinishing && !isDestroyed) render() } }
 
+    /** Nhớ giỏi thì lật ít lượt hơn: 3 sao khi mỗi cặp mất không quá 2 lượt, 2 sao khi không quá 3 lượt. */
+    private fun starsFor(moves: Int): Int {
+        val pairs = (tiles.size / 2).coerceAtLeast(1)
+        return if (moves <= pairs * 2) 3 else if (moves <= pairs * 3) 2 else 1
+    }
+
     private fun setupDeck(words: List<VocabItem>) {
         val list = mutableListOf<Tile>()
         var id = 0
@@ -105,7 +111,7 @@ class MemoryFlipActivity : KidsActivity() {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
         }
         head.addView(TextView(this).apply {
-            text = if (matchedPairs == totalPairs) "Bé thắng rồi! Nhận 3 sao vàng!"
+            text = if (matchedPairs == totalPairs) "Xong trong $moves lượt lật! Nhận ${starsFor(moves)} ⭐"
             else "Tìm tranh và từ giống nhau: $matchedPairs/$totalPairs"
             textSize = 20f; kidsBold(); setTextColor(palette.textPrimary); gravity = Gravity.CENTER
         })
@@ -231,7 +237,7 @@ class MemoryFlipActivity : KidsActivity() {
             GlassSoundSynth.play(GlassSoundSynth.Kind.POP)
             if (tiles.all { it.matched }) {
                 val p = ProfileManager.getActiveProfile()
-                p.starsBank += 3; ProfileManager.addXp(25); ProfileManager.markDailyQuestStep(1)
+                p.starsBank += starsFor(moves); ProfileManager.addXp(25); ProfileManager.markDailyQuestStep(1)
                 GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
             }
             postRender()

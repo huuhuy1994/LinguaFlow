@@ -39,6 +39,7 @@ class BubblePopActivity : KidsActivity() {
     private lateinit var vocabPool: List<VocabItem>
     private var targetWord: VocabItem? = null
     private var score = 0
+    private var wrong = 0
     private var timer: CountDownTimer? = null
     /** Thời gian còn lại của ván; giữ nguyên khi bé tạm rời màn hình. */
     private var leftMs = GAME_MS
@@ -116,7 +117,7 @@ class BubblePopActivity : KidsActivity() {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
         }
         tvHud = TextView(this).apply {
-            text = "Còn 60 giây   ·   0 điểm"
+            text = "Còn 60 giây   ·   đúng 0   ·   sai 0"
             textSize = 18f; kidsBold(); setTextColor(palette.textPrimary); gravity = Gravity.CENTER
         }
         tvTarget = TextView(this).apply {
@@ -168,9 +169,12 @@ class BubblePopActivity : KidsActivity() {
             if (!gameActive) return@BubbleCanvasView
             if (tapped.en == targetWord?.en) {
                 score++
+                updateHud()
                 GlassSoundSynth.play(GlassSoundSynth.Kind.POP)
                 pickNextTarget()
             } else {
+                wrong++
+                updateHud()
                 GlassSoundSynth.play(GlassSoundSynth.Kind.WRONG)
                 targetWord?.let { speech.speakSlowTurtle(it.en) }
             }
@@ -203,20 +207,26 @@ class BubblePopActivity : KidsActivity() {
     private fun startGameTimer() {
         timer?.cancel()
         timer = object : CountDownTimer(leftMs.coerceAtLeast(1000L), 1000L) {
-            override fun onTick(ms: Long) { leftMs = ms; tvHud?.text = "Còn ${(ms + 999L) / 1000L} giây   ·   $score điểm" }
+            override fun onTick(ms: Long) { leftMs = ms; updateHud() }
             override fun onFinish() {
                 gameActive = false; canvasView?.stopLoop()
-                val stars = (score / 4).coerceIn(1, 5)
+                // Chạm sai bị trừ, nên chạm bừa hay ngồi chờ hết giờ thì không có sao
+                val net = (score - wrong).coerceAtLeast(0)
+                val stars = (net / POINTS_PER_STAR).coerceAtMost(5)
                 val p = ProfileManager.getActiveProfile()
-                p.starsBank += stars; ProfileManager.addXp(score * 4 + 10); ProfileManager.markDailyQuestStep(1); ProfileManager.save()
-                GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
-                tvHud?.text = "Bé chạm trúng $score bong bóng, nhận $stars sao!"
-                tvTarget?.text = "Giỏi quá bé ơi!"
+                p.starsBank += stars; ProfileManager.addXp(net * 4)
+                if (stars > 0) ProfileManager.markDailyQuestStep(1)
+                ProfileManager.save()
+                GlassSoundSynth.play(if (stars > 0) GlassSoundSynth.Kind.FANFARE else GlassSoundSynth.Kind.TICK)
+                tvHud?.text = "Đúng $score, sai $wrong" + if (stars > 0) ", nhận $stars ⭐" else ". Cần đúng hơn sai $POINTS_PER_STAR quả để có sao"
+                tvTarget?.text = if (stars > 0) "Giỏi quá bé ơi!" else "Mình chơi lại nhé!"
                 endActionRow?.visibility = View.VISIBLE
-                confettiView?.burst()
+                if (stars > 0) confettiView?.burst()
             }
         }.start()
     }
+
+    private fun updateHud() { if (gameActive) tvHud?.text = "Còn ${(leftMs + 999L) / 1000L} giây   ·   đúng $score   ·   sai $wrong" }
 
     private fun restartGame(lessonId: String) {
         timer?.cancel()
@@ -228,6 +238,7 @@ class BubblePopActivity : KidsActivity() {
         currentLessonTitle = next.title
         vocabPool = next.vocab
         score = 0
+        wrong = 0
         leftMs = GAME_MS
         gameActive = true
         buildGameUi(currentLessonTitle)
@@ -235,7 +246,7 @@ class BubblePopActivity : KidsActivity() {
         startGameTimer()
     }
 
-    private companion object { const val GAME_MS = 60_000L }
+    private companion object { const val GAME_MS = 60_000L; const val POINTS_PER_STAR = 4 }
 
     private class BubbleCanvasView(
         context: Context,

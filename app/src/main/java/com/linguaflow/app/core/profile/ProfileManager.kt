@@ -3,6 +3,7 @@ package com.linguaflow.app.core.profile
 import android.content.Context
 import android.content.SharedPreferences
 import com.linguaflow.app.core.data.CurriculumRepository
+import com.linguaflow.app.core.data.illustrated
 import com.linguaflow.app.core.engine.SrsSm2Engine
 import com.linguaflow.app.core.model.*
 import org.json.JSONArray
@@ -177,7 +178,7 @@ object ProfileManager {
         val p = getActiveProfile()
         p.speakSuccessTotal++
         checkBadges(p)
-        recordSkillProgress(speak = 2) // tự lưu
+        save()
     }
 
     /** Cập nhật lịch ôn tập giãn cách sau khi bé trả lời một từ. */
@@ -323,13 +324,17 @@ object ProfileManager {
         }
     }
 
+    /** Mỗi việc chỉ được tính khi bé làm xong thật, không phải chỉ mở màn hình. */
+    private val QUEST_STEPS = listOf("làm bài luyện và đạt điểm", "chơi xong một trò", "nói chuyện hết một chủ đề với Lingua")
+
     fun claimDailyTreasureChest(): Pair<Boolean, String> {
         val p = getActiveProfile()
         ensureTodayDailyQuest(p)
-        if (p.dailyChestClaimed) return false to "Bé đã mở Rương Kho Báu hôm nay rồi!"
-        if (!p.dailyQuestDone.all { it }) return false to "Hãy hoàn thành đủ 3 bước Nhiệm vụ hôm nay để mở Rương nhé!"
+        if (p.dailyChestClaimed) return false to "Hôm nay bé mở rương rồi. Mai lại có rương mới!"
+        val missing = QUEST_STEPS.filterIndexed { i, _ -> !p.dailyQuestDone[i] }
+        if (missing.isNotEmpty()) return false to "Còn thiếu ${missing.size} việc: ${missing.joinToString("; ")}."
         p.dailyChestClaimed = true; p.starsBank += 10; p.petXp += 25; addXp(40); save()
-        return true to "🎉 Mở Rương Kho Báu thành công! +10 ⭐ +40 XP +25 XP thú cưng!"
+        return true to "Rương mở rồi! Bé được +10 ⭐"
     }
 
     fun feedVirtualPet(starCost: Int = 3): Pair<Boolean, String> {
@@ -339,20 +344,30 @@ object ProfileManager {
         return true to "😋 Thú cưng thích lắm! Cấp hiện tại: ${petEvolutionStage(p.petXp)} (${p.petXp} XP)"
     }
 
-    fun petEvolutionStage(xp: Int): String = when {
-        xp >= 120 -> "Siêu Cấp (Lv.3 ✨)"
-        xp >= 50 -> "Thiếu Niên (Lv.2 🌟)"
-        else -> "Bé Con (Lv.1 🥚)"
-    }
+    val PET_STAGES = listOf("Trứng", "Sơ sinh", "Bạn nhỏ", "Siêu thú")
 
-    fun recordSkillProgress(listen: Int = 0, speak: Int = 0, read: Int = 0, vocab: Int = 0) {
-        val p = getActiveProfile()
-        p.skillListen = (p.skillListen + listen).coerceIn(10, 100)
-        p.skillSpeak = (p.skillSpeak + speak).coerceIn(10, 100)
-        p.skillRead = (p.skillRead + read).coerceIn(10, 100)
-        p.skillVocab = (p.skillVocab + vocab).coerceIn(10, 100)
+    /** 0 là trứng, 3 là siêu thú. Mọi chỗ hiện cấp thú cưng đều dùng chung mốc này. */
+    fun petStage(xp: Int): Int = if (xp >= 160) 3 else if (xp >= 80) 2 else if (xp >= 30) 1 else 0
+
+    fun petEvolutionStage(xp: Int): String = PET_STAGES[petStage(xp)]
+
+    /**
+     * Ghi một câu trả lời. Phần trăm cho bố mẹ xem tính từ số câu đúng thật.
+     * Quá [SKILL_WINDOW] câu thì giảm nửa số cũ, để kết quả phản ánh dạo gần đây của bé.
+     */
+    fun recordAnswer(skill: Skill, right: Boolean, p: UserProfile = getActiveProfile()) {
+        val tries = (p.skillTries[skill.key] ?: 0) + 1
+        val good = (p.skillRight[skill.key] ?: 0) + if (right) 1 else 0
+        val old = tries > SKILL_WINDOW
+        p.skillTries[skill.key] = if (old) tries / 2 else tries
+        p.skillRight[skill.key] = if (old) good / 2 else good
         save()
     }
+
+    fun skillReport(p: UserProfile = getActiveProfile()): List<SkillReport> =
+        Skill.entries.map { SkillReport(it, p.skillRight[it.key] ?: 0, p.skillTries[it.key] ?: 0) }
+
+    private const val SKILL_WINDOW = 80
 
     fun isBedtimeLockedNow(hourOfDay: Int = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)): Boolean {
         val p = getActiveProfile()
@@ -432,7 +447,7 @@ object ProfileManager {
             root.optJSONArray("parentHomework")?.let { hw ->
                 for (i in 0 until hw.length()) {
                     val w = hw.getJSONObject(i)
-                    parentHomeworkWords.add(VocabItem(w.getString("en"), w.optString("ipa"), w.optString("vi"), w.optString("emoji", "📘"), visualType = VisualType.fromString(w.optString("visualType")), visualSpec = w.optString("visualSpec")))
+                    parentHomeworkWords.add(VocabItem(w.getString("en"), w.optString("ipa"), w.optString("vi"), w.optString("emoji", "📘"), visualType = VisualType.fromString(w.optString("visualType")), visualSpec = w.optString("visualSpec")).illustrated())
                 }
             }
             if (profiles.none { it.id == activeProfileId }) activeProfileId = profiles.first().id
@@ -504,11 +519,13 @@ object ProfileManager {
         o.put("lookedUpWords", JSONArray(p.lookedUpWords.toList()))
         o.put("earnedBadges", JSONArray(p.earnedBadges.toList()))
         o.put("quizCorrectTotal", p.quizCorrectTotal); o.put("speakSuccessTotal", p.speakSuccessTotal)
-        o.put("exercisesDoneTotal", p.exercisesDoneTotal); o.put("pathTestPassed", p.pathTestPassed); o.put("selectedPetId", p.selectedPetId); o.put("petXp", p.petXp); o.put("skillListen", p.skillListen); o.put("skillSpeak", p.skillSpeak); o.put("skillRead", p.skillRead); o.put("skillVocab", p.skillVocab); o.put("dailyQuestDate", p.dailyQuestDate); o.put("dailyChestClaimed", p.dailyChestClaimed); o.put("dailyQuestDone", JSONArray(p.dailyQuestDone)); o.put("placementStage", p.placementStage); o.put("screenCapOverrideDate", p.screenCapOverrideDate); o.put("lastLuckyWheelDate", p.lastLuckyWheelDate)
+        o.put("exercisesDoneTotal", p.exercisesDoneTotal); o.put("pathTestPassed", p.pathTestPassed); o.put("selectedPetId", p.selectedPetId); o.put("petXp", p.petXp); o.put("dailyQuestDate", p.dailyQuestDate); o.put("dailyChestClaimed", p.dailyChestClaimed); o.put("dailyQuestDone", JSONArray(p.dailyQuestDone)); o.put("placementStage", p.placementStage); o.put("screenCapOverrideDate", p.screenCapOverrideDate); o.put("lastLuckyWheelDate", p.lastLuckyWheelDate)
 
         o.put("lessonGoals", JSONObject().apply { p.lessonGoals.forEach { (k, l) -> put(k, JSONArray(l)) } })
         o.put("lessonStars", JSONObject().apply { p.lessonStars.forEach { (k, v) -> put(k, v) } })
         o.put("exerciseStars", JSONObject().apply { p.exerciseStars.forEach { (k, v) -> put(k, v) } })
+        o.put("skillTries", JSONObject().apply { p.skillTries.forEach { (k, v) -> put(k, v) } })
+        o.put("skillRight", JSONObject().apply { p.skillRight.forEach { (k, v) -> put(k, v) } })
         o.put("minutesByDay", JSONObject().apply { p.minutesByDay.forEach { (k, v) -> put(k, v) } })
         o.put("weakPronunciationWords", JSONObject().apply { p.weakPronunciationWords.forEach { (k, v) -> put(k, v) } })
         o.put("heardWordsByLesson", JSONObject().apply { p.heardWordsByLesson.forEach { (k, s) -> put(k, JSONArray(s.toList())) } })
@@ -544,7 +561,7 @@ object ProfileManager {
             savedDictWords = strSet("savedDictWords"), lookedUpWords = strSet("lookedUpWords"),
             earnedBadges = strSet("earnedBadges"),
             quizCorrectTotal = o.optInt("quizCorrectTotal", 0), speakSuccessTotal = o.optInt("speakSuccessTotal", 0),
-            exercisesDoneTotal = o.optInt("exercisesDoneTotal", 0), pathTestPassed = o.optInt("pathTestPassed", 0), selectedPetId = o.optString("selectedPetId", "cloud_cat"), petXp = o.optInt("petXp", 20), skillListen = o.optInt("skillListen", 48), skillSpeak = o.optInt("skillSpeak", 42), skillRead = o.optInt("skillRead", 45), skillVocab = o.optInt("skillVocab", 55), dailyQuestDate = o.optString("dailyQuestDate", ""), dailyChestClaimed = o.optBoolean("dailyChestClaimed", false), placementStage = o.optString("placementStage", ""), screenCapOverrideDate = o.optString("screenCapOverrideDate", ""), lastLuckyWheelDate = o.optString("lastLuckyWheelDate", "")
+            exercisesDoneTotal = o.optInt("exercisesDoneTotal", 0), pathTestPassed = o.optInt("pathTestPassed", 0), selectedPetId = o.optString("selectedPetId", "cloud_cat"), petXp = o.optInt("petXp", 20), dailyQuestDate = o.optString("dailyQuestDate", ""), dailyChestClaimed = o.optBoolean("dailyChestClaimed", false), placementStage = o.optString("placementStage", ""), screenCapOverrideDate = o.optString("screenCapOverrideDate", ""), lastLuckyWheelDate = o.optString("lastLuckyWheelDate", "")
         )
         // Trước đây trường này được lưu nhưng không đọc lại, nên tắt app là mất tiến độ 3 nhiệm vụ trong ngày.
         o.optJSONArray("dailyQuestDone")?.let { arr ->
@@ -560,6 +577,8 @@ object ProfileManager {
         }
         o.optJSONObject("lessonStars")?.let { obj -> obj.keys().forEach { k -> p.lessonStars[k] = obj.getInt(k) } }
         o.optJSONObject("exerciseStars")?.let { obj -> obj.keys().forEach { k -> p.exerciseStars[k] = obj.getInt(k) } }
+        o.optJSONObject("skillTries")?.let { obj -> obj.keys().forEach { k -> p.skillTries[k] = obj.optInt(k, 0) } }
+        o.optJSONObject("skillRight")?.let { obj -> obj.keys().forEach { k -> p.skillRight[k] = obj.optInt(k, 0) } }
         o.optJSONObject("minutesByDay")?.let { obj -> obj.keys().forEach { k -> p.minutesByDay[k] = obj.getInt(k) } }
         o.optJSONObject("weakPronunciationWords")?.let { obj -> obj.keys().forEach { k -> p.weakPronunciationWords[k] = obj.getInt(k) } }
         o.optJSONObject("heardWordsByLesson")?.let { obj ->

@@ -84,7 +84,6 @@ class AudioBathActivity : KidsActivity() {
                     tvStepHint?.text = "💬 Câu mẫu: ${item.exampleEn}"
                     subStep = 0
                     trackIdx = (trackIdx + 1) % playlist.size
-                    ProfileManager.recordSkillProgress(listen = 1)
                     if (item.exampleEn.isNotBlank()) {
                         speech.speakEnglish(item.exampleEn) { scheduleNext(1000L) }
                     } else {
@@ -124,7 +123,8 @@ class AudioBathActivity : KidsActivity() {
             val w = worlds.getOrNull(selectedWorldIdx)
             if (w != null) {
                 LessonsDatabase.getWorldVocabSample(this, w.id, 30).map { v ->
-                    AudioTrackItem(v.en, v.vi, "This is ${v.en}.", "${w.emoji} ${w.titleVi}")
+                    // Câu mẫu lấy từ từ điển; ghép "This is …" với mọi từ sẽ ra câu sai như "This is hello"
+                    AudioTrackItem(v.en, v.vi, CurriculumRepository.findDictWord(v.en)?.exampleEn.orEmpty(), "${w.emoji} ${w.titleVi}")
                 }
             } else {
                 CurriculumRepository.getAllLessons().take(6).flatMap { l ->

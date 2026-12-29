@@ -85,7 +85,7 @@ object CurriculumRepository {
                         alts = alts,
                         visualType = VisualType.fromString(vo.optString("visualType")),
                         visualSpec = vo.optString("visualSpec", "")
-                    )
+                    ).illustrated()
                 )
             }
             val dArr = o.getJSONArray("dialogue")
@@ -181,7 +181,7 @@ object CurriculumRepository {
                     lessonId = o.optString("lessonId", ""),
                     antonym = o.optString("antonym", ""),
                     visualType = VisualType.fromString(o.optString("visualType")),
-                    visualSpec = o.optString("visualSpec", "")
+                    visualSpec = PictureNames.bestSpec(o.getString("en"), o.optString("visualSpec", ""))
                 )
             )
         }

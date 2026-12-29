@@ -16,13 +16,13 @@ import com.linguaflow.app.R
 import com.linguaflow.app.core.audio.GlassSoundSynth
 import com.linguaflow.app.core.audio.NativeSpeechEngine
 import com.linguaflow.app.core.data.CurriculumRepository
+import com.linguaflow.app.core.data.PictureNames
 import com.linguaflow.app.core.engine.SrsSm2Engine
 import com.linguaflow.app.core.model.SrsCard
 import com.linguaflow.app.core.model.VisualType
 import com.linguaflow.app.core.profile.ProfileManager
 import com.linguaflow.app.ui.theme.GlassThemeEngine
 import com.linguaflow.app.ui.theme.GlassTouchHelper
-import com.linguaflow.app.ui.visual.ArtBitmapCache
 import com.linguaflow.app.ui.visual.KidsUiIconView
 import com.linguaflow.app.ui.visual.SmartVisualCardView
 
@@ -51,7 +51,7 @@ class FlashcardSrsActivity : KidsActivity() {
         if (p.srsDeck.isEmpty()) {
             CurriculumRepository.getLessonsByGroup(p.ageGroup).take(3).forEach { ProfileManager.enrollLessonVocabToSrs(it) }
         }
-        // Auto-migrate any stale saved v2/v3 SrsCard visuals to our crisp v5.1 2.5D WebP / ART illustrations!
+        // Thẻ lưu từ bản cũ được đổi sang tranh tốt nhất đang có
         var migrated = false
         for ((k, c) in p.srsDeck.entries.toList()) {
             val fresh = resolveUpgradedCard(c)
@@ -65,17 +65,14 @@ class FlashcardSrsActivity : KidsActivity() {
     }
 
     private fun resolveUpgradedCard(c: SrsCard): SrsCard {
-        if (ArtBitmapCache.hasWebp(c.word)) {
-            return c.copy(visualType = VisualType.DIRECT, visualSpec = "ART:${c.word.trim().lowercase()}")
+        val known = CurriculumRepository.findDictWord(c.word)
+        if (known != null && PictureNames.canShow(known.visualSpec)) return c.copy(visualType = known.visualType, visualSpec = known.visualSpec)
+        val best = PictureNames.bestSpec(c.word, c.visualSpec)
+        return when {
+            best != c.visualSpec -> c.copy(visualType = VisualType.DIRECT, visualSpec = best)
+            c.visualType == VisualType.DIRECT && (best.isBlank() || best.startsWith("DIRECT:")) -> c.copy(visualSpec = "ART:${c.word.trim().lowercase()}")
+            else -> c
         }
-        val dictHit = CurriculumRepository.findDictWord(c.word)
-        if (dictHit != null && dictHit.visualSpec != c.visualSpec) {
-            return c.copy(visualType = dictHit.visualType, visualSpec = dictHit.visualSpec)
-        }
-        if (c.visualType == VisualType.DIRECT && !c.visualSpec.startsWith("ART:")) {
-            return c.copy(visualSpec = "ART:${c.word.trim().lowercase()}")
-        }
-        return c
     }
 
     override fun onPause() { super.onPause(); speech.stopSpeaking() }
@@ -117,7 +114,7 @@ class FlashcardSrsActivity : KidsActivity() {
         if (!flipped) {
             flashCard.addView(SmartVisualCardView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(dp(156), dp(156)).apply { bottomMargin = dp(14) }
-                bind(card.visualType, card.visualSpec, card.emoji, palette.isDark)
+                setWord(card.word); bind(card.visualType, card.visualSpec, card.emoji, palette.isDark)
             })
             flashCard.addView(makeTitle(card.word, palette, 30f).apply { gravity = Gravity.CENTER })
             if (card.ipa.isNotBlank()) flashCard.addView(makeSub(card.ipa, palette, 16f).apply { gravity = Gravity.CENTER })
@@ -125,7 +122,7 @@ class FlashcardSrsActivity : KidsActivity() {
         } else {
             flashCard.addView(SmartVisualCardView(this).apply {
                 layoutParams = LinearLayout.LayoutParams(dp(96), dp(96)).apply { bottomMargin = dp(8) }
-                bind(card.visualType, card.visualSpec, card.emoji, palette.isDark)
+                setWord(card.word); bind(card.visualType, card.visualSpec, card.emoji, palette.isDark)
             })
             flashCard.addView(makeTitle(card.word, palette, 22f).apply { gravity = Gravity.CENTER })
             flashCard.addView(makeTitle(card.vi, palette, 26f).apply { gravity = Gravity.CENTER; setTextColor(palette.accentStart); setPadding(0, dp(6), 0, dp(8)) })
@@ -176,7 +173,7 @@ class FlashcardSrsActivity : KidsActivity() {
                         queue.add(updated); GlassSoundSynth.play(GlassSoundSynth.Kind.WRONG)
                     } else {
                         reviewedCount++
-                        ProfileManager.addXp(8); ProfileManager.markDailyQuestStep(1); ProfileManager.recordSkillProgress(vocab = 2)
+                        ProfileManager.addXp(8)
                         GlassSoundSynth.play(GlassSoundSynth.Kind.CORRECT, 2)
                     }
                     ProfileManager.save(); flipped = false; postRender()

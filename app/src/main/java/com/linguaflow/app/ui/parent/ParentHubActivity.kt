@@ -1,5 +1,6 @@
 package com.linguaflow.app.ui.parent
 
+import com.linguaflow.app.core.profile.displayName
 import com.linguaflow.app.ui.theme.kidsBold
 import android.content.Intent
 import android.graphics.Color
@@ -84,7 +85,7 @@ class ParentHubActivity : KidsActivity() {
         val headCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
         headCol.addView(TextView(this).apply { text = "Góc dành cho Bố Mẹ"; textSize = 17.5f; kidsBold(); setTextColor(headCandy.titleInk) })
         headCol.addView(TextView(this).apply {
-            text = "Hồ sơ: ${p.name} · đã học ${p.completedLessons.size} bài · Chuỗi ${ProfileManager.getStreak(p)} ngày"
+            text = "Hồ sơ: ${p.displayName} · đã học ${p.completedLessons.size} bài · Chuỗi ${ProfileManager.getStreak(p)} ngày"
             textSize = 14.5f; setTextColor(headCandy.subInk); setPadding(0, dp(2), 0, 0)
         })
         headCard.addView(headCol)
@@ -108,14 +109,14 @@ class ParentHubActivity : KidsActivity() {
         // 4 Tidy Parent Navigation Cards
         addHubRow(
             icon = "dict", badgeColor = "#8B5CF6",
-            title = if (totalWords > 0) "Từ điển ${"%,d".format(totalWords)} từ" else "Từ điển Anh – Việt",
+            title = if (totalWords > 0) "Từ điển ${com.linguaflow.app.ui.common.KidsUi.number(totalWords)} từ" else "Từ điển Anh – Việt",
             sub = "Tra Anh – Việt không cần mạng, lưu từ để ôn",
             palette = palette
         ) { startActivity(Intent(this, DictionaryActivity::class.java)) }
 
         addHubRow(
             icon = "map", badgeColor = "#10B981",
-            title = if (totalLessons > 0) "Kho ${"%,d".format(totalLessons)} bài học" else "Kho bài học",
+            title = if (totalLessons > 0) "Kho ${com.linguaflow.app.ui.common.KidsUi.number(totalLessons)} bài học" else "Kho bài học",
             sub = "Chọn bài theo trình độ, kiểm tra xếp lớp",
             palette = palette
         ) { startActivity(Intent(this, WorldCatalogActivity::class.java)) }

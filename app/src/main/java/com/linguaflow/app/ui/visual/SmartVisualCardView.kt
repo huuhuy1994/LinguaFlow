@@ -5,6 +5,8 @@ import android.content.Context
 import android.graphics.*
 import android.util.AttributeSet
 import android.view.View
+import com.linguaflow.app.core.data.PictureNames
+import com.linguaflow.app.core.model.DictEntry
 import com.linguaflow.app.core.model.VisualType
 import com.linguaflow.app.core.model.VocabItem
 import kotlin.math.PI
@@ -40,7 +42,12 @@ class SmartVisualCardView @JvmOverloads constructor(
 
     fun setCircle(): SmartVisualCardView { cornerShare = 0.46f; invalidate(); return this }
 
-    fun bind(item: VocabItem, isDark: Boolean = false) = bind(item.visualType, item.visualSpec, item.emoji, isDark)
+    fun bind(item: VocabItem, isDark: Boolean = false) { setWord(item.en); bind(item.visualType, item.visualSpec, item.emoji, isDark) }
+
+    fun bind(entry: DictEntry, isDark: Boolean = false) {
+        setWord(entry.en)
+        bindSpec(entry.visualSpec.takeIf { it.isNotBlank() && !it.startsWith("DIRECT:") } ?: "TOPIC:", entry.emoji, isDark)
+    }
 
     fun bindSpec(spec: String, fallback: String = "📘", isDark: Boolean = false) {
         val inferred = when {
@@ -84,10 +91,13 @@ class SmartVisualCardView @JvmOverloads constructor(
             drawPrepositionScene(canvas, rect, visualSpec.removePrefix("PREPOSITION:"))
             return
         }
-        if (visualSpec.startsWith("ART:")) {
-            val parts = visualSpec.removePrefix("ART:").split(":")
-            val artKey = parts.getOrNull(0) ?: ""
-            // 1. Real 2.5D Storybook WebP asset (195 core kids illustrations, LruCached for 120Hz!)
+        if (visualSpec.startsWith("TOPIC:")) {
+            drawTopic(canvas, visualSpec.removePrefix("TOPIC:"))
+            return
+        }
+        if (visualSpec.startsWith("ART:") || visualSpec.startsWith("KIN:")) {
+            val artKey = visualSpec.substringAfter(':').substringBefore(':')
+            // 1. Tranh trong hai gói tranh
             val webpBmp = ArtBitmapCache.getWebpBitmap(context, artKey)
             if (webpBmp != null) {
                 val clip = Path().apply { addRoundRect(rect, r, r, Path.Direction.CW) }
@@ -100,7 +110,12 @@ class SmartVisualCardView @JvmOverloads constructor(
                 canvas.drawRoundRect(rect, r, r, strokePaint)
                 return
             }
-            // 2. Cached Offscreen Vector 2.5D Illustration (Zero onDraw allocation!)
+            // 2. Từ không có tranh nhưng có biểu tượng thì dùng biểu tượng, dễ hiểu hơn ô chữ cái
+            if (!PictureNames.canShow(visualSpec) && fallbackEmoji != "📘" && fallbackEmoji.none { it.isLetterOrDigit() }) {
+                drawDirectEmoji(canvas, cx, cy, size)
+                return
+            }
+            // 3. Hình vẽ bằng mã, không có thì ô chữ cái đầu
             val vecBmp = ArtBitmapCache.getOrRenderVectorBitmap(artKey, size.toInt().coerceAtLeast(96))
             if (vecBmp != null) {
                 val dst = RectF(cx - size * 0.52f, cy - size * 0.52f, cx + size * 0.52f, cy + size * 0.52f)
@@ -123,6 +138,42 @@ class SmartVisualCardView @JvmOverloads constructor(
             VisualType.SITUATION -> drawSituation(canvas, rect)
             VisualType.DIRECT -> drawDirectEmoji(canvas, cx, cy, size)
         }
+    }
+
+    /** Chữ cái đầu của từ, để ô "TOPIC:" và ô không tranh hiện đúng chữ của từ đó. */
+    private var initial = ""
+    fun setWord(en: String): SmartVisualCardView {
+        initial = en.firstOrNull { it.isLetterOrDigit() }?.uppercase().orEmpty(); invalidate(); return this
+    }
+
+    /**
+     * Từ chưa có tranh riêng: chữ cái đầu thật to và một biểu tượng nhỏ cho biết từ thuộc lĩnh vực nào.
+     * Không phóng to biểu tượng lên cả ô, để bé không tưởng đó là nghĩa của từ.
+     */
+    private fun drawTopic(canvas: Canvas, key: String) {
+        val r = min(width, height) * cornerShare
+        val hue = NUMBER_COLORS[(initial.firstOrNull()?.code ?: key.length) % NUMBER_COLORS.size]
+        fillPaint.shader = null
+        fillPaint.color = Color.argb(if (darkMode) 90 else 44, Color.red(hue), Color.green(hue), Color.blue(hue))
+        canvas.drawRoundRect(rect, r, r, fillPaint)
+        val side = min(rect.width(), rect.height())
+        val icon = ArtBitmapCache.getWebpBitmap(context, key)
+        textPaint.color = if (darkMode) NumberBlocks.lighten(hue) else hue
+        textPaint.textSize = side * 0.62f
+        val fm = textPaint.fontMetrics
+        val shift = if (icon != null) side * 0.12f else 0f
+        canvas.drawText(initial, rect.centerX() - shift, rect.centerY() - shift * 0.7f - (fm.ascent + fm.descent) / 2f, textPaint)
+        if (icon == null) return
+        val s = side * 0.44f
+        val box = RectF(rect.right - s - side * 0.05f, rect.bottom - s - side * 0.05f, rect.right - side * 0.05f, rect.bottom - side * 0.05f)
+        val ir = s * 0.28f
+        canvas.save()
+        canvas.clipPath(Path().apply { addRoundRect(box, ir, ir, Path.Direction.CW) })
+        canvas.drawBitmap(icon, null, box, bitmapPaint)
+        canvas.restore()
+        strokePaint.strokeWidth = side * 0.022f
+        strokePaint.color = Color.WHITE
+        canvas.drawRoundRect(box, ir, ir, strokePaint)
     }
 
     private fun drawPrepositionScene(canvas: Canvas, bounds: RectF, spec: String) {

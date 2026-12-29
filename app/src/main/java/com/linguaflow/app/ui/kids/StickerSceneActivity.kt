@@ -18,6 +18,8 @@ import com.linguaflow.app.R
 import com.linguaflow.app.core.audio.GlassSoundSynth
 import com.linguaflow.app.core.audio.NativeSpeechEngine
 import com.linguaflow.app.core.data.CurriculumRepository
+import com.linguaflow.app.core.data.PictureDictionary
+import com.linguaflow.app.core.data.PictureNames
 import com.linguaflow.app.core.data.KidsTopicCatalog
 import com.linguaflow.app.core.profile.ProfileManager
 import com.linguaflow.app.ui.theme.GlassThemeEngine
@@ -103,6 +105,12 @@ class StickerSceneActivity : KidsActivity() {
         speech.release()
     }
 
+    private fun isPlural(en: String) = en.endsWith("s") && !en.endsWith("ss") && !en.endsWith("us") && en !in setOf("Tet", "Christmas")
+
+    private companion object {
+        val STARTERS = listOf("princess", "knight", "cat", "dog", "rabbit", "horse", "duck", "robot", "fish", "octopus", "mermaid", "rocket", "astronaut", "flower", "treasure", "apple")
+    }
+
     private fun postRender() {
         container.post { if (!isFinishing && !isDestroyed) render() }
     }
@@ -133,7 +141,7 @@ class StickerSceneActivity : KidsActivity() {
         backdrops.forEachIndexed { idx, b ->
             val sel = idx == sceneIdx
             sceneRow.addView(TextView(this).apply {
-                text = b.titleVi; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; maxLines = 1
+                text = b.titleVi; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; maxLines = 2
                 setTextColor(if (sel) Color.WHITE else palette.textPrimary)
                 background = GlassThemeEngine.chipBg(palette, sel, density)
                 setPadding(dp(4), dp(8), dp(4), dp(10))
@@ -221,7 +229,7 @@ class StickerSceneActivity : KidsActivity() {
                         MotionEvent.ACTION_UP -> {
                             v.parent?.requestDisallowInterceptTouchEvent(false)
                             if (!moved) {
-                                val sentence = "The ${st.wordEn} is ${bg.placeEn}!"
+                                val sentence = "The ${st.wordEn} ${if (isPlural(st.wordEn)) "are" else "is"} ${bg.placeEn}!"
                                 tvStoryLine?.text = "🔊 $sentence"
                                 GlassSoundSynth.play(GlassSoundSynth.Kind.POP)
                                 speech.speakEnglish(sentence)
@@ -279,22 +287,23 @@ class StickerSceneActivity : KidsActivity() {
 
         // Combine unlocked lesson stickers + curated favorites so tray always has rich choices
         val starterIds = listOf("hello", "colors", "animals", "fairy_royalty", "fairy_magic", "toys", "fruits", "space", "ocean")
-        val unlockedLessons = (p.unlockedStickers + p.completedLessons + starterIds)
-            .distinct()
+        // Chỉ lấy đồ vật, con vật, người. Từ như "hello", "red" dán vào cảnh thì câu kể thành vô nghĩa
+        val earned = (p.unlockedStickers + p.completedLessons + starterIds).distinct()
             .mapNotNull { CurriculumRepository.getLesson(it) }
-            .take(24)
+            .mapNotNull { l -> l.vocab.firstNotNullOfOrNull { PictureDictionary.nounsByArt[PictureNames.normalizeKey(it.visualSpec)] } }
+        val trayWords = (earned + STARTERS.mapNotNull { PictureDictionary.nounsByArt[it] }).distinctBy { it.art }.take(28)
 
         val ui = com.linguaflow.app.ui.common.KidsUi(this)
         val cols = if (ui.columns >= 3) 6 else 4
         val stickers = mutableListOf<View>()
-        for (l in unlockedLessons) {
-            val v = l.vocab.firstOrNull { it.visualSpec.startsWith("ART:") } ?: continue
-            val ak = v.visualSpec.removePrefix("ART:").substringBefore(":")
+        for (v in trayWords) {
+            val ak = v.art
             val itemBox = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
                 background = GlassThemeEngine.candyCard(0, palette, density, 14f)
                 setPadding(dp(6), dp(6), dp(6), dp(6))
-                                GlassTouchHelper.attachSpring(this)
+                contentDescription = v.en
+                GlassTouchHelper.attachSpring(this)
                 setOnClickListener {
                     if (placed.size >= 14) placed.removeAt(0)
                     val rx = (0.15f + (placed.size % 4) * 0.20f).coerceIn(0.1f, 0.8f)
@@ -305,8 +314,8 @@ class StickerSceneActivity : KidsActivity() {
                     postRender()
                 }
             }
-            itemBox.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(ui.sized(62), ui.sized(62)); bind(v, palette.isDark) })
-            itemBox.addView(ui.text(v.en, 14.5f, palette.textPrimary).apply { maxLines = 2 })
+            itemBox.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(ui.sized(62), ui.sized(62)); bindSpec("ART:$ak", "⭐", palette.isDark) })
+            itemBox.addView(ui.text(v.en, ui.fitSp(v.en, 14.5f, ui.cellWidth(cols, 6, 20, outerDp = 24)), palette.textPrimary).apply { maxLines = 2 })
             stickers.add(itemBox)
         }
         stickers.chunked(cols).forEach { group ->

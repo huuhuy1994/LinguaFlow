@@ -1,127 +1,132 @@
 package com.linguaflow.app.ui.parent
 
-import com.linguaflow.app.ui.theme.kidsBold
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.Gravity
-import android.view.View
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
-import com.linguaflow.app.ui.common.KidsActivity
+import androidx.activity.OnBackPressedCallback
 import androidx.core.view.WindowCompat
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
 import com.linguaflow.app.R
 import com.linguaflow.app.core.audio.GlassSoundSynth
 import com.linguaflow.app.core.data.CurriculumRepository
+import com.linguaflow.app.core.data.LessonSummary
 import com.linguaflow.app.core.data.LessonsDatabase
+import com.linguaflow.app.core.data.WorldInfo
 import com.linguaflow.app.core.profile.ProfileManager
+import com.linguaflow.app.ui.common.KidsActivity
+import com.linguaflow.app.ui.common.KidsUi
+import com.linguaflow.app.ui.common.LessonPath
 import com.linguaflow.app.ui.kids.PlacementTestActivity
 import com.linguaflow.app.ui.lesson.LessonActivity
-import com.linguaflow.app.ui.main.LessonRecyclerAdapter
+import com.linguaflow.app.ui.main.LessonRows
 import com.linguaflow.app.ui.theme.GlassThemeEngine
 import com.linguaflow.app.ui.theme.GlassTouchHelper
+import com.linguaflow.app.ui.theme.kidsBold
 import com.linguaflow.app.ui.visual.KidsUiIconView
-import com.linguaflow.app.ui.visual.TreasureMapView
+import com.linguaflow.app.ui.visual.ProgressPillView
+import com.linguaflow.app.ui.visual.ScenicBackdropView
+import com.linguaflow.app.ui.visual.SmartVisualCardView
 
+/** Kho bài học: chọn độ tuổi, chọn thế giới bằng tranh, rồi chọn bài theo danh sách hoặc theo đường đi. */
 class WorldCatalogActivity : KidsActivity() {
 
-    private lateinit var rootLayout: LinearLayout
+    private lateinit var ui: KidsUi
     private lateinit var container: LinearLayout
     private var selectedStage = "3-5"
-    private var selectedWorldId: String? = null
-    private var useTreasureMap = false
-    private var lessonSearchQuery = ""
+    private var recommendedStage = "3-5"
+    private var world: WorldInfo? = null
+    private var asPath = false
+    private var query = ""
+    private var worldsScroll = 0
 
     private val density get() = resources.displayMetrics.density
-    private fun dp(v: Int): Int = (v * density).toInt()
+    private fun dp(v: Int): Int = ui.dp(v)
+    private val scroll get() = container.parent as? ScrollView
+    private val back = object : OnBackPressedCallback(false) { override fun handleOnBackPressed() = goBack() }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         CurriculumRepository.init(this); ProfileManager.init(this)
-        val p = ProfileManager.getActiveProfile()
-        selectedStage = when {
-            p.placementStage.isNotBlank() -> p.placementStage
-            p.ageGroup == "4-6" || p.ageGroup == "3-5" -> "3-5"
-            p.ageGroup == "5-7" -> "5-7"
-            p.ageGroup == "7-10" -> "7-10"
-            else -> "10-12"
-        }
+        ui = KidsUi(this)
+        recommendedStage = stageFor(ProfileManager.getActiveProfile().placementStage, ProfileManager.getActiveProfile().ageGroup)
+        selectedStage = savedInstanceState?.getString(KEY_STAGE) ?: recommendedStage
+        asPath = savedInstanceState?.getBoolean(KEY_PATH) ?: false
         setContentView(R.layout.activity_scroll_shell)
-        rootLayout = findViewById(R.id.shell_root)
         container = findViewById(R.id.shell_container)
-        findViewById<KidsUiIconView>(R.id.shell_btn_back).apply { GlassTouchHelper.attachSpring(this) }.setOnClickListener { finish() }
-        render()
+        findViewById<KidsUiIconView>(R.id.shell_btn_back).apply { GlassTouchHelper.attachSpring(this) }.setOnClickListener { goBack() }
+        onBackPressedDispatcher.addCallback(this, back)
+        savedInstanceState?.getString(KEY_WORLD)?.let { id -> world = LessonsDatabase.getAllWorlds(this).firstOrNull { it.id == id } }
+        // Chuẩn bị sẵn cho ô tìm kiếm, để gõ chữ đầu tiên không bị khựng
+        val app = applicationContext
+        Thread { LessonsDatabase.prepareSearch(app) }.start()
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString(KEY_STAGE, selectedStage)
+        outState.putString(KEY_WORLD, world?.id)
+        outState.putBoolean(KEY_PATH, asPath)
     }
 
     override fun onResume() { super.onResume(); render() }
-    private fun postRender() { container.post { if (!isFinishing && !isDestroyed) render() } }
+
+    private fun goBack() {
+        when {
+            world != null -> { world = null; render(); container.post { scroll?.scrollTo(0, worldsScroll) } }
+            query.isNotBlank() -> { query = ""; render() }
+            else -> finish()
+        }
+    }
+
+    private fun openWorld(w: WorldInfo) {
+        GlassSoundSynth.play(GlassSoundSynth.Kind.TICK)
+        worldsScroll = scroll?.scrollY ?: 0
+        world = w
+        scroll?.scrollTo(0, 0)
+        render()
+    }
 
     private fun render() {
         val palette = GlassThemeEngine.buildPalette(this)
-        val total = LessonsDatabase.getTotalLessonCount(this)
+        val w = world
+        back.isEnabled = w != null || query.isNotBlank()
         WindowCompat.getInsetsController(window, window.decorView).apply {
             isAppearanceLightStatusBars = !palette.isDark; isAppearanceLightNavigationBars = !palette.isDark
         }
-        findViewById<com.linguaflow.app.ui.visual.ScenicBackdropView?>(R.id.shell_scenic_bg)?.setScenic("bg_home_sky", 0f, palette.isDark)
-        rootLayout.setBackgroundColor(Color.TRANSPARENT)
+        findViewById<ScenicBackdropView>(R.id.shell_scenic_bg).setScenic("bg_home_sky", 0f, palette.isDark)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 18f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, true)
-        findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = "Kho $total Bài & 20 Thế giới"; setTextColor(palette.textPrimary) }
-
-        container.removeAllViews()
-
-        val headerCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; background = GlassThemeEngine.glassCard(palette, density, 20f)
-            setPadding(dp(16), dp(14), dp(16), dp(16))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
+        findViewById<TextView>(R.id.shell_title).apply {
+            kidsBold(); setTextColor(palette.textPrimary)
+            text = w?.titleVi ?: "Kho ${com.linguaflow.app.ui.common.KidsUi.number(LessonsDatabase.getTotalLessonCount(context))} bài học"
         }
-        headerCard.addView(TextView(this).apply { text = "Chọn chặng Cambridge cho bé:"; textSize = 15.5f; kidsBold(); setTextColor(palette.textPrimary) })
+        container.removeAllViews()
+        if (w != null) renderWorld(w, palette) else renderHome(palette)
+    }
 
-        val stageRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) } }
-        listOf("3-5" to "3–5t\nPre-A1", "5-7" to "5–7t\nStarters", "7-10" to "7–10t\nMovers", "10-12" to "10–12+\nFlyers").forEachIndexed { idx, (st, lbl) ->
-            val sel = selectedStage == st
-            stageRow.addView(TextView(this).apply {
-                text = lbl; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(if (sel) Color.WHITE else palette.textPrimary)
-                background = GlassThemeEngine.chipBg(palette, sel, density); setPadding(dp(4), dp(8), dp(4), dp(10))
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (idx < 3) marginEnd = dp(5) }
-                GlassTouchHelper.attachSpring(this)
-                setOnClickListener {
-                    selectedStage = st; selectedWorldId = null
-                    ProfileManager.getActiveProfile().placementStage = st; ProfileManager.save()
-                    postRender()
+    private fun renderHome(palette: GlassThemeEngine.Palette) {
+        container.addView(EditText(this).apply {
+            hint = "Tìm bài: con mèo, animals…"
+            textSize = 17f; maxLines = 1; setSingleLine(true)
+            setText(query); setTextColor(palette.textPrimary); setHintTextColor(palette.textSecondary)
+            setPadding(dp(16), dp(13), dp(16), dp(17)); background = GlassThemeEngine.glassCard(palette, density, 18f)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
+            addTextChangedListener(object : TextWatcher {
+                override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
+                override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
+                override fun afterTextChanged(s: Editable?) {
+                    query = s?.toString().orEmpty()
+                    back.isEnabled = query.isNotBlank()
+                    renderBody(palette)
                 }
             })
-        }
-        headerCard.addView(stageRow)
-
-        val etSearch = EditText(this).apply {
-            hint = "Tìm trong $total bài học (vd: Hello, animals, space...)"
-            setText(lessonSearchQuery); setTextColor(palette.textPrimary); setHintTextColor(palette.textSecondary)
-            setPadding(dp(14), dp(10), dp(14), dp(10)); background = GlassThemeEngine.glassCard(palette, density, 14f)
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) }
-        }
-        etSearch.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
-            override fun afterTextChanged(s: Editable?) { lessonSearchQuery = s?.toString().orEmpty(); renderBody(palette) }
         })
-        headerCard.addView(etSearch)
-
-        headerCard.addView(TextView(this).apply {
-            text = "Chạy Kiểm tra Xếp lớp 2 phút cho con ➜"
-            textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
-            background = GlassThemeEngine.greenButton(density, 14f); setPadding(dp(12), dp(11), dp(12), dp(13))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) }
-            GlassTouchHelper.attachSpring(this)
-            setOnClickListener { startActivity(Intent(this@WorldCatalogActivity, PlacementTestActivity::class.java)) }
-        })
-        container.addView(headerCard)
-
         container.addView(LinearLayout(this).apply { id = R.id.dynamic_lesson_list; orientation = LinearLayout.VERTICAL })
         renderBody(palette)
     }
@@ -129,85 +134,122 @@ class WorldCatalogActivity : KidsActivity() {
     private fun renderBody(palette: GlassThemeEngine.Palette) {
         val host = container.findViewById<LinearLayout>(R.id.dynamic_lesson_list) ?: return
         host.removeAllViews()
+        if (query.isNotBlank()) {
+            val hits = LessonsDatabase.searchLessons(this, query, 40)
+            if (hits.isEmpty()) host.addView(note("Chưa có bài nào khớp với “${query.trim()}”.", palette))
+            else addLessonRows(host, hits, palette)
+            return
+        }
+        val stages = ui.equalRow(bottom = dp(6))
+        STAGES.forEachIndexed { i, (id, age, level) ->
+            val sel = selectedStage == id
+            stages.addView(ui.text("$age\n$level", 15f, if (sel) Color.WHITE else palette.textPrimary).apply {
+                background = GlassThemeEngine.chipBg(palette, sel, density)
+                minimumHeight = dp(60)
+                setPadding(dp(3), dp(8), dp(3), dp(12))
+                contentDescription = "Bé $age tuổi, trình độ $level"
+                GlassTouchHelper.attachSpring(this)
+                setOnClickListener { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); selectedStage = id; renderBody(palette) }
+            }, ui.tileLp(isLast = i == STAGES.lastIndex, gap = dp(6)))
+        }
+        host.addView(stages)
+        host.addView(ui.text(if (selectedStage == recommendedStage) "Hợp với bé ⭐" else "Mức hợp với bé là ${STAGES.first { it.first == recommendedStage }.second} tuổi", 15f, palette.textSecondary).apply { setPadding(0, 0, 0, dp(10)) })
+
+        val done = ProfileManager.getActiveProfile().completedLessons
+        LessonsDatabase.getWorldsForStage(this, selectedStage).chunked(ui.columns).forEachIndexed { r, group ->
+            val row = ui.equalRow(bottom = dp(12))
+            group.forEachIndexed { i, w -> row.addView(worldTile(w, r * ui.columns + i, LessonsDatabase.countProgress(this, w.id, done), palette), ui.tileLp(isLast = i == ui.columns - 1)) }
+            for (i in group.size until ui.columns) row.addView(ui.emptyTile(isLast = i == ui.columns - 1))
+            host.addView(row)
+        }
+        host.addView(ui.text("Kiểm tra trình độ của bé trong 2 phút", 16.5f, palette.textPrimary).apply {
+            background = GlassThemeEngine.glassCard(palette, density, 18f)
+            minimumHeight = dp(56)
+            setPadding(dp(14), dp(10), dp(14), dp(14))
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            GlassTouchHelper.attachSpring(this)
+            setOnClickListener { startActivity(Intent(context, PlacementTestActivity::class.java)) }
+        })
+    }
+
+    private fun worldTile(w: WorldInfo, index: Int, progress: Pair<Int, Int>, palette: GlassThemeEngine.Palette) = LinearLayout(this).apply {
+        val candy = GlassThemeEngine.candyPalette(index, palette.isDark)
+        orientation = LinearLayout.VERTICAL
+        gravity = Gravity.CENTER
+        background = GlassThemeEngine.candyCard(index, palette, density, 26f)
+        setPadding(dp(8), dp(12), dp(8), dp(17))
+        contentDescription = "${w.titleVi}, đã học ${progress.first} trên ${progress.second} bài"
+        GlassTouchHelper.attachSpring(this)
+        addView(SmartVisualCardView(context).apply {
+            layoutParams = LinearLayout.LayoutParams(ui.sized(96), ui.sized(96)).apply { bottomMargin = dp(6) }
+            bindSpec("ART:${COVERS[w.id] ?: "book"}", w.emoji, palette.isDark)
+        })
+        addView(ui.text(w.titleVi, 17.5f, candy.titleInk).apply { maxLines = 2 })
+        addView(ui.text("${progress.first}/${progress.second} bài", 14.5f, candy.subInk, bold = false))
+        addView(ProgressPillView(context).apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(12)).apply { topMargin = dp(5); marginStart = dp(12); marginEnd = dp(12) }
+            bind(progress.first, progress.second, candy.badgeBg, palette.isDark)
+        })
+        setOnClickListener { openWorld(w) }
+    }
+
+    private fun renderWorld(w: WorldInfo, palette: GlassThemeEngine.Palette) {
+        val lessons = LessonsDatabase.getLessonsInWorld(this, w.id)
+        val switch = ui.equalRow(bottom = dp(12))
+        listOf("Danh sách" to false, "Đường đi" to true).forEachIndexed { i, (label, path) ->
+            switch.addView(ui.text(label, 17f, if (asPath == path) Color.WHITE else palette.textPrimary).apply {
+                background = GlassThemeEngine.chipBg(palette, asPath == path, density)
+                minimumHeight = dp(54)
+                setPadding(dp(8), dp(8), dp(8), dp(12))
+                GlassTouchHelper.attachSpring(this)
+                setOnClickListener { if (asPath != path) { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); asPath = path; scroll?.scrollTo(0, 0); render() } }
+            }, ui.tileLp(isLast = i == 1, gap = dp(10)))
+        }
+        container.addView(switch)
+        if (!asPath) { addLessonRows(container, lessons, palette); return }
+
         val p = ProfileManager.getActiveProfile()
-
-        if (lessonSearchQuery.trim().isNotEmpty()) {
-            val hits = LessonsDatabase.searchLessons(this, lessonSearchQuery.trim(), 50)
-            if (hits.isEmpty()) {
-                host.addView(TextView(this).apply { text = "Không tìm thấy bài học phù hợp."; textSize = 14.5f; setTextColor(palette.textSecondary); gravity = Gravity.CENTER; setPadding(dp(16), dp(20), dp(16), dp(20)) })
-                return
-            }
-            host.addView(RecyclerView(this).apply {
-                layoutManager = LinearLayoutManager(this@WorldCatalogActivity)
-                isNestedScrollingEnabled = false
-                adapter = LessonRecyclerAdapter(this@WorldCatalogActivity, hits, p, palette) { openLesson(it) }
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-            })
-            return
-        }
-
-        val worlds = LessonsDatabase.getWorldsForStage(this, selectedStage)
-        val curWorld = worlds.firstOrNull { it.id == selectedWorldId }
-        if (curWorld == null) {
-            worlds.chunked(2).forEachIndexed { rIdx, pair ->
-                val row = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) } }
-                pair.forEachIndexed { idx, w ->
-                    val cIdx = rIdx * 2 + idx
-                    val candy = GlassThemeEngine.candyPalette(cIdx, palette.isDark)
-                    val wLessons = LessonsDatabase.getLessonsInWorld(this, w.id)
-                    val doneCount = wLessons.count { p.completedLessons.contains(it.id) }
-                    val wCard = LinearLayout(this).apply {
-                        orientation = LinearLayout.VERTICAL; background = GlassThemeEngine.candyCard(cIdx, palette, density, 20f)
-                        setPadding(dp(14), dp(14), dp(14), dp(16))
-                        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (idx == 0 && pair.size == 2) marginEnd = dp(10) }
-                        GlassTouchHelper.attachSpring(this)
-                        setOnClickListener { selectedWorldId = w.id; postRender() }
-                    }
-                    wCard.addView(TextView(this).apply { text = w.emoji; textSize = 34f })
-                    wCard.addView(TextView(this).apply { text = "Thế giới ${w.worldNo}: ${w.titleVi}"; textSize = 15f; kidsBold(); setTextColor(candy.titleInk); setPadding(0, dp(4), 0, 0) })
-                    wCard.addView(TextView(this).apply { text = "$doneCount / ${wLessons.size} bài hoàn thành"; textSize = 14.5f; setTextColor(candy.subInk); setPadding(0, dp(2), 0, 0) })
-                    row.addView(wCard)
-                }
-                host.addView(row)
-            }
-            return
-        }
-
-        val navCard = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; background = GlassThemeEngine.glassCard(palette, density, 18f)
-            setPadding(dp(14), dp(12), dp(14), dp(14))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
-        }
-        val topRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL }
-        topRow.addView(makeSmallBtn("20 Thế giới", palette) { selectedWorldId = null; postRender() })
-        topRow.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(dp(8), 1) })
-        topRow.addView(makeSmallBtn(if (useTreasureMap) "Danh sách 50 bài" else "Đảo Kho Báu", palette) { useTreasureMap = !useTreasureMap; postRender() })
-        navCard.addView(topRow)
-        navCard.addView(TextView(this).apply { text = "${curWorld.emoji} Thế giới ${curWorld.worldNo}: ${curWorld.titleVi}"; textSize = 17f; kidsBold(); setTextColor(palette.textPrimary); setPadding(0, dp(8), 0, 0) })
-        host.addView(navCard)
-
-        val wLessons = LessonsDatabase.getLessonsInWorld(this, curWorld.id)
-        if (useTreasureMap) {
-            val mapped = wLessons.take(20).mapNotNull { LessonsDatabase.getLessonById(this, it.id) }
-            host.addView(TreasureMapView(this).apply {
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-                bind(mapped, palette.isDark) { chosen -> openLesson(chosen.id) }
-            })
-        } else {
-            host.addView(RecyclerView(this).apply {
-                layoutManager = LinearLayoutManager(this@WorldCatalogActivity)
-                isNestedScrollingEnabled = false
-                adapter = LessonRecyclerAdapter(this@WorldCatalogActivity, wLessons, p, palette) { openLesson(it) }
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-            })
+        val next = lessons.firstOrNull { it.id !in p.completedLessons }?.id
+        val path = LessonPath(this, ui)
+        ui.addGradually(container, lessons.size, first = 6) { i ->
+            val l = lessons[i]
+            val done = l.id in p.completedLessons
+            path.row(i, LessonPath.Stop(l.id, "${l.title}\n${l.vi}", l.cover, l.emoji, done, l.id == next, p.lessonStars[l.id] ?: if (done) 3 else 0)) { openLesson(it) }
         }
     }
 
+    private fun addLessonRows(host: LinearLayout, lessons: List<LessonSummary>, palette: GlassThemeEngine.Palette) {
+        val p = ProfileManager.getActiveProfile()
+        ui.addGradually(host, lessons.size, first = 8) { i -> LessonRows.lesson(this, ui, lessons[i], i, p, palette) { openLesson(it) } }
+    }
+
+    private fun note(message: String, palette: GlassThemeEngine.Palette) = ui.text(message, 16f, palette.textSecondary, bold = false).apply { setPadding(dp(16), dp(24), dp(16), dp(24)) }
+
     private fun openLesson(lessonId: String) = startActivity(Intent(this, LessonActivity::class.java).putExtra("lesson_id", lessonId))
-    private fun makeSmallBtn(t: String, p: GlassThemeEngine.Palette, onClick: () -> Unit) = TextView(this).apply {
-        text = t; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(p.textPrimary)
-        background = GlassThemeEngine.glassCard(p, density, 14f); setPadding(dp(10), dp(10), dp(10), dp(12))
-        layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        GlassTouchHelper.attachSpring(this); setOnClickListener { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); onClick() }
+
+    private companion object {
+        const val KEY_STAGE = "stage"
+        const val KEY_WORLD = "world"
+        const val KEY_PATH = "path"
+
+        val STAGES = listOf(
+            Triple("3-5", "3–5", "Pre-A1"), Triple("5-7", "5–7", "Starters"), Triple("7-10", "7–10", "Movers"), Triple("10-12", "10–12", "Flyers")
+        )
+
+        fun stageFor(placement: String, ageGroup: String): String = when {
+            STAGES.any { it.first == placement } -> placement
+            ageGroup == "4-6" || ageGroup == "3-5" -> "3-5"
+            ageGroup == "5-7" -> "5-7"
+            ageGroup == "7-10" -> "7-10"
+            else -> "10-12"
+        }
+
+        /** Mỗi thế giới một tranh, thay cho biểu tượng nhỏ mờ. */
+        val COVERS = mapOf(
+            "w01" to "blocks", "w02" to "cow", "w03" to "palette", "w04" to "house", "w05" to "bear",
+            "w06" to "dinosaur", "w07" to "dolphin", "w08" to "strawberry", "w09" to "bus", "w10" to "rainbow",
+            "w11" to "rocket", "w12" to "beaker", "w13" to "classroom", "w14" to "football", "w15" to "earth",
+            "w16" to "alarm_clock", "w17" to "plane", "w18" to "supermarket", "w19" to "doctor", "w20" to "friend"
+        )
     }
 }

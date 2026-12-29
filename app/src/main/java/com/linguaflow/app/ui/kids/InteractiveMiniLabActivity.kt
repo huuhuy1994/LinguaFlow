@@ -179,7 +179,6 @@ class InteractiveMiniLabActivity : KidsActivity() {
                         appleCount = n
                         GlassSoundSynth.play(GlassSoundSynth.Kind.POP)
                         speech.speakEnglish("${numWords[n]} ${if (n == 1) "apple" else "apples"}")
-                        ProfileManager.markDailyQuestStep(1)
                         postRender()
                     }
                 })
@@ -249,11 +248,11 @@ class InteractiveMiniLabActivity : KidsActivity() {
     private fun renderBodyExplorerLab(palette: GlassThemeEngine.Palette) {
         val parts = listOf(
             Triple("head", "Head", "Cái đầu"), Triple("hair", "Hair", "Mái tóc"),
-            Triple("eye", "Eye", "Đôi mắt"), Triple("ear", "Ear", "Đôi tai"),
+            Triple("eye", "Eye", "Con mắt"), Triple("ear", "Ear", "Cái tai"),
             Triple("nose", "Nose", "Cái mũi"), Triple("mouth", "Mouth", "Cái miệng"),
             Triple("shoulder", "Shoulder", "Bờ vai"), Triple("arm", "Arm", "Cánh tay"),
             Triple("hand", "Hand", "Bàn tay"), Triple("tummy", "Tummy", "Cái bụng"),
-            Triple("leg", "Leg", "Cẳng chân"), Triple("foot", "Foot", "Bàn chân")
+            Triple("leg", "Leg", "Cái chân"), Triple("foot", "Foot", "Bàn chân")
         )
         val (curKey, curEn, curVi) = parts[selectedBodyIdx % parts.size]
 
@@ -296,7 +295,6 @@ class InteractiveMiniLabActivity : KidsActivity() {
                         selectedBodyIdx = gIdx
                         GlassSoundSynth.play(GlassSoundSynth.Kind.POP)
                         speech.speakEnglish(en)
-                        ProfileManager.markDailyQuestStep(1)
                         postRender()
                     }
                 }
@@ -316,7 +314,7 @@ class InteractiveMiniLabActivity : KidsActivity() {
         data class SkyPhase(val art: String, val en: String, val vi: String, val greet: String, val topHex: String, val botHex: String, val darkText: Boolean)
         val phases = listOf(
             SkyPhase("morning", "Morning", "Buổi sáng", "Good morning!", "#FEF3C7", "#BAE6FD", true),
-            SkyPhase("noon", "Noon", "Buổi trưa", "It is sunny noon!", "#DBEAFE", "#93C5FD", true),
+            SkyPhase("noon", "Noon", "Buổi trưa", "It is noon!", "#DBEAFE", "#93C5FD", true),
             SkyPhase("afternoon", "Afternoon", "Buổi chiều", "Good afternoon!", "#FFEDD5", "#FDE68A", true),
             SkyPhase("evening", "Evening", "Buổi tối", "Good evening!", "#FBCFE8", "#C4B5FD", true),
             SkyPhase("night", "Night", "Ban đêm", "Good night!", "#1E293B", "#312E81", false)

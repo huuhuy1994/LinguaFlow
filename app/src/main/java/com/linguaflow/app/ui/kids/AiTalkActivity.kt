@@ -1,5 +1,6 @@
 package com.linguaflow.app.ui.kids
 
+import com.linguaflow.app.ui.common.KidsNotice
 import com.linguaflow.app.ui.theme.KidsFonts
 import com.linguaflow.app.ui.theme.kidsBold
 import android.Manifest
@@ -12,7 +13,6 @@ import android.os.Looper
 import android.view.Gravity
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import com.linguaflow.app.ui.common.KidsActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
@@ -20,7 +20,9 @@ import androidx.core.view.WindowCompat
 import com.linguaflow.app.R
 import com.linguaflow.app.core.audio.GlassSoundSynth
 import com.linguaflow.app.core.audio.NativeSpeechEngine
+import com.linguaflow.app.core.data.CurriculumRepository
 import com.linguaflow.app.core.data.ExerciseBankRepository
+import com.linguaflow.app.core.engine.TalkJudge
 import com.linguaflow.app.core.profile.ProfileManager
 import com.linguaflow.app.ui.theme.GlassThemeEngine
 import com.linguaflow.app.ui.visual.KidsUiIconView
@@ -47,7 +49,7 @@ class AiTalkActivity : KidsActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        ExerciseBankRepository.init(this); ProfileManager.init(this); speech = NativeSpeechEngine(this)
+        CurriculumRepository.init(this); ExerciseBankRepository.init(this); ProfileManager.init(this); speech = NativeSpeechEngine(this)
         setContentView(R.layout.activity_scroll_shell)
         rootLayout = findViewById(R.id.shell_root); container = findViewById(R.id.shell_container)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).apply { GlassTouchHelper.attachSpring(this) }.setOnClickListener { finish() }
@@ -121,17 +123,19 @@ class AiTalkActivity : KidsActivity() {
 
         val curTurn = topic.turns.getOrNull(turnIdx)
         if (curTurn != null) {
-            container.addView(TextView(this).apply { text = "👆 Chạm 1 thẻ tranh để trả lời Robot hoặc bấm 🎤 nói tự do:"; textSize = 14.5f; kidsBold(); setTextColor(palette.textPrimary); setPadding(0, 0, 0, dp(8)) })
-            val hintRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) } }
+            container.addView(TextView(this).apply { text = "👆 Chạm một tranh để trả lời, hoặc bấm 🎤 rồi nói:"; textSize = 14.5f; kidsBold(); setTextColor(palette.textPrimary); setPadding(0, 0, 0, dp(8)) })
+            val ui = com.linguaflow.app.ui.common.KidsUi(this)
+            val hintRoom = ui.cellWidth(curTurn.hints.size.coerceAtLeast(1), 6, 18)
+            val hintRow = com.linguaflow.app.ui.common.EqualRow(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) } }
             curTurn.hints.forEachIndexed { hIdx, hint ->
                 val tile = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER; background = GlassThemeEngine.glassCard(palette, density, 16f); setPadding(dp(6), dp(8), dp(6), dp(8))
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { if (hIdx < 2) marginEnd = dp(6) }
                     GlassTouchHelper.attachSpring(this)
-                    setOnClickListener { handleKidReply(hint.en, topic) }
+                    setOnClickListener { handleKidReply(hint.en, topic, curTurn) }
                 }
                 tile.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(dp(82), dp(82)); bindSpec(hint.visualSpec, "💬", palette.isDark) })
-                tile.addView(TextView(this).apply { text = hint.en; textSize = 14.5f; kidsBold(); setTextColor(palette.textPrimary); gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
+                tile.addView(TextView(this).apply { text = hint.en; textSize = ui.fitSp(hint.en, 14.5f, hintRoom); kidsBold(); setTextColor(palette.textPrimary); gravity = Gravity.CENTER; setPadding(0, dp(4), 0, 0) })
                 tile.addView(TextView(this).apply { text = hint.vi; textSize = 14.5f; setTextColor(palette.textSecondary); gravity = Gravity.CENTER })
                 hintRow.addView(tile)
             }
@@ -147,9 +151,17 @@ class AiTalkActivity : KidsActivity() {
                         ActivityCompat.requestPermissions(this@AiTalkActivity, arrayOf(Manifest.permission.RECORD_AUDIO), 405); return@setOnClickListener
                     }
                     speech.startListening(
-                        onStart = { Toast.makeText(this@AiTalkActivity, "🎙️ Robot đang nghe bé nói...", Toast.LENGTH_SHORT).show() },
-                        onResult = { spoken -> handleKidReply(spoken, topic) },
-                        onError = { err -> Toast.makeText(this@AiTalkActivity, err, Toast.LENGTH_SHORT).show() },
+                        onStart = { KidsNotice.show(this@AiTalkActivity, "Lingua đang nghe bé nói…", "ART:microphone") },
+                        onResult = { spoken ->
+                            // Có AI thì Lingua tự đáp lời; không có thì câu nói phải hợp với câu hỏi
+                            val fits = ProfileManager.geminiApiKey.isNotBlank() || TalkJudge.match(spoken, curTurn.hints.map { it.en }) { w -> CurriculumRepository.findDictWord(w)?.topic } != null
+                            if (fits) handleKidReply(spoken, topic, curTurn)
+                            else {
+                                KidsNotice.show(this@AiTalkActivity, "Lingua nghe thành “$spoken”. Bé nói theo một tranh nhé!", "ART:hear")
+                                speech.speakEnglish(curTurn.robotEn)
+                            }
+                        },
+                        onError = { err -> KidsNotice.show(this@AiTalkActivity, err, "ART:hear") },
                         onEnd = {}
                     )
                 }
@@ -160,14 +172,16 @@ class AiTalkActivity : KidsActivity() {
         }
     }
 
-    private fun handleKidReply(kidText: String, topic: ExerciseBankRepository.AiTalkTopic) {
-        chatLog.add(false to kidText); GlassSoundSynth.play(GlassSoundSynth.Kind.CORRECT, 2); ProfileManager.recordSkillProgress(speak = 4); turnIdx++
+    private fun handleKidReply(kidText: String, topic: ExerciseBankRepository.AiTalkTopic, answering: ExerciseBankRepository.TalkTurn) {
+        // Chạm liền hai lần, hay chạm khi đang chờ Lingua đáp, chỉ tính một câu
+        if (topic.turns.getOrNull(turnIdx) !== answering) return
+        chatLog.add(false to kidText); GlassSoundSynth.play(GlassSoundSynth.Kind.CORRECT, 2); turnIdx++
         val key = ProfileManager.geminiApiKey.trim(); val nextTurn = topic.turns.getOrNull(turnIdx)
         if (nextTurn != null) {
             if (key.isNotEmpty()) askGeminiKidReply(kidText, nextTurn.robotEn, key) { r -> chatLog.add(true to "$r\n(${nextTurn.robotVi})"); speech.speakEnglish(r); postRender() }
             else { chatLog.add(true to "${nextTurn.robotEn}\n(${nextTurn.robotVi})"); speech.speakEnglish(nextTurn.robotEn); postRender() }
         } else {
-            ProfileManager.getActiveProfile().starsBank += 3; ProfileManager.addXp(25); GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
+            ProfileManager.markDailyQuestStep(2); ProfileManager.getActiveProfile().starsBank += 3; ProfileManager.addXp(25); GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
             chatLog.add(true to "Wonderful job! You spoke English so bravely! 🌟\n(Bé nói tiếng Anh thật dũng cảm và tuyệt vời!)")
             speech.speakEnglish("Wonderful job! You spoke English so bravely!"); postRender()
         }

@@ -7,6 +7,7 @@ import android.view.View
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import com.linguaflow.app.core.profile.ProfileManager
+import com.linguaflow.app.core.profile.displayName
 import com.linguaflow.app.ui.visual.ArtBitmapCache
 import com.linguaflow.app.ui.visual.RobotMascotView
 import java.io.File
@@ -23,8 +24,11 @@ object CertificateGenerator {
 
     fun renderCertificateBitmap(context: Context): Bitmap {
         val p = ProfileManager.getActiveProfile()
-        val streak = ProfileManager.getStreak(p).coerceAtLeast(1)
-        val learnedWords = (p.completedLessons.size * 5 + p.srsDeck.size).coerceAtLeast(15)
+        val streak = ProfileManager.getStreak(p)
+        // Đếm từ thật: từ trong các bài đã qua và thẻ ôn đã trả lời đúng ít nhất một lần
+        val learnedWords = (p.completedLessons.flatMap { id ->
+            (com.linguaflow.app.core.data.CurriculumRepository.getLesson(id) ?: com.linguaflow.app.core.data.LessonsDatabase.getLessonById(context, id))?.vocab.orEmpty().map { it.en.lowercase() }
+        } + p.srsDeck.filterValues { it.repetitions > 0 }.keys.map { it.lowercase() }).toSet().size
         val dateStr = SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date())
 
         val W = 1080
@@ -110,11 +114,11 @@ object CertificateGenerator {
 
         txt.color = Color.parseColor("#1E3A8A")
         txt.textSize = 66f
-        canvas.drawText(p.name, W / 2f, 875f, txt)
+        canvas.drawText(p.displayName, W / 2f, 875f, txt)
 
         // 5. 3 Achievement Stat Pills
         val stats = listOf(
-            Triple("$learnedWords+", "Từ vựng", "#DBEAFE" to "#1D4ED8"),
+            Triple("$learnedWords", "Từ vựng", "#DBEAFE" to "#1D4ED8"),
             Triple("$streak ngày", "Chuỗi học 🔥", "#FFEDD5" to "#C2410C"),
             Triple("${p.starsBank} ⭐", "Sao vàng", "#FEF3C7" to "#B45309")
         )
@@ -152,7 +156,7 @@ object CertificateGenerator {
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "image/png"
                 putExtra(Intent.EXTRA_STREAM, uri)
-                putExtra(Intent.EXTRA_TEXT, "Bằng khen Siêu Sao Tiếng Anh của ${p.name} trên LinguaFlow Kids! 🌟")
+                putExtra(Intent.EXTRA_TEXT, "Bằng khen Siêu Sao Tiếng Anh của ${p.displayName} trên LinguaFlow Kids! 🌟")
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             context.startActivity(Intent.createChooser(shareIntent, "Lưu hoặc Gửi Bằng Khen cho Bé"))

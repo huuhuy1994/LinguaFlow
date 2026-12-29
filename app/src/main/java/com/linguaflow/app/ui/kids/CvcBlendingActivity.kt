@@ -1,103 +1,177 @@
 package com.linguaflow.app.ui.kids
 
-import com.linguaflow.app.ui.theme.kidsBold
+import android.animation.ObjectAnimator
 import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
+import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import com.linguaflow.app.ui.common.KidsActivity
 import androidx.core.view.WindowCompat
 import com.linguaflow.app.R
 import com.linguaflow.app.core.audio.GlassSoundSynth
 import com.linguaflow.app.core.audio.NativeSpeechEngine
 import com.linguaflow.app.core.data.ExerciseBankRepository
+import com.linguaflow.app.core.engine.ExerciseEngine
 import com.linguaflow.app.core.profile.ProfileManager
+import com.linguaflow.app.core.profile.look
+import com.linguaflow.app.ui.common.KidsActivity
+import com.linguaflow.app.ui.common.KidsUi
 import com.linguaflow.app.ui.theme.GlassThemeEngine
-import com.linguaflow.app.ui.visual.KidsUiIconView
 import com.linguaflow.app.ui.theme.GlassTouchHelper
+import com.linguaflow.app.ui.theme.kidsBold
 import com.linguaflow.app.ui.visual.ConfettiOverlayView
+import com.linguaflow.app.ui.visual.KidsUiIconView
+import com.linguaflow.app.ui.visual.RobotMascotView
+import com.linguaflow.app.ui.visual.ScenicBackdropView
 import com.linguaflow.app.ui.visual.SmartVisualCardView
 
+/** Ghép vần: nghe từ, nhìn tranh rồi tự xếp các chữ cái đúng thứ tự. Xếp sai chữ nào thì chữ đó không vào ô. */
 class CvcBlendingActivity : KidsActivity() {
+
     private lateinit var speech: NativeSpeechEngine
-    private lateinit var rootLayout: LinearLayout
+    private lateinit var ui: KidsUi
     private lateinit var container: LinearLayout
     private var words: List<ExerciseBankRepository.CvcWord> = emptyList()
-    private var idx = 0; private var blended = false
+    private var idx = 0
+    private var letters = listOf<String>()
+    /** Vị trí trong [letters] của những chữ đã xếp đúng. */
+    private val placed = mutableListOf<Int>()
+    private var mistakes = 0
+    /** Số từ xếp đúng ngay, không nhầm chữ nào. */
+    private var clean = 0
+    private var confetti: ConfettiOverlayView? = null
+
     private val density get() = resources.displayMetrics.density
-    private fun dp(v: Int): Int = (v * density).toInt()
-    private val ui by lazy { com.linguaflow.app.ui.common.KidsUi(this) }
+    private fun dp(v: Int): Int = ui.dp(v)
+    private val word get() = words[idx % words.size]
+    private val parts get() = listOf(word.c1, word.v, word.c2)
+    private val solved get() = placed.size == parts.size
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        ExerciseBankRepository.init(this); ProfileManager.init(this); speech = NativeSpeechEngine(this)
+        ExerciseBankRepository.init(this); ProfileManager.init(this)
+        speech = NativeSpeechEngine(this)
+        ui = KidsUi(this)
         words = ExerciseBankRepository.getAllCvcWords().shuffled()
         setContentView(R.layout.activity_scroll_shell)
-        rootLayout = findViewById(R.id.shell_root); container = findViewById(R.id.shell_container)
+        container = findViewById(R.id.shell_container)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).apply { GlassTouchHelper.attachSpring(this) }.setOnClickListener { finish() }
-        render()
+        if (words.isEmpty()) { finish(); return }
+        startWord()
     }
 
     override fun onPause() { super.onPause(); speech.stopSpeaking() }
     override fun onDestroy() { super.onDestroy(); speech.release() }
-    private fun postRender() { container.post { if (!isFinishing && !isDestroyed) render() } }
+
+    private fun startWord() {
+        placed.clear(); mistakes = 0
+        // Trộn cho tới khi khác thứ tự đúng, nếu không bé chỉ cần chạm lần lượt từ trái sang
+        letters = generateSequence { parts.shuffled() }.take(12).firstOrNull { it != parts } ?: parts.reversed()
+        render()
+        val asked = idx
+        container.postDelayed({ if (!isFinishing && !isDestroyed && asked == idx && !solved) speech.speakEnglish(word.word) }, 300L)
+    }
+
+    private fun onLetter(at: Int, view: View) {
+        if (solved || at in placed) return
+        if (letters[at] != parts[placed.size]) {
+            mistakes++
+            GlassSoundSynth.play(GlassSoundSynth.Kind.WRONG)
+            ObjectAnimator.ofFloat(view, "translationX", 0f, -14f, 14f, -10f, 10f, 0f).setDuration(240L).start()
+            speech.speakSlowTurtle(word.word)
+            return
+        }
+        placed += at
+        if (!solved) { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); speech.speakSlowTurtle(letters[at]); render(); return }
+        if (mistakes == 0) {
+            clean++
+            ProfileManager.getActiveProfile().starsBank += 1
+            if (clean >= GOAL) ProfileManager.markDailyQuestStep(1)
+            ProfileManager.addXp(10); ProfileManager.save()
+        }
+        GlassSoundSynth.play(GlassSoundSynth.Kind.CORRECT, 2)
+        render()
+        if (mistakes == 0) confetti?.burst()
+        speech.speakSlowTurtle("${word.c1}. ${word.v}. ${word.c2}. ${word.word}")
+    }
 
     private fun render() {
         val palette = GlassThemeEngine.buildPalette(this)
         WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = !palette.isDark; isAppearanceLightNavigationBars = !palette.isDark }
-        findViewById<com.linguaflow.app.ui.visual.ScenicBackdropView?>(R.id.shell_scenic_bg)?.setScenic("bg_home_sky", 0f, palette.isDark)
-        rootLayout.setBackgroundColor(Color.TRANSPARENT)
+        findViewById<ScenicBackdropView>(R.id.shell_scenic_bg).setScenic("bg_home_sky", 0f, palette.isDark)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 16f)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
         findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = "Ghép vần"; setTextColor(palette.textPrimary) }
 
         container.removeAllViews()
-        val w = words.getOrNull(idx) ?: return
-        val wrapper = FrameLayout(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT) }
-        val confetti = ConfettiOverlayView(this).apply { layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(360)) }
-        val card = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-            background = GlassThemeEngine.glassCard(palette, density, 22f); setPadding(dp(18), dp(18), dp(18), dp(18))
-            layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT)
-        }
-        card.addView(TextView(this).apply { text = "Chạm từng chữ để nghe, rồi ghép lại nhé!"; textSize = 18f; kidsBold(); setTextColor(palette.textSecondary); gravity = Gravity.CENTER })
-        card.addView(SmartVisualCardView(this).apply { layoutParams = LinearLayout.LayoutParams(ui.sized(200), ui.sized(200)).apply { topMargin = dp(12); bottomMargin = dp(10) }; bindSpec(w.visualSpec, "🧩", palette.isDark); setOnClickListener { speech.speakEnglish(w.word) } })
-        card.addView(TextView(this).apply { text = if (blended) "${w.word.uppercase()}  ${w.ipa}  ·  ${w.vi}" else w.vi; textSize = 24f; kidsBold(); setTextColor(palette.textPrimary); gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(14)) })
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+        body.addView(ui.robotPrompt(
+            if (solved) "${word.word}  ${word.ipa}" else "Nghe rồi xếp chữ thành từ nhé!",
+            if (solved) word.vi else "Chạm vào đây để nghe lại",
+            ProfileManager.getActiveProfile().look, if (solved) RobotMascotView.Mood.STAR_EYES else RobotMascotView.Mood.LISTENING, palette
+        ) { speech.speakEnglish(word.word) })
+        val art = ui.artSize(190, reservedDp = 520, min = 120)
+        body.addView(SmartVisualCardView(this).apply {
+            layoutParams = LinearLayout.LayoutParams(art, art).apply { bottomMargin = dp(12) }
+            bindSpec(word.visualSpec, "🧩", palette.isDark)
+            contentDescription = word.vi
+            setOnClickListener { speech.speakEnglish(word.word) }
+        })
 
-        val blocksRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(16) } }
-        val gap = if (blended) dp(2) else dp(18)
-        // Tô màu theo đúng nguyên âm: "ant" có a là nguyên âm chứ không phải chữ đứng giữa.
-        listOf(w.c1, w.v, w.c2).forEachIndexed { pos, letter ->
-            val isVowel = letter.firstOrNull()?.let { com.linguaflow.app.core.engine.ExerciseEngine.isVowel(it) } == true
-            blocksRow.addView(TextView(this).apply {
-                text = letter.uppercase(); textSize = 44f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
-                background = if (isVowel) GlassThemeEngine.warmButton(density, 18f) else GlassThemeEngine.accentButton(palette, density, 18f)
-                layoutParams = LinearLayout.LayoutParams(ui.sized(88), ui.sized(94)).apply { if (pos < 2) marginEnd = gap }
-                GlassTouchHelper.attachSpring(this)
-                setOnClickListener { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); speech.speakSlowTurtle(letter) }
-            })
-        }
-        card.addView(blocksRow)
-
-        card.addView(TextView(this).apply {
-            text = if (!blended) "Ghép lại nào!" else "Nghe lại “${w.word}”"
-            textSize = 24f; minimumHeight = ui.sized(74); kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
-            background = GlassThemeEngine.greenButton(density, 16f); setPadding(dp(14), dp(14), dp(14), dp(14))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-            GlassTouchHelper.attachSpring(this)
-            setOnClickListener {
-                if (!blended) { blended = true; confetti.burst(); GlassSoundSynth.play(GlassSoundSynth.Kind.CORRECT, 2); ProfileManager.recordSkillProgress(read = 3, listen = 2); ProfileManager.markDailyQuestStep(1); ProfileManager.addXp(10); postRender() }
-                speech.speakSlowTurtle("${w.c1}. ${w.v}. ${w.c2}. ${w.word}")
+        val slot = ui.sized(78)
+        body.addView(ui.row(bottom = dp(14)).apply {
+            parts.indices.forEach { i ->
+                val letter = placed.getOrNull(i)?.let { letters[it] }
+                addView(if (letter != null) block(letter, slot, palette) { speech.speakSlowTurtle(letter) } else ui.text("", 40f, palette.textPrimary).apply {
+                    background = GradientDrawable().apply {
+                        cornerRadius = 18f * density
+                        setColor(if (palette.isDark) Color.parseColor("#22315C") else Color.WHITE)
+                        setStroke(dp(2), Color.parseColor("#8FB4E8"), 7f * density, 5f * density)
+                    }
+                    layoutParams = LinearLayout.LayoutParams(slot, slot)
+                })
+                if (i < parts.lastIndex) addView(ui.gap(if (solved) dp(3) else dp(10)))
             }
         })
 
-        val navRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(10) } }
-        navRow.addView(TextView(this).apply { text = "Đọc chậm"; textSize = 19f; minimumHeight = dp(60); kidsBold(); gravity = Gravity.CENTER; setTextColor(palette.textPrimary); background = GlassThemeEngine.glassCard(palette, density, 14f); setPadding(dp(12), dp(12), dp(12), dp(12)); layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginEnd = dp(8) }; GlassTouchHelper.attachSpring(this); setOnClickListener { speech.speakSlowTurtle(w.word) } })
-        navRow.addView(TextView(this).apply { text = "Từ tiếp theo"; textSize = 19f; minimumHeight = dp(60); kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE); background = GlassThemeEngine.accentButton(palette, density, 14f); setPadding(dp(12), dp(12), dp(12), dp(12)); layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f); GlassTouchHelper.attachSpring(this); setOnClickListener { idx = (idx + 1) % words.size; blended = false; postRender() } })
-        card.addView(navRow)
+        if (!solved) {
+            body.addView(ui.row(bottom = dp(14)).apply {
+                letters.forEachIndexed { i, letter ->
+                    addView(block(letter, ui.sized(84), palette) { onLetter(i, it) }.apply { visibility = if (i in placed) View.INVISIBLE else View.VISIBLE })
+                    if (i < letters.lastIndex) addView(ui.gap(dp(12)))
+                }
+            })
+            body.addView(ui.row().apply {
+                addView(ui.iconButton("speaker", "Nghe lại", GlassThemeEngine.accentButton(palette, density, 20f)) { speech.speakEnglish(word.word) })
+                addView(ui.gap(dp(10)))
+                addView(ui.iconButton("turtle", "Đọc chậm", GlassThemeEngine.pinkButton(density, 20f)) { speech.speakSlowTurtle(word.word) })
+            })
+        } else {
+            body.addView(ui.text(if (mistakes == 0) "Đúng ngay! +1 ⭐" else "Đúng rồi! Nhầm $mistakes lần nên chưa có sao", 20f, Color.parseColor(if (palette.isDark) "#FDE68A" else "#A34A00")).apply { setPadding(0, 0, 0, dp(12)) })
+            body.addView(ui.bigButton("Từ tiếp theo", GlassThemeEngine.greenButton(density, 24f), sp = 24f) { if (solved) { idx++; startWord() } })
+        }
+        body.addView(ui.text(if (clean >= GOAL) "Xếp đúng ngay $clean từ rồi!" else "Xếp đúng ngay $clean/$GOAL từ", 17f, palette.textPrimary).apply { setPadding(0, dp(12), 0, 0) })
 
-        wrapper.addView(card); wrapper.addView(confetti); container.addView(wrapper)
+        container.addView(FrameLayout(this).apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            addView(body, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT))
+            addView(ConfettiOverlayView(context).also { confetti = it }, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, dp(360)))
+        })
     }
+
+    /** Nguyên âm màu cam, phụ âm màu xanh. */
+    private fun block(letter: String, size: Int, palette: GlassThemeEngine.Palette, onTap: (View) -> Unit) = ui.text(letter, 40f, Color.WHITE).apply {
+        val vowel = letter.firstOrNull()?.let { ExerciseEngine.isVowel(it) } == true
+        background = if (vowel) GlassThemeEngine.warmButton(density, 18f) else GlassThemeEngine.accentButton(palette, density, 18f)
+        setPadding(0, 0, 0, dp(6))
+        contentDescription = "Chữ $letter"
+        layoutParams = LinearLayout.LayoutParams(size, size)
+        GlassTouchHelper.attachSpring(this)
+        setOnClickListener { onTap(it) }
+    }
+
+    private companion object { const val GOAL = 3 }
 }

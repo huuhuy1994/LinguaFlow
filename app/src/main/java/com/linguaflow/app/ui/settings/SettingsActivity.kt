@@ -1,5 +1,6 @@
 package com.linguaflow.app.ui.settings
 
+import com.linguaflow.app.core.profile.displayName
 import com.linguaflow.app.ui.theme.kidsBold
 import android.Manifest
 import android.content.pm.PackageManager
@@ -88,9 +89,9 @@ class SettingsActivity : KidsActivity() {
 
         // 1. Kid Profile & Audio Settings
         val profCard = makeCard(palette)
-        profCard.addView(makeTitle("Hồ sơ của bé: ${p.avatarEmoji} ${p.name}", palette, 16.5f))
+        profCard.addView(makeTitle("Hồ sơ của bé: ${p.avatarEmoji} ${p.displayName}", palette, 16.5f))
         val etName = EditText(this).apply {
-            setText(p.name); hint = "Đổi tên hiển thị"; setTextColor(palette.textPrimary); setHintTextColor(palette.textSecondary)
+            setText(p.displayName); hint = "Đổi tên hiển thị"; setTextColor(palette.textPrimary); setHintTextColor(palette.textSecondary)
             background = GlassThemeEngine.glassCard(palette, density, 12f); setPadding(dp(10), dp(8), dp(10), dp(8))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }
         }
@@ -310,6 +311,13 @@ class SettingsActivity : KidsActivity() {
         })
         container.addView(dataCard)
 
+        val creditCard = makeCard(palette)
+        creditCard.addView(makeTitle("Nguồn tranh và từ điển", palette, 16f))
+        creditCard.addView(makeSub(
+            "Tranh từ vựng dùng Fluent Emoji (Microsoft, MIT), Mulberry Symbols (Steve Lee, CC BY-SA 4.0), OpenMoji (CC BY-SA 4.0), Noto Emoji (Google, Apache 2.0), Flat Color Icons và Circle Flags (MIT); đã ghép và đổi nền.\n" +
+                "Từ điển Anh – Việt: Hồ Ngọc Đức, The Free Vietnamese Dictionary Project (GNU GPL).", palette, 14.5f))
+        container.addView(creditCard)
+
         container.addView(makeSmallBtn(if (showAdvanced) "Ẩn phần nâng cao" else "Hiện phần nâng cao", palette) { showAdvanced = !showAdvanced; postRender() }.apply {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(12) }
         })
@@ -322,7 +330,7 @@ class SettingsActivity : KidsActivity() {
         return when {
             problem != null -> "Dữ liệu bị lỗi, đang dùng bản rút gọn. Chi tiết: $problem"
             !LessonsDatabase.isReady || !DictionaryDatabase.isReady -> "Dữ liệu đang được chuẩn bị"
-            else -> "%,d bài học, %,d mục từ điển".format(LessonsDatabase.getTotalLessonCount(this), DictionaryDatabase.getTotalWordCount(this))
+            else -> "${com.linguaflow.app.ui.common.KidsUi.number(LessonsDatabase.getTotalLessonCount(this))} bài học, ${com.linguaflow.app.ui.common.KidsUi.number(DictionaryDatabase.getTotalWordCount(this))} từ trong từ điển"
         }
     }
 

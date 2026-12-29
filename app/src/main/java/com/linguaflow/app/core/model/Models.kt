@@ -182,12 +182,20 @@ data class UserProfile(
     var dailyQuestDate: String = "",
     val dailyQuestDone: MutableList<Boolean> = mutableListOf(false, false, false),
     var dailyChestClaimed: Boolean = false,
-    // Bé mới bắt đầu từ mức thấp nhất: biểu đồ cho bố mẹ chỉ tăng khi bé học thật.
-    var skillListen: Int = 10,
-    var skillSpeak: Int = 10,
-    var skillRead: Int = 10,
-    var skillVocab: Int = 10,
+    /** Số câu bé đã trả lời và số câu đúng ngay lần đầu, theo từng kỹ năng ([Skill.key]). */
+    val skillTries: MutableMap<String, Int> = mutableMapOf(),
+    val skillRight: MutableMap<String, Int> = mutableMapOf(),
     var placementStage: String = "",
     var screenCapOverrideDate: String = "",
     var lastLuckyWheelDate: String = ""
 )
+
+/** Kỹ năng trong báo cáo cho bố mẹ. */
+enum class Skill(val key: String, val labelVi: String) {
+    LISTEN("listen", "Nghe"), SPEAK("speak", "Nói"), READ("read", "Đọc và ghép chữ"), WORDS("words", "Nhớ nghĩa từ")
+}
+
+data class SkillReport(val skill: Skill, val right: Int, val tries: Int) {
+    /** Dưới 5 câu thì chưa đủ để nói lên điều gì. */
+    val percent: Int? get() = if (tries >= 5) right * 100 / tries else null
+}

@@ -9,9 +9,20 @@ import com.linguaflow.app.core.data.SongBook
 import com.linguaflow.app.core.data.SongLine
 import com.linguaflow.app.core.data.wordIndexAt
 import com.linguaflow.app.core.data.KidsTopicCatalog
+import com.linguaflow.app.core.data.LessonNames
+import com.linguaflow.app.core.data.PictureDictionary
+import com.linguaflow.app.core.data.DictionaryIndex
+import com.linguaflow.app.core.data.PictureNames
+import com.linguaflow.app.core.data.Riddles
+import com.linguaflow.app.core.data.SongPictures
+import com.linguaflow.app.core.model.Skill
+import com.linguaflow.app.core.model.SkillReport
 import com.linguaflow.app.core.engine.ExerciseEngine
+import com.linguaflow.app.core.engine.ExerciseScore
 import com.linguaflow.app.core.engine.SpeechDiffEvaluator
 import com.linguaflow.app.core.engine.SrsSm2Engine
+import com.linguaflow.app.core.engine.TalkJudge
+import com.linguaflow.app.core.engine.TreasureHuntEngine
 import com.linguaflow.app.core.model.SrsCard
 import com.linguaflow.app.core.model.VisualType
 import com.linguaflow.app.core.model.VocabItem
@@ -114,7 +125,7 @@ class LinguaFlowCoreTest {
         assertEquals(100, exact.accuracyPercent)
         assertTrue(exact.passed)
 
-        assertEquals(90500, InAppUpdateManager.parseVersionCodeFromTag("v9.5.0"))
+        assertEquals(90700, InAppUpdateManager.parseVersionCodeFromTag("v9.7.0"))
         val helloLesson = CurriculumRepository.getLesson("hello")!!
         assertFalse("Hello lesson should now have full picture art", helloLesson.isAbstractLesson)
         assertEquals("ART:hello", helloLesson.vocab.first { it.en == "hello" }.visualSpec)
@@ -290,6 +301,7 @@ class LinguaFlowCoreTest {
     @Test
     fun trueFalseQuestionIsConsistentWithWhatIsShown() {
         for (l in CurriculumRepository.getAllLessons()) for (q in ExerciseEngine.buildSession(l, ExerciseEngine.Mode.TF)) {
+            if (q.kind != ExerciseEngine.QKind.TF) { assertEquals("${l.id}: ${q.target.en}", ExerciseEngine.QKind.LISTEN, q.kind); continue }
             assertEquals("${l.id}: ${q.target.en}", q.tfTruth, q.tfShown?.en == q.target.en)
         }
     }
@@ -405,5 +417,196 @@ class LinguaFlowCoreTest {
         }
         val names = com.linguaflow.app.core.data.KidColors.all
         assertEquals(names.size, names.map { it.en }.toSet().size); assertEquals(names.size, names.map { it.hex }.toSet().size)
+    }
+
+    // ----- v9.6 -----
+
+    @Test
+    fun pictureQuestionsOnlyUseWordsWithARealPicture() {
+        val asksPicture = setOf(ExerciseEngine.QKind.PIC, ExerciseEngine.QKind.TF)
+        for (l in CurriculumRepository.getAllLessons()) for (m in listOf(ExerciseEngine.Mode.PIC, ExerciseEngine.Mode.TF, ExerciseEngine.Mode.MIX, ExerciseEngine.Mode.SPEED)) {
+            for (q in ExerciseEngine.buildSession(l, m)) {
+                if (q.kind in asksPicture) assertTrue("${l.id}/${m.id}: ${q.target.en} không có tranh", PictureNames.canShow(q.target.visualSpec))
+                if (q.kind == ExerciseEngine.QKind.MATCH && !q.matchByMeaning) assertTrue("${l.id}: nối tranh với từ không có tranh", q.matchLeft.all { PictureNames.canShow(it.visualSpec) })
+                val arts = q.options.filter { it.visualSpec.startsWith("ART:") && PictureNames.hasPainting(it.visualSpec) }.map { PictureNames.normalizeKey(it.visualSpec) }
+                if (q.kind != ExerciseEngine.QKind.ODD_ONE_OUT) assertEquals("${l.id}: hai đáp án chung một tranh $arts", arts.size, arts.toSet().size)
+            }
+        }
+    }
+
+    @Test
+    fun pictureDictionaryIsComplete() {
+        val packed = allPictures
+        val all = PictureDictionary.groups.flatMap { it.words }
+        assertEquals(15, PictureDictionary.groups.size)
+        assertEquals(PictureDictionary.totalWords, all.size)
+        assertEquals("Không từ nào lặp lại", all.size, all.map { it.art }.toSet().size)
+        for (w in all) {
+            assertTrue("${w.art} thiếu tranh", w.art in packed && PictureNames.isPainting(w.art))
+            assertTrue("${w.art} thiếu chữ", w.en.isNotBlank() && w.vi.isNotBlank() && w.ipa.startsWith("/") && w.ipa.endsWith("/"))
+        }
+        for (g in PictureDictionary.groups) {
+            assertTrue(g.id, PictureNames.isPainting(g.cover))
+            assertEquals("${g.id}: hai từ trùng nghĩa sẽ thành hai đáp án đúng", g.words.size, g.words.map { it.vi.lowercase() }.toSet().size)
+            repeat(20) {
+                val qs = ExerciseEngine.buildPictureHunt(g.id, heard = g.words.take(3).map { it.art }.toSet())
+                assertEquals(8, qs.size)
+                assertTrue(qs.all { q -> q.options.size == 4 && q.options.count { it.en == q.target.en } == 1 })
+                assertTrue("Ưu tiên từ bé đã nghe", g.words.take(3).all { w -> qs.any { it.target.en == w.en } })
+            }
+        }
+    }
+
+    @Test
+    fun everySongHasPicturesForItsWords() {
+        for (s in bundledSongs()) {
+            val specs = s.lines.map { SongPictures.of(s.id, it) }
+            s.lines.zip(specs).forEach { (l, p) -> assertEquals(l.words.size, p.size) }
+            assertTrue("${s.id} không có tranh nào", specs.flatten().any { it != null })
+            specs.flatten().filterNotNull().forEach { spec -> assertTrue("${s.id}: $spec", PictureNames.canShow(spec)) }
+        }
+        val abc = bundledSongs().first { it.id == "abc" }
+        assertEquals(listOf("ART:apple", "ART:ball", "ART:cat", "ART:dog", "ART:elephant", "ART:fish", "ART:giraffe"), SongPictures.of("abc", abc.lines[0]))
+        assertEquals("Chữ I trong Now I know không phải cây kem", null, SongPictures.of("abc", abc.lines[4])[1])
+    }
+
+    @Test
+    fun lessonNamesDropTheInternalNumbering() {
+        assertEquals("Pharaoh", LessonNames.title("Island 4 · Pharaoh"))
+        assertEquals("Pha-ra-ông", LessonNames.meaning("Island 4 · Pharaoh", "Làm quen từ mới · Pha-ra-ông"))
+        assertEquals("Việt Nam", LessonNames.meaning("Island 5 · Vietnam", "Thử thách Chinh phục Đảo · Việt nam"))
+        assertEquals("Hello", LessonNames.title("Hello")); assertEquals("Xin chào", LessonNames.meaning("Hello", "Xin chào"))
+    }
+
+    @Test
+    fun skillPercentNeedsEnoughAnswers() {
+        assertEquals(null, SkillReport(Skill.LISTEN, 4, 4).percent)
+        assertEquals(80, SkillReport(Skill.LISTEN, 4, 5).percent)
+        assertEquals(0, SkillReport(Skill.SPEAK, 0, 9).percent)
+    }
+
+    // ----- v9.7 -----
+
+    private fun pack(name: String) = ZipFile(File(assetsDir, name)).use { z -> z.entries().toList().map { it.name.removeSuffix(".webp") }.toSet() }
+    private val allPictures by lazy { pack("linguaflow_art_25d_v90.zip") + pack("linguaflow_art_words_v97.zip") }
+
+    @Test
+    fun treasureMissionsHaveExactlyTheRightAnswers() {
+        for (t in TreasureHuntEngine.things) assertTrue("${t.art} thiếu tranh", t.art in allPictures)
+        assertEquals("Không món nào lặp lại", TreasureHuntEngine.things.size, TreasureHuntEngine.things.map { it.art }.toSet().size)
+        for (c in TreasureHuntEngine.clues) assertTrue("${c.tag} thiếu món đúng", TreasureHuntEngine.things.count { c.tag in it.tags } >= 3)
+        for (young in listOf(true, false)) repeat(2000) { seed ->
+            val m = TreasureHuntEngine.mission(young, random = kotlin.random.Random(seed))
+            assertEquals(if (young) 6 else 9, m.tiles.size)
+            assertEquals(if (young) 2 else 3, m.targets.size)
+            assertEquals("Tranh trong một nhiệm vụ phải khác nhau", m.tiles.size, m.tiles.map { it.art }.toSet().size)
+            assertEquals("Mọi món đúng đều phải là đáp án", m.targets.map { it.art }.toSet(), m.tiles.filter { m.clue.tag in it.tags }.map { it.art }.toSet())
+            assertTrue("Món sai không được mập mờ", m.tiles.filter { it !in m.targets }.none { m.clue.tag in it.maybe })
+        }
+    }
+
+    @Test
+    fun treasureCountsOnlyWhenEveryItemIsFound() {
+        val m = TreasureHuntEngine.mission(young = false, random = kotlin.random.Random(7))
+        val wrong = m.tiles.filter { it !in m.targets }.map { it.art }
+        val right = m.targets.map { it.art }
+
+        val clean = TreasureHuntEngine.Play(m)
+        assertEquals(TreasureHuntEngine.Tap.RIGHT, clean.tap(right[0])); assertEquals(TreasureHuntEngine.Tap.RIGHT, clean.tap(right[1]))
+        assertFalse("Thiếu một món thì chưa xong", clean.complete); assertEquals(0, clean.stars)
+        assertEquals("Chạm lại món đã tìm không được tính thêm", TreasureHuntEngine.Tap.IGNORED, clean.tap(right[1])); assertEquals(1, clean.left)
+        assertEquals(TreasureHuntEngine.Tap.COMPLETE, clean.tap(right[2])); assertEquals(2, clean.stars)
+
+        val slip = TreasureHuntEngine.Play(m)
+        assertEquals(TreasureHuntEngine.Tap.WRONG, slip.tap(wrong[0])); assertEquals(2, slip.hearts)
+        right.forEach { slip.tap(it) }
+        assertTrue(slip.complete); assertEquals(1, slip.stars)
+
+        val lost = TreasureHuntEngine.Play(m)
+        lost.tap(right[0]); lost.tap(right[1]); lost.tap(wrong[0]); lost.tap(wrong[1])
+        assertEquals(TreasureHuntEngine.Tap.FAILED, lost.tap(wrong[2]))
+        assertEquals("Hết tim rồi thì chạm đúng cũng không cứu được", TreasureHuntEngine.Tap.IGNORED, lost.tap(right[2]))
+        assertFalse(lost.complete); assertEquals(0, lost.stars)
+    }
+
+    @Test
+    fun exerciseScoreCountsOnlyWhatIsRight() {
+        fun score(right: Int, wrong: Int, fixed: Int = 0) = ExerciseScore().apply {
+            repeat(right) { add(ok = true) }; repeat(wrong) { add(ok = false) }; repeat(fixed) { add(ok = true, retry = true) }
+        }
+        assertEquals(0, score(0, 10).stars(10)); assertFalse(score(5, 5).passed(10)); assertTrue(score(6, 4).passed(10))
+        assertEquals(1, score(6, 4).stars(10)); assertEquals(2, score(7, 3).stars(10)); assertEquals(3, score(10, 0).stars(10))
+        assertTrue("Sửa lại được câu sai thì gỡ nửa điểm", score(4, 6, fixed = 4).passed(10))
+        assertFalse("Chỉ đúng ở lượt hỏi lại thì chưa đủ", score(0, 10, fixed = 10).passed(10))
+        val s = ExerciseScore()
+        assertEquals("Chọn sai rồi mới đúng: không có điểm", 0, s.add(ok = true, mistakes = 1))
+        assertEquals("Nối 5 cặp, sai 2 lần", 3, s.add(ok = true, weight = 5, mistakes = 2))
+        assertEquals(6, ExerciseScore().needed(10)); assertEquals(5, ExerciseScore().needed(7)); assertEquals(0.0, ExerciseScore().ratio(0), 0.0)
+    }
+
+    @Test
+    fun wrongOrMissingWordsDoNotPassSpeaking() {
+        fun ok(target: String, said: String) = SpeechDiffEvaluator.evaluate(target, said).passed
+        assertTrue(ok("cat", "cat")); assertTrue(ok("cat", "a cat")); assertTrue(ok("cat", "it is a cat")); assertTrue(ok("cat", "cats")); assertTrue(ok("sea", "see")); assertTrue(ok("four", "4"))
+        assertFalse("Từ khác", ok("cat", "car")); assertFalse(ok("sheep", "ship")); assertFalse(ok("three", "tree")); assertFalse(ok("cat", ""))
+        assertFalse("Đọc một tràng cho trúng", ok("cat", "dog car cat bird"))
+        assertTrue(ok("I like to eat apples.", "I like to eat apples")); assertTrue(ok("This is a dog.", "this is dog"))
+        assertFalse("Thiếu từ chính", ok("I like to eat apples.", "I like to eat")); assertFalse(ok("I like to eat apples.", "I like apples"))
+        assertFalse("Sai thứ tự", ok("The cat is on the box.", "box on is cat"))
+        assertTrue(SpeechDiffEvaluator.sameWords("It's a big dog.", "it is a big dog")); assertFalse(SpeechDiffEvaluator.sameWords("It is a big dog.", "it is a dog")); assertFalse(SpeechDiffEvaluator.sameWords("It is a big dog.", "it is a big bog"))
+    }
+
+    @Test
+    fun linguaOnlyAcceptsAnswersThatFitTheQuestion() {
+        val topic = { w: String -> CurriculumRepository.findDictWord(w)?.topic }
+        val pets = listOf("I like dogs!", "I like cats!", "I like rabbits!")
+        for (good in listOf("I like dogs", "dogs", "cat", "I like cats very much")) assertNotNull(good, TalkJudge.match(good, pets, topic))
+        for (bad in listOf("", "hello", "I like", "blue", "one two three four five six")) assertEquals(bad, null, TalkJudge.match(bad, pets, topic))
+        for (t in ExerciseBankRepository.getAllAiTalkTopics()) for (turn in t.turns) for (h in turn.hints) {
+            assertEquals("Đọc đúng câu gợi ý phải được nhận: ${h.en}", h.en, TalkJudge.match(h.en, turn.hints.map { it.en }, topic))
+            assertTrue("${h.en}: ${h.visualSpec}", PictureNames.canShow(h.visualSpec))
+        }
+        for (r in Riddles.all) { assertEquals(r.en, 3, r.pictures.toSet().size); assertTrue(r.en, r.pictures.all { it in allPictures }) }
+    }
+
+    @Test
+    fun dictionarySearchPutsTheBestWordFirst() {
+        val rows = listOf(
+            Triple("barbecue", "lợn (bò, cừu) nướng cả con", true), Triple("blue", "màu xanh dương", true), Triple("cat", "con mèo", true), Triple("catalogue", "bản liệt kê", false),
+            Triple("chin", "cằm", true), Triple("copycat", "người hay bắt chước", false), Triple("cow", "con bò", true), Triple("creep", "bò, trườn", false), Triple("ice cream", "kem", true),
+            Triple("orange", "quả cam", true), Triple("rabbit", "con thỏ", true), Triple("rainbow", "cầu vồng", true), Triple("wild cat", "mèo rừng", false)
+        )
+        val index = DictionaryIndex.Builder(rows.size).apply { rows.forEach { (en, vi, common) -> add(en, vi, common, common) } }.build()
+        fun find(q: String) = index.search(q).ids.map { rows[it - 1].first }
+        assertEquals(rows.size, index.size)
+        assertEquals("cat", find("cat").first()); assertEquals(listOf("cat", "catalogue", "wild cat", "copycat"), find("cat"))
+        assertEquals("cow", find("bò").first()); assertEquals("cow", find("bo").first()); assertEquals("rainbow", find("cau vong").first()); assertEquals("cat", find("con meo").first())
+        assertEquals("Gõ sai một chữ", "rabbit", find("rabit").first()); assertEquals("ice cream", find("iceream").first()); assertEquals("blue", find("mau xanh").first())
+        assertTrue(find("zzzz").isEmpty()); assertTrue(find("  ").isEmpty())
+        val keys = listOf("a", "a b c", "apple", "zebra", "'em", "3-d")
+        assertEquals("Từ bắt đầu bằng chữ cái đứng trước", keys, keys.shuffled(kotlin.random.Random(3)).sortedWith(DictionaryIndex.Companion::compareKeys).let { it.take(4) + it.drop(4).sorted() })
+        for ((i, k) in keys.take(4).withIndex()) assertEquals(i, DictionaryIndex.lowerBound(4, k) { keys[it] })
+        assertEquals(4, DictionaryIndex.lowerBound(4, "zz") { keys[it] })
+    }
+
+    @Test
+    fun everyLessonWordHasItsOwnPicture() {
+        val declared = com.linguaflow.app.core.data.PictureWords.KEYS
+        assertEquals("Danh sách tranh phải khớp gói tranh", pack("linguaflow_art_words_v97.zip"), declared.toSet())
+        assertTrue(com.linguaflow.app.core.data.PictureWords.SAME.values.all { it in allPictures })
+        val missing = CurriculumRepository.getAllLessons().flatMap { l -> l.vocab.filter { !PictureNames.canShow(it.visualSpec) }.map { "${l.id}/${it.en}" } }
+        assertTrue("Từ trong bài học chưa có tranh: $missing", missing.isEmpty())
+        val words = CurriculumRepository.getAllDictionary().filter { !PictureNames.canShow(it.visualSpec) }.map { it.en }
+        assertTrue("Từ biên soạn chưa có tranh: $words", words.isEmpty())
+        for (spec in listOf("KIN:dog", "TOPIC:music", "", "DIRECT:📘")) assertFalse(spec, PictureNames.canShow(spec))
+        assertTrue(PictureNames.canName("ART:cat")); assertFalse("Tranh gợi ý nghĩa không đem ra đố", PictureNames.canName("ART:because"))
+    }
+
+    @Test fun changedFormsLeadBackToTheDictionaryWord() {
+        fun has(typed: String, base: String) = assertTrue("$typed -> $base", base in com.linguaflow.app.core.data.DictionaryIndex.baseForms(typed))
+        has("dogs", "dog"); has("boxes", "box"); has("babies", "baby"); has("played", "play"); has("running", "run")
+        has("making", "make"); has("liked", "like"); has("stopped", "stop"); has("falling", "fall"); has("cried", "cry")
+        assertTrue(com.linguaflow.app.core.data.DictionaryIndex.baseForms("glass").isEmpty())
+        assertTrue(com.linguaflow.app.core.data.DictionaryIndex.baseForms("cầu vồng").isEmpty())
     }
 }

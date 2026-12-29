@@ -64,7 +64,8 @@ class ScenicBackdropView @JvmOverloads constructor(
         }
 
         if (darkVeil) {
-            veilPaint.color = Color.argb(128, 15, 23, 52)
+            // Nền cả màn hình phải đủ tối để chữ đặt thẳng lên trời đêm vẫn dễ đọc
+            veilPaint.color = Color.argb(if (r > 0f) 128 else 205, 14, 20, 50)
             canvas.drawRect(rect, veilPaint)
         }
 

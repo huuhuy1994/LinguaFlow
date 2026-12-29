@@ -86,8 +86,6 @@ class LessonActivity : KidsActivity() {
             ?: CurriculumRepository.getLesson(lid)
             ?: CurriculumRepository.getAllLessons().first()
         ProfileManager.enrollLessonVocabToSrs(lesson)
-        ProfileManager.markDailyQuestStep(0)
-        ProfileManager.recordSkillProgress(vocab = 1)
 
         setContentView(R.layout.activity_exercise)
         container = findViewById(R.id.ex_container)
@@ -246,7 +244,7 @@ class LessonActivity : KidsActivity() {
             bind(v, palette.isDark)
         }
         card.addView(art)
-        card.addView(ui.text(v.en, if (v.en.length > 12) 36f else 46f, Color.parseColor(if (palette.isDark) "#7DD3FC" else "#1D4ED8")))
+        card.addView(ui.text(v.en, ui.fitSp(v.en, if (v.en.length > 12) 36f else 46f, ui.cellWidth(1, 0, 38)), Color.parseColor(if (palette.isDark) "#7DD3FC" else "#1D4ED8")))
         if (!young && v.ipa.isNotBlank()) card.addView(ui.text(v.ipa, 17f, palette.textSecondary, bold = false))
         card.addView(ui.text(v.vi, 23f, palette.textSecondary))
 

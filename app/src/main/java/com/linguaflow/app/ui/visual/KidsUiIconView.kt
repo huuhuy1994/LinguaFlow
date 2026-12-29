@@ -215,6 +215,10 @@ class KidsUiIconView @JvmOverloads constructor(
             "back" -> {
                 canvas.drawPath(Path().apply { moveTo(cx + r * 0.30f, cy - r * 0.62f); lineTo(cx - r * 0.38f, cy); lineTo(cx + r * 0.30f, cy + r * 0.62f) }, stroke)
             }
+            "close" -> {
+                canvas.drawLine(cx - r * 0.46f, cy - r * 0.46f, cx + r * 0.46f, cy + r * 0.46f, stroke)
+                canvas.drawLine(cx + r * 0.46f, cy - r * 0.46f, cx - r * 0.46f, cy + r * 0.46f, stroke)
+            }
             "start" -> canvas.drawPath(triangle(cx - r * 0.50f, cx + r * 0.80f, cy, r * 0.78f), fill)
             "pause" -> {
                 canvas.drawRoundRect(cx - r * 0.62f, cy - r * 0.72f, cx - r * 0.16f, cy + r * 0.72f, r * 0.14f, r * 0.14f, fill)

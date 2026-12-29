@@ -3,10 +3,8 @@ package com.linguaflow.app.ui.kids
 import com.linguaflow.app.ui.theme.kidsBold
 import android.content.Intent
 import android.graphics.Color
-import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.Gravity
-import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
 import com.linguaflow.app.ui.common.KidsActivity
@@ -16,9 +14,12 @@ import com.linguaflow.app.core.audio.GlassSoundSynth
 import com.linguaflow.app.core.data.CurriculumRepository
 import com.linguaflow.app.core.data.KidsTopicCatalog
 import com.linguaflow.app.core.data.LessonsDatabase
+import com.linguaflow.app.core.data.coverSpec
 import com.linguaflow.app.core.model.Lesson
 import com.linguaflow.app.core.profile.ProfileManager
 import com.linguaflow.app.ui.common.DoubleTapGuard
+import com.linguaflow.app.ui.common.KidsUi
+import com.linguaflow.app.ui.common.LessonPath
 import com.linguaflow.app.ui.lesson.LessonActivity
 import com.linguaflow.app.ui.theme.GlassThemeEngine
 import com.linguaflow.app.ui.theme.GlassTouchHelper
@@ -41,6 +42,7 @@ class TopicMapActivity : KidsActivity() {
     private lateinit var cluster: KidsTopicCatalog.TopicCluster
     private val tapGuard = DoubleTapGuard(300L)
 
+    private val ui by lazy { KidsUi(this) }
     private val density get() = resources.displayMetrics.density
     private fun dp(v: Int): Int = (v * density).toInt()
 
@@ -138,87 +140,17 @@ class TopicMapActivity : KidsActivity() {
             })
         }
 
-        // 2. Winding S-Curve Path of Large Circular 2.5D Illustrated Lesson Medals (Matches Sketch!)
-        val sCurveGravities = listOf(Gravity.START, Gravity.CENTER_HORIZONTAL, Gravity.END, Gravity.CENTER_HORIZONTAL)
-
-        lessons.forEachIndexed { idx, lesson ->
-            val isDone = p.completedLessons.contains(lesson.id)
-            val isNext = lesson.id == firstUncompletedId
-            val stars = p.lessonStars[lesson.id] ?: if (isDone) 3 else 0
-            val preview = lesson.vocab.firstOrNull()
-
-            val rowWrap = LinearLayout(this).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = sCurveGravities[idx % sCurveGravities.size]
-                setPadding(dp(16), 0, dp(16), 0)
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
-                    bottomMargin = dp(6)
-                }
-            }
-
-            val medalCol = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_HORIZONTAL
-                layoutParams = LinearLayout.LayoutParams(dp(200), LinearLayout.LayoutParams.WRAP_CONTENT)
-                GlassTouchHelper.attachSpring(this)
-                setOnClickListener {
-                    if (!tapGuard.allow()) return@setOnClickListener
+        // Con đường bài học: mỗi bài một huy hiệu tròn có tranh
+        val path = LessonPath(this, ui)
+        ui.addGradually(container, lessons.size, first = 6) { idx ->
+            val l = lessons[idx]
+            val done = l.id in p.completedLessons
+            path.row(idx, LessonPath.Stop(l.id, l.vi, l.coverSpec, l.emoji, done, l.id == firstUncompletedId, p.lessonStars[l.id] ?: if (done) 3 else 0)) { id ->
+                if (tapGuard.allow()) {
                     GlassSoundSynth.play(GlassSoundSynth.Kind.POP)
-                    startActivity(Intent(this@TopicMapActivity, LessonActivity::class.java).putExtra("lesson_id", lesson.id))
+                    startActivity(Intent(this, LessonActivity::class.java).putExtra("lesson_id", id))
                 }
             }
-
-            // Circular 2.5D Medal with Glowing Ring (Gold for active next, Mint for completed, Sky for upcoming)
-            val ringSize = if (isNext) dp(136) else dp(116)
-            val ringColor = when {
-                isNext -> Color.parseColor("#F59E0B")
-                isDone -> Color.parseColor("#22C55E")
-                else -> Color.parseColor("#38BDF8")
-            }
-            val medalFrame = FrameLayout(this).apply {
-                background = GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(Color.WHITE)
-                    setStroke(dp(if (isNext) 6 else 5), ringColor)
-                }
-                elevation = dp(if (isNext) 8 else 5).toFloat()
-                setPadding(dp(4), dp(4), dp(4), dp(4))
-                layoutParams = LinearLayout.LayoutParams(ringSize, ringSize).apply { bottomMargin = dp(6) }
-            }
-            if (preview != null) {
-                medalFrame.addView(SmartVisualCardView(this).apply {
-                    layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)
-                    setCircle()
-                    bind(preview, isDark = false)
-                })
-            }
-            medalCol.addView(medalFrame)
-
-            // Floating White Label Pill underneath the circular medal
-            val pillCard = LinearLayout(this).apply {
-                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-                background = GradientDrawable().apply {
-                    cornerRadius = 14f * density
-                    setColor(if (isNext) Color.parseColor("#FEF9C3") else Color.argb(242, 255, 255, 255))
-                    setStroke(dp(2), if (isNext) Color.parseColor("#F59E0B") else Color.parseColor("#CBD5E1"))
-                }
-                setPadding(dp(10), dp(5), dp(10), dp(6))
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT)
-            }
-            pillCard.addView(TextView(this).apply {
-                text = lesson.vi
-                textSize = 17f; kidsBold(); gravity = Gravity.CENTER; maxLines = 3
-                setTextColor(Color.parseColor("#1E293B"))
-            })
-            pillCard.addView(TextView(this).apply {
-                text = if (stars > 0) "★".repeat(stars) + "☆".repeat(3 - stars) else if (isNext) "Học ngay!" else "☆☆☆"
-                textSize = 18f; kidsBold(); gravity = Gravity.CENTER
-                setTextColor(if (isNext && stars == 0) Color.parseColor("#A34A00") else if (stars > 0) Color.parseColor("#E08700") else Color.parseColor("#94A3B8"))
-            })
-            medalCol.addView(pillCard)
-
-            rowWrap.addView(medalCol)
-            container.addView(rowWrap)
         }
     }
 }

@@ -1,0 +1,663 @@
+# Nghĩa thường dùng của các từ bé hay gặp, đặt lên trước nghĩa trong từ điển gốc.
+# Từ điển gốc xếp nghĩa cổ hoặc hiếm lên đầu, ví dụ "kid: con dê non", "mail: áo giáp".
+# Mỗi dòng: từ | nghĩa | phiên âm (khi từ điển gốc thiếu từ hoặc ghi sai). Dấu "=" trước nghĩa: thay hẳn nghĩa gốc.
+school|trường học
+room|căn phòng
+father|bố, cha
+parent|bố hoặc mẹ, phụ huynh
+parents|bố mẹ|/ˈpeərənts/
+grandparent|ông hoặc bà|/ˈɡrænperənt/
+grandparents|ông bà|/ˈɡrænperənts/
+class|lớp học
+letter|chữ cái; lá thư
+sentence|câu
+photo|=ảnh, bức ảnh
+film|phim
+game|trò chơi
+toy|đồ chơi
+fall|ngã, rơi; mùa thu
+day|ngày
+time|thời gian; giờ
+money|tiền
+store|cửa hàng
+post|gửi thư; đăng bài; bưu điện
+insect|côn trùng, sâu bọ
+meal|bữa ăn
+vegetable|rau củ
+ice|nước đá, băng
+wake|thức dậy
+clothes|quần áo
+trousers|quần dài
+coat|áo khoác
+colour|màu sắc
+grey|màu xám
+last|cuối cùng; trước, vừa qua
+next|tiếp theo, kế tiếp
+large|to, rộng lớn
+little|nhỏ bé; ít
+low|thấp
+nice|đẹp, tốt, dễ thương
+ill|ốm, đau
+well|khỏe; tốt, giỏi
+quick|nhanh, nhanh nhẹn
+wrong|sai, không đúng
+start|bắt đầu
+stop|dừng lại
+finish|kết thúc, hoàn thành
+end|kết thúc; phần cuối
+ride|cưỡi, đi (xe đạp, xe máy)
+drive|lái xe
+lie|nằm; nói dối
+get|nhận được, có được
+bring|mang đến, đem đến
+put|đặt, để
+find|tìm thấy
+cost|có giá là; giá tiền
+work|làm việc; công việc
+need|cần
+hate|ghét
+hope|hy vọng
+wish|ước, mong ước; điều ước
+say|nói
+show|cho xem, chỉ cho; buổi biểu diễn
+call|gọi; gọi điện
+meet|gặp, gặp gỡ
+stay|ở lại
+live|sống, ở|/lɪv/
+die|chết
+fight|đánh nhau, chiến đấu
+cut|cắt
+wear|mặc, đội, đeo
+send|gửi
+use|dùng, sử dụng
+try|cố gắng, thử
+change|thay đổi; tiền lẻ
+move|di chuyển
+turn|quay, xoay; lượt
+hit|đánh, đập
+feel|cảm thấy
+thank|cảm ơn
+again|lại, lần nữa
+these|những cái này
+those|những cái kia|/ðəʊz/
+about|về; khoảng chừng
+across|băng qua, ngang qua
+by|bằng (xe buýt, tay…); bên cạnh
+for|cho, dành cho
+off|tắt; rời khỏi
+over|bên trên; hơn; hết
+up|lên, lên trên
+very|rất
+only|chỉ
+just|chỉ; vừa mới
+any|bất kỳ, nào
+some|một vài, một ít
+same|giống nhau, cùng
+few|ít, một vài
+interesting|thú vị, hay
+boring|chán, nhàm chán
+free|miễn phí; rảnh; tự do
+ready|sẵn sàng
+station|nhà ga, trạm
+trip|chuyến đi
+telephone|điện thoại
+line|đường kẻ; hàng
+top|đỉnh, phần trên cùng
+bottom|đáy, phần dưới cùng
+side|bên, cạnh, mặt
+front|phía trước
+outside|bên ngoài
+part|phần, bộ phận
+piece|mảnh, miếng
+sort|loại; sắp xếp, phân loại
+idea|ý tưởng
+mark|điểm số; dấu
+boss|sếp, ông chủ
+god|thần; (God) Chúa, Thượng đế
+kid|đứa trẻ, em bé
+bit|một chút, một mẩu
+lot|nhiều (a lot of: rất nhiều)
+guy|anh chàng, gã
+mean|có nghĩa là; keo kiệt, xấu tính
+may|có thể, có lẽ; (May) tháng Năm|/meɪ/
+might|có thể, có lẽ
+must|phải
+can|có thể; lon, hộp thiếc
+could|=có thể (quá khứ của “can”)|/kʊd/
+will|sẽ
+would|sẽ (quá khứ của “will”); muốn (would like)|/wʊd/
+shall|sẽ, nên
+should|nên
+am|là, thì (đi với I)|/æm/
+is|là, thì (đi với he, she, it)|/ɪz/
+are|=là, thì (đi với you, we, they)
+be|là, thì
+being|đang; sinh vật, con người
+does|=làm (đi với he, she, it)|/dʌz/
+has|=có (đi với he, she, it)|/hæz/
+have|có; ăn, uống
+his|của anh ấy, của ông ấy, của cậu ấy
+her|cô ấy, bà ấy; của cô ấy, của bà ấy
+its|của nó
+our|của chúng ta, của chúng tôi
+their|của họ, của chúng
+me|tôi, mình
+him|anh ấy, ông ấy, cậu ấy
+them|họ, chúng
+mine|của tôi; mỏ (than, vàng)
+yours|của bạn
+ours|của chúng ta
+theirs|của họ
+myself|chính tôi, tự tôi
+yourself|chính bạn, tự bạn
+himself|chính anh ấy, tự anh ấy
+herself|chính cô ấy, tự cô ấy
+while|trong khi; một lúc
+nothing|không có gì
+something|cái gì đó
+someone|ai đó
+somebody|ai đó
+everyone|mọi người
+everybody|mọi người
+everything|mọi thứ
+anything|bất cứ thứ gì
+anyone|bất cứ ai
+anybody|bất cứ ai
+nobody|không ai
+still|vẫn, vẫn còn; đứng yên
+yet|chưa; vẫn còn
+instead|thay vào đó
+even|thậm chí, ngay cả; (số) chẵn
+ever|bao giờ, từng
+however|tuy nhiên
+check|kiểm tra
+point|chỉ vào; điểm
+plan|kế hoạch
+pet|thú cưng
+cookie|bánh quy
+pie|bánh nướng nhân ngọt
+jam|mứt; kẹt xe
+noodle|mì, sợi mì
+sauce|nước xốt, nước chấm
+bean|hạt đậu
+corn|ngô, bắp
+pea|đậu Hà Lan
+nut|quả hạch, hạt (lạc, điều…)
+lime|quả chanh xanh
+cherry|quả anh đào
+melon|quả dưa
+wing|cánh
+horn|sừng; còi xe
+fur|lông thú
+paw|bàn chân (chó, mèo)
+pick|chọn; hái, nhặt
+brush|chải; bàn chải
+fold|gấp, gập
+hang|treo
+sew|khâu, may vá
+knit|đan len
+hop|nhảy lò cò
+skip|nhảy chân sáo, nhảy dây; bỏ qua
+crawl|bò, trườn
+roll|lăn, cuộn; ổ bánh mì nhỏ
+spin|quay tròn
+shake|lắc, rung
+nod|gật đầu
+bend|cúi, uốn cong
+lift|nâng lên, nhấc lên; thang máy
+drop|làm rơi; giọt
+bounce|nảy lên
+blow|thổi
+burn|đốt, cháy
+stir|khuấy
+spread|trải ra, phết
+fill|làm đầy, đổ đầy
+pack|đóng gói, xếp đồ; gói
+button|cái cúc áo; nút bấm
+zip|khóa kéo; kéo khóa
+lock|khóa; ổ khóa
+knock|gõ (cửa)
+ring|chiếc nhẫn; reo, rung chuông
+mail|thư, bưu phẩm
+flute|cây sáo
+whistle|cái còi; huýt sáo
+spelling|cách đánh vần, chính tả
+marker|bút lông, bút dạ
+chalk|viên phấn
+gym|phòng tập thể dục
+canteen|căng tin, nhà ăn
+toilet|nhà vệ sinh
+living|sự sống; đang sống (living room: phòng khách)
+fan|cái quạt; người hâm mộ
+oven|lò nướng
+sink|bồn rửa; chìm
+cupboard|tủ đựng bát đĩa, tủ
+flu|=bệnh cúm
+pain|cơn đau
+hurt|đau, làm đau
+fireman|lính cứu hỏa
+judge|thẩm phán, giám khảo
+secretary|thư ký
+handsome|đẹp trai
+cute|dễ thương, đáng yêu
+fat|béo, mập
+slim|thon thả, mảnh mai
+friendly|thân thiện
+naughty|nghịch ngợm, hư
+careful|cẩn thận
+careless|bất cẩn, không cẩn thận
+favourite|yêu thích nhất
+favorite|yêu thích nhất
+special|đặc biệt
+normal|bình thường
+popular|được nhiều người thích, phổ biến
+wool|len
+enjoy|thích, tận hưởng
+decide|quyết định
+explain|giải thích
+join|tham gia
+invite|mời
+follow|đi theo, làm theo
+lead|dẫn đầu, dẫn đường; chì (đọc là /led/)|/liːd/
+guide|người hướng dẫn; hướng dẫn
+waste|lãng phí; rác thải
+collect|sưu tầm, thu thập
+design|thiết kế
+invent|phát minh
+practise|luyện tập
+practice|luyện tập; sự luyện tập
+prepare|chuẩn bị
+repeat|nhắc lại, lặp lại
+spell|đánh vần; câu thần chú
+count|đếm
+measure|đo
+compare|so sánh
+guess|đoán
+express|diễn tả, bày tỏ
+mew|kêu meo meo
+past|quá khứ; đi qua
+English|tiếng Anh; (thuộc) nước Anh|/ˈɪŋɡlɪʃ/
+Hanoi|Hà Nội|/hæˈnɔɪ/
+foreign|nước ngoài
+pupil|học sinh
+person|người
+family|gia đình
+world|thế giới
+town|thị trấn, thị xã
+page|trang sách
+body|cơ thể
+blood|máu
+field|cánh đồng
+bath|việc tắm; bồn tắm
+shoe|chiếc giày
+number|số, con số
+bad|xấu, tệ
+true|đúng, thật
+false|sai
+do|làm
+understand|hiểu
+tell|kể, nói cho biết
+kill|giết
+here|ở đây
+there|ở đó
+above|ở trên, phía trên
+after|sau, sau khi
+around|xung quanh
+before|trước, trước khi
+below|bên dưới
+from|từ
+into|vào trong
+out|ra ngoài
+through|xuyên qua
+to|đến, tới
+then|sau đó, rồi thì
+all|tất cả
+each|mỗi
+every|mỗi, mọi
+many|nhiều (đếm được)
+much|nhiều (không đếm được)
+more|nhiều hơn
+most|nhiều nhất, hầu hết
+other|khác
+different|khác nhau
+ugly|xấu xí
+loud|to, ồn ào
+stupid|ngốc nghếch
+sure|chắc chắn
+way|đường đi; cách
+corner|góc
+hole|cái lỗ
+inside|bên trong
+thing|đồ vật, thứ, điều
+problem|vấn đề; bài toán
+reason|lý do
+example|ví dụ
+war|chiến tranh
+peace|hòa bình
+soldier|người lính
+church|nhà thờ
+keep|giữ
+step|bước chân; bậc thang
+stick|cái que, cái gậy; dán
+stone|hòn đá
+shape|hình dạng
+space|không gian, vũ trụ; khoảng trống
+result|kết quả
+set|bộ; đặt, để
+prize|giải thưởng
+bell|cái chuông
+pretty|xinh đẹp
+thin|gầy; mỏng
+gentle|dịu dàng, nhẹ nhàng
+strange|lạ, kỳ lạ
+famous|nổi tiếng
+choose|chọn
+prefer|thích hơn
+describe|miêu tả
+discuss|thảo luận
+protect|bảo vệ
+create|tạo ra
+explore|khám phá
+solve|giải (bài toán, câu đố)
+imagine|tưởng tượng
+always|luôn luôn
+usually|thường xuyên, thường
+often|thường, hay
+sometimes|thỉnh thoảng, đôi khi
+never|không bao giờ
+until|cho đến khi
+once|một lần
+another|một cái khác, thêm một
+perhaps|có lẽ
+alone|một mình
+quite|khá, hoàn toàn
+rather|khá, hơi
+really|thật sự
+actually|thật ra
+animals|các con vật, động vật|/ˈænɪməlz/
+toys|đồ chơi|/tɔɪz/
+colours|các màu sắc|/ˈkʌləz/
+was|=là, thì; ở (quá khứ của “am, is”)|/wɒz/
+were|=là, thì; ở (quá khứ của “are”)|/wɜː/
+had|=có (quá khứ của “have”)|/hæd/
+did|=làm (quá khứ của “do”)|/dɪd/
+a|=một (đứng trước danh từ: a cat là một con mèo)|
+an|=một (đứng trước nguyên âm: an apple là một quả táo)|
+the|=cái, con, người đã nói tới (the cat là con mèo ấy)|
+a b c|=bảng chữ cái|
+a.m|=buổi sáng, trước 12 giờ trưa|
+going|=đang đi, sắp (be going to: sắp, sẽ)|
+life|cuộc sống|
+let|để cho, cho phép|
+real|=thật, có thật|/rɪəl/
+thought|suy nghĩ, ý nghĩ|
+doing|=đang làm|
+getting|=đang nhận, đang trở nên|
+care|sự quan tâm, chăm sóc|
+times|lần (three times: ba lần); thời gian|
+service|=dịch vụ, sự phục vụ|
+trying|=đang cố gắng, đang thử|
+united|đoàn kết, thống nhất|
+following|tiếp theo, sau đây|
+whole|toàn bộ, cả|
+working|đang làm việc, đang hoạt động|
+course|khóa học; món ăn trong bữa|
+means|có nghĩa là; phương tiện, cách|
+information|thông tin|
+others|=những người khác, những cái khác|
+court|tòa án; sân thi đấu|
+list|danh sách|
+needs|=cần (đi với he, she, it); những thứ cần thiết|
+comes|=đến (đi với he, she, it)|
+wanted|=muốn (quá khứ của “want”); bị truy nã|
+due|đến hạn, phải nộp|
+leave|rời đi, để lại|
+development|sự phát triển|
+form|mẫu đơn; hình dạng|
+media|=truyền thông, báo đài|
+building|tòa nhà|
+gonna|=sắp, sẽ (cách nói nhanh của “going to”)|
+gotta|=phải (cách nói nhanh của “have got to”)|
+talking|=đang nói chuyện|
+major|chính, lớn, quan trọng|
+study|học, học tập|
+clear|rõ ràng; trong suốt|
+self|bản thân, chính mình|
+main|=chính, chủ yếu|
+fine|khỏe, ổn, tốt|
+department|phòng, ban, khoa|
+miss|nhớ (ai đó); lỡ, bỏ lỡ; cô|
+term|học kỳ; thuật ngữ|
+club|câu lạc bộ|
+member|thành viên|
+performance|buổi biểu diễn; kết quả làm việc|
+received|=nhận (quá khứ của “receive”)|
+tried|=cố gắng, thử (quá khứ của “try”)|
+provide|cung cấp|
+sound|âm thanh, tiếng động|
+source|nguồn|
+official|chính thức; viên chức|
+production|sự sản xuất|
+stuff|đồ đạc, mấy thứ|
+feeling|cảm giác, cảm xúc|
+league|giải đấu, liên đoàn|
+involved|có liên quan, có tham gia|
+born|được sinh ra|
+decided|=quyết định (quá khứ của “decide”)|
+decision|quyết định|
+situation|tình huống, hoàn cảnh|
+technology|công nghệ|
+turned|=quay, rẽ (quá khứ của “turn”)|
+choice|sự lựa chọn|
+staff|nhân viên|
+sign|biển báo, dấu hiệu; ký tên|
+super|siêu, tuyệt vời|
+crazy|điên, khùng; rất thích|
+starting|=đang bắt đầu|
+version|phiên bản|
+writing|=đang viết; bài viết|
+towards|=về phía|
+waiting|=đang chờ|
+pass|đi qua, vượt qua; chuyền|
+schools|=các trường học|
+card|thẻ, thiếp|
+india|=nước Ấn Độ|
+seeing|=đang nhìn thấy|
+culture|văn hóa|
+standard|tiêu chuẩn|
+charge|sạc pin; tính tiền|
+track|đường ray, đường đua; bài hát|
+watching|=đang xem|
+conference|hội nghị|
+despite|=mặc dù|
+female|nữ; giống cái|
+male|nam; giống đực|
+loved|=yêu, yêu thích (quá khứ của “love”)|
+section|phần, mục|
+fair|công bằng; hội chợ|
+link|liên kết, mối nối|
+positive|tích cực|
+episode|tập phim|
+coach|huấn luyện viên; xe khách|
+continued|=tiếp tục (quá khứ của “continue”)|
+definitely|chắc chắn|
+wow|=ôi chao, tuyệt quá|
+fit|vừa vặn; khỏe mạnh|
+german|=tiếng Đức; người Đức; thuộc nước Đức|
+french|tiếng Pháp; người Pháp|
+italian|tiếng Ý; người Ý|
+russian|tiếng Nga; người Nga|
+lady|quý bà, quý cô|
+ladies|=các quý bà, quý cô|
+regular|đều đặn, thường xuyên|
+unit|đơn vị; bài học|
+bar|thanh, thỏi (a bar of chocolate); quầy|
+pro|=chuyên nghiệp, người chuyên nghiệp|
+opening|sự mở cửa, phần mở đầu|
+reach|với tới, đến nơi|
+seriously|nghiêm túc|
+physical|thuộc về thể chất|
+direction|hướng, phương hướng|
+direct|trực tiếp, thẳng|
+master|bậc thầy; chủ|
+awesome|tuyệt vời|
+latest|mới nhất|
+operation|hoạt động; ca phẫu thuật|
+passed|=đi qua, vượt qua, đỗ (quá khứ của “pass”)|
+telling|=đang kể|
+easily|dễ dàng|
+closed|đóng cửa, đã đóng|
+challenge|thử thách|
+showing|=đang cho xem|
+agency|cơ quan, công ty|
+economy|nền kinh tế|
+pop|nhạc pop; nổ bốp|
+produced|=sản xuất, làm ra (quá khứ của “produce”)|
+produce|sản xuất, làm ra|
+status|tình trạng|
+activity|hoạt động|
+application|ứng dụng; đơn xin|
+channel|kênh (truyền hình)|
+learned|học (quá khứ của “learn”)|
+losing|=đang thua, đang mất|
+serve|phục vụ|
+signed|=ký tên (quá khứ của “sign”)|
+wearing|=đang mặc|
+wonderful|tuyệt vời|
+keeping|=đang giữ|
+partner|bạn cùng nhóm, cộng sự|
+solution|giải pháp, lời giải|
+mental|thuộc về tinh thần|
+realize|nhận ra|
+remain|còn lại, vẫn còn|
+scale|cái cân; tỉ lệ; vảy cá|
+smart|thông minh|
+rose|hoa hồng|
+target|mục tiêu; bia|
+feature|đặc điểm|
+becoming|=đang trở thành|
+dude|=anh bạn|
+weird|kỳ lạ, kỳ quặc|
+extremely|=vô cùng, cực kỳ|
+till|cho đến khi|
+trouble|rắc rối|
+advantage|lợi thế|
+van|xe tải nhỏ|
+completed|=hoàn thành (quá khứ của “complete”)|
+lucky|=may mắn|
+tough|khó khăn; dai, bền|
+net|cái lưới|
+develop|phát triển|
+file|tệp, hồ sơ; cái giũa|
+slightly|hơi, một chút|
+treat|đối xử; thết đãi|
+appreciate|trân trọng, biết ơn|
+breaking|=đang vỡ, đang làm vỡ|
+hey|này!, ê!|
+bye|=tạm biệt|
+mum|=mẹ|
+cartoon|phim hoạt hình, truyện tranh|
+honestly|thành thật|
+launch|phóng, ra mắt|
+native|bản địa, bản xứ|
+ray|tia sáng; cá đuối|
+suddenly|=đột nhiên, bỗng nhiên|
+lying|=đang nằm; đang nói dối|
+pool|bể bơi; vũng nước|
+comfortable|thoải mái|
+jersey|áo đấu thể thao|
+perform|biểu diễn, thực hiện|
+sharing|=đang chia sẻ|
+studio|trường quay, phòng thu|
+confidence|sự tự tin|
+fake|giả|
+fault|lỗi|
+lay|đặt, để; đẻ trứng|
+lights|=những ngọn đèn|
+phase|giai đoạn|
+display|trưng bày, hiển thị|
+vision|thị lực, tầm nhìn|
+upset|buồn bực|
+draft|bản nháp|
+familiar|quen thuộc|
+goods|hàng hóa|
+info|=thông tin|
+entertainment|sự giải trí|
+switch|công tắc; chuyển đổi|
+pacific|Thái Bình Dương|
+register|đăng ký|
+random|=ngẫu nhiên|
+medium|vừa, trung bình|
+cycle|đạp xe; chu kỳ|
+survey|cuộc khảo sát|
+younger|=trẻ hơn, nhỏ tuổi hơn|
+connected|=được kết nối|
+fail|thất bại, trượt|
+raise|giơ lên, nâng lên|
+host|người dẫn chương trình; chủ nhà|
+background|nền, phía sau|
+setting|cài đặt; bối cảnh|
+helping|=đang giúp đỡ|
+eating|=đang ăn|
+running|=đang chạy; môn chạy bộ|
+walking|=đang đi bộ|
+sitting|=đang ngồi|
+standing|=đang đứng|
+singing|=đang hát|
+laughing|=đang cười|
+listening|=đang nghe|
+giving|=đang cho|
+taking|=đang lấy|
+making|=đang làm ra|
+coming|=đang đến|
+growing|=đang lớn lên|
+speaking|=đang nói|
+thinking|=đang suy nghĩ|
+finding|=đang tìm|
+changing|=đang thay đổi|
+better|tốt hơn, giỏi hơn|
+later|sau, lát nữa|
+away|xa, đi xa|
+john|nhà vệ sinh|
+though|mặc dù|
+without|không có|
+since|từ khi, vì|
+press|ấn, nhấn; báo chí|
+rest|nghỉ ngơi; phần còn lại|
+view|cảnh, tầm nhìn|
+event|sự kiện|
+model|mẫu, mô hình|
+trade|buôn bán, trao đổi|
+range|phạm vi; dãy|
+stage|sân khấu; giai đoạn|
+title|tiêu đề, tên|
+note|ghi chú; nốt nhạc|
+effect|hiệu ứng, kết quả|
+expect|mong đợi|
+beat|đánh bại; nhịp|
+search|tìm kiếm|
+image|hình ảnh|
+stock|hàng trong kho|
+notice|thông báo; chú ý|
+spot|đốm, chấm; chỗ|
+comment|bình luận|
+condition|điều kiện, tình trạng|
+appear|xuất hiện|
+receive|nhận|
+request|yêu cầu|
+magic|phép thuật, ảo thuật|
+progress|sự tiến bộ|
+function|chức năng|
+correct|đúng, chính xác|
+memory|trí nhớ, kỷ niệm|
+apply|áp dụng; nộp đơn|
+enter|đi vào; nhập|
+split|tách ra, chia ra|
+strike|đánh, đập|
+row|hàng, dãy; chèo thuyền|
+deserve|xứng đáng|
+heaven|thiên đường|
+replace|thay thế|
+admit|thừa nhận|
+frame|khung|
+polish|đánh bóng, làm cho bóng|

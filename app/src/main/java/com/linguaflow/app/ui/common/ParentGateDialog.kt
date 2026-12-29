@@ -1,5 +1,6 @@
 package com.linguaflow.app.ui.common
 
+import com.linguaflow.app.core.profile.displayName
 import com.linguaflow.app.ui.theme.kidsBold
 import android.animation.ObjectAnimator
 import android.app.Dialog
@@ -135,7 +136,7 @@ object ParentGateDialog {
         }
         card.addView(TextView(context).apply { text = "Báo cáo học tập cho Phụ huynh"; textSize = 18f; kidsBold(); setTextColor(palette.textPrimary) })
         card.addView(TextView(context).apply {
-            text = "\nHồ sơ: ${p.name}\nChuỗi học: $streak ngày · 7 ngày qua: $weekMins phút\nHoàn thành: ${p.completedLessons.size} bài\nTừ đã nhớ lâu (SRS): $mastered / ${p.srsDeck.size} từ\n\nTừ bé hay nói nhầm:\n$weak"
+            text = "\nHồ sơ: ${p.displayName}\nChuỗi học: $streak ngày · 7 ngày qua: $weekMins phút\nHoàn thành: ${p.completedLessons.size} bài\nTừ đã nhớ lâu (SRS): $mastered / ${p.srsDeck.size} từ\n\nTừ bé hay nói nhầm:\n$weak"
             textSize = 14.5f; setTextColor(palette.textSecondary); setPadding(0, dp(4), 0, dp(16))
         })
         card.addView(TextView(context).apply {

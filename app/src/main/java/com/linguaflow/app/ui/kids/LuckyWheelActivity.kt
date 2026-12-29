@@ -1,5 +1,6 @@
 package com.linguaflow.app.ui.kids
 
+import com.linguaflow.app.ui.common.KidsNotice
 import com.linguaflow.app.ui.theme.KidsFonts
 import com.linguaflow.app.ui.theme.kidsBold
 import android.animation.Animator
@@ -15,7 +16,6 @@ import android.view.animation.DecelerateInterpolator
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import com.linguaflow.app.ui.common.KidsActivity
 import androidx.core.view.WindowCompat
 import com.linguaflow.app.R
@@ -98,7 +98,7 @@ class LuckyWheelActivity : KidsActivity() {
         if (spunToday) {
             if (p.starsBank < 3) {
                 GlassSoundSynth.play(GlassSoundSynth.Kind.WRONG)
-                Toast.makeText(this, "Hôm nay bé đã quay lượt miễn phí! Cần 3 ⭐ để quay thêm (hiện có ${p.starsBank} ⭐).", Toast.LENGTH_SHORT).show()
+                KidsNotice.show(this, "Bé quay rồi. Cần 3 ⭐ để quay thêm nhé!")
                 return
             }
             p.starsBank -= 3
@@ -107,6 +107,8 @@ class LuckyWheelActivity : KidsActivity() {
         val wv = wheelView ?: return
         spinning = true
         val targetSlice = (0 until prizes.size).random()
+        // Ghi phần thưởng ngay lúc bắt đầu quay: bé thoát ra giữa chừng cũng không mất sao đã trả
+        grant(prizes[targetSlice])
         val sliceDeg = 360f / prizes.size
         // Pointer is at top (-90 deg -> 270 deg). Calculate angle so targetSlice lands under top pointer!
         val desiredAngle = (270f - (targetSlice + 0.5f) * sliceDeg + 360f) % 360f
@@ -130,14 +132,14 @@ class LuckyWheelActivity : KidsActivity() {
                 override fun onAnimationEnd(animation: Animator) {
                     currentRotation = endRot % 360f
                     spinning = false
-                    if (!isFinishing && !isDestroyed) awardPrize(prizes[targetSlice])
+                    if (!isFinishing && !isDestroyed) showPrize(prizes[targetSlice])
                 }
             })
             start()
         }
     }
 
-    private fun awardPrize(prize: WheelPrize) {
+    private fun grant(prize: WheelPrize) {
         val p = ProfileManager.getActiveProfile()
         p.starsBank += prize.stars
         p.petXp += prize.petXp
@@ -148,12 +150,14 @@ class LuckyWheelActivity : KidsActivity() {
         }
         ProfileManager.addXp(prize.petXp)
         ProfileManager.save()
+    }
 
+    private fun showPrize(prize: WheelPrize) {
         GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
         confettiView?.burst()
         mascotView?.bounceCheer()
-        Toast.makeText(this, "🎉 Chúc mừng bé trúng: ${prize.label} (+${prize.stars} ⭐)!", Toast.LENGTH_LONG).show()
         render()
+        KidsNotice.show(this, "Bé trúng ${prize.label}! +${prize.stars} ⭐", "ART:gift")
     }
 
     private fun render() {

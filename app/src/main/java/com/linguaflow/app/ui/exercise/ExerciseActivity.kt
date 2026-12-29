@@ -36,8 +36,10 @@ import com.linguaflow.app.core.data.KidsTopicCatalog
 import com.linguaflow.app.core.data.LessonsDatabase
 import com.linguaflow.app.core.engine.ExerciseEngine
 import com.linguaflow.app.core.engine.ExerciseEngine.QKind
+import com.linguaflow.app.core.engine.ExerciseScore
 import com.linguaflow.app.core.engine.SpeechDiffEvaluator
 import com.linguaflow.app.core.model.Lesson
+import com.linguaflow.app.core.model.Skill
 import com.linguaflow.app.core.model.VocabItem
 import com.linguaflow.app.core.profile.ProfileManager
 import com.linguaflow.app.core.profile.look
@@ -46,6 +48,7 @@ import com.linguaflow.app.ui.common.IdleVoiceHintController
 import com.linguaflow.app.ui.common.KidsActivity
 import com.linguaflow.app.ui.common.KidsUi
 import com.linguaflow.app.ui.common.StorybookDialog
+import com.linguaflow.app.ui.kids.PictureProgress
 import com.linguaflow.app.ui.lesson.LessonActivity
 import com.linguaflow.app.ui.theme.GlassThemeEngine
 import com.linguaflow.app.ui.theme.GlassTouchHelper
@@ -63,7 +66,8 @@ import com.linguaflow.app.ui.visual.SmartVisualCardView
  * Ba nguyên tắc cho trẻ em:
  * - Đề bài nào cũng nghe được, bé chưa biết chữ vẫn tự làm được.
  * - Kết quả và nút "Tiếp theo" luôn nằm sát mép dưới, không phải cuộn tìm.
- * - Sai không bị trừ điểm: câu sai được hỏi lại ở cuối buổi và đưa vào lịch ôn.
+ * - Chỉ câu đúng ngay mới có điểm. Câu sai được hỏi lại ở cuối buổi và đưa vào lịch ôn.
+ *   Chưa đủ điểm thì buổi luyện chưa được tính, bé làm lại. Cách tính nằm trong [ExerciseScore].
  */
 class ExerciseActivity : KidsActivity() {
 
@@ -80,7 +84,8 @@ class ExerciseActivity : KidsActivity() {
     private var showStoryVi = true
     private var readingStoryStage = false
     private var resultAwarded = false
-    private var earnedStars = 1
+    private var earnedStars = 0
+    private var passed = false
     private var starReward = 0
     private var mode: ExerciseEngine.Mode = ExerciseEngine.Mode.MIX
     private var pathGroup: String = "4-6"
@@ -88,7 +93,11 @@ class ExerciseActivity : KidsActivity() {
 
     private val questions = mutableListOf<ExerciseEngine.Question>()
     private var qIndex = 0
-    private var score = 0
+    private var points = ExerciseScore()
+    /** Số câu đúng ngay lần đầu. */
+    private val score get() = points.right
+    /** Tổng điểm của buổi luyện, không kể câu hỏi lại. */
+    private val total get() = questions.filter { !it.isRetry }.sumOf { weightOf(it) }
     private var combo = 0
     private var answered: Boolean? = null
     private var pickedKey: String? = null
@@ -160,7 +169,8 @@ class ExerciseActivity : KidsActivity() {
     }
 
     private fun initSessionData() {
-        qIndex = 0; score = 0; combo = 0; readingStoryStage = false; resultAwarded = false
+        qIndex = 0; combo = 0; readingStoryStage = false; resultAwarded = false
+        points = ExerciseScore(if (mode == ExerciseEngine.Mode.PATHTEST) ExerciseScore.PATH_TEST_PASS else ExerciseScore.PASS)
         introducedKinds.clear()
         val p = ProfileManager.getActiveProfile()
         val built: List<ExerciseEngine.Question> = when (mode) {
@@ -175,6 +185,10 @@ class ExerciseActivity : KidsActivity() {
             ExerciseEngine.Mode.REVIEW -> ExerciseEngine.buildReviewSession(ProfileManager.wordsToReview(), p.ageGroup)
             ExerciseEngine.Mode.NUMBER_HUNT -> ExerciseEngine.buildNumberHunt(intent.getIntExtra("max", if (p.ageGroup == "4-6") 20 else 100), british = p.accentUk)
             ExerciseEngine.Mode.COLOR_HUNT -> ExerciseEngine.buildColorHunt(pool = if (p.ageGroup == "4-6") KidColors.basic else KidColors.all)
+            ExerciseEngine.Mode.PICTURE_HUNT -> {
+                val group = intent.getStringExtra("picture_group")
+                ExerciseEngine.buildPictureHunt(group, PictureProgress.heard(this, group.orEmpty()))
+            }
             ExerciseEngine.Mode.STORY_COMP -> {
                 val sid = intent.getStringExtra("story_id")
                 val story = (if (!sid.isNullOrBlank()) ExerciseBankRepository.getStory(sid) else null)
@@ -386,7 +400,12 @@ class ExerciseActivity : KidsActivity() {
             layoutParams = LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f)
         }
         col.addView(TextView(this).apply {
-            text = if (ok) (if (combo >= 3) "Đúng liền $combo câu!" else PRAISES[qIndex % PRAISES.size]) else "Suýt đúng rồi!"
+            text = when {
+                !ok -> "Chưa đúng rồi!"
+                mistakesNow() > 0 -> "Cuối cùng cũng đúng!"
+                combo >= 3 -> "Đúng liền $combo câu!"
+                else -> PRAISES[qIndex % PRAISES.size]
+            }
             textSize = 23f; kidsBold(); setTextColor(Color.parseColor(if (ok) "#0B7A3E" else "#A34A00"))
         })
         col.addView(TextView(this).apply {
@@ -514,7 +533,8 @@ class ExerciseActivity : KidsActivity() {
                 idleHint?.noteUserInteraction()
                 when {
                     opt.en == q.target.en -> judge(true, "“${q.target.en}” là ${q.target.vi}")
-                    isKid || guidedMode -> {
+                    (isKid || guidedMode) && gentleDismissed.isEmpty() -> {
+                        // Bé được chọn lại một lần. Sai lần nữa thì hiện đáp án, không để bé chạm hết các ô cho tới khi trúng.
                         gentleDismissed.add(opt.en)
                         GlassSoundSynth.play(GlassSoundSynth.Kind.TICK)
                         ObjectAnimator.ofFloat(tile, "translationX", 0f, -14f, 14f, -10f, 10f, 0f).setDuration(240L).start()
@@ -628,8 +648,8 @@ class ExerciseActivity : KidsActivity() {
         if (answered == null) container.addView(ui.bigButton("Kiểm tra", GlassThemeEngine.accentButton(palette, density, 22f)) {
             typedText = input.text.toString()
             if (typedText.isBlank()) { speakPrompt(q, full = false); return@bigButton }
-            val eval = SpeechDiffEvaluator.evaluate(q.fullSentence, typedText, kidFriendly = true)
-            judge(eval.accuracyPercent >= 80, q.fullSentence)
+            // Thiếu hay sai một từ là chưa đúng; chỉ bỏ qua chữ hoa, dấu câu và cách viết tắt
+            judge(SpeechDiffEvaluator.sameWords(q.fullSentence, typedText), q.fullSentence)
         })
     }
 
@@ -880,7 +900,8 @@ class ExerciseActivity : KidsActivity() {
         if (picked.en == w.en) {
             matchDoneSet.add(w.en)
             if (matchDoneSet.size == q.matchLeft.size) {
-                judge(matchMistakes <= 2, if (matchMistakes == 0) "Bé nối đúng hết ngay lần đầu!" else "Bé đã nối xong tất cả rồi!"); return
+                val pairs = q.matchLeft.size
+                judge(matchMistakes < pairs, if (matchMistakes == 0) "Bé nối đúng hết ngay lần đầu!" else "Nối sai $matchMistakes lần nên được ${(pairs - matchMistakes).coerceAtLeast(0)}/$pairs điểm."); return
             }
             GlassSoundSynth.play(GlassSoundSynth.Kind.POP)
         } else {
@@ -936,7 +957,10 @@ class ExerciseActivity : KidsActivity() {
             },
             onError = { err -> listening = false; if (stillHere()) { feedbackText = err; postRender() } },
             onEnd = {},
-            pickBest = { heard -> heard.maxByOrNull { SpeechDiffEvaluator.evaluate(q.target.en, it, kidFriendly = true, acceptedAlts = q.target.alts).accuracyPercent } ?: heard.first() }
+            pickBest = { heard ->
+                heard.map { it to SpeechDiffEvaluator.evaluate(q.target.en, it, kidFriendly = isKid, acceptedAlts = q.target.alts) }
+                    .maxByOrNull { (_, e) -> e.accuracyPercent + if (e.passed) 1000 else 0 }?.first ?: heard.first()
+            }
         )
     }
 
@@ -1051,15 +1075,19 @@ class ExerciseActivity : KidsActivity() {
         delayHandler.removeCallbacksAndMessages(null)
         answered = ok; feedbackText = msg
         val p = ProfileManager.getActiveProfile()
-        val firstTry = ok && gentleDismissed.isEmpty()
+        val firstTry = ok && mistakesNow() == 0
+        points.add(ok, weightOf(q), mistakesNow(), q.isRetry)
+        if (ok && !firstTry && q.kind != QKind.MATCH) feedbackText = "$msg. Bé phải chọn lại nên câu này chưa có điểm."
         if (ok) {
             combo = if (firstTry) combo + 1 else 0
-            if (firstTry) { score++; p.quizCorrectTotal++ }
+            if (firstTry) p.quizCorrectTotal++
             GlassSoundSynth.play(GlassSoundSynth.Kind.CORRECT, combo.coerceAtLeast(1))
         } else {
             combo = 0
             GlassSoundSynth.play(GlassSoundSynth.Kind.WRONG)
         }
+        // Câu hỏi lại cuối buổi không tính, nếu không câu sai sẽ được đếm thêm một lần đúng
+        if (!q.isRetry) SKILL_OF[q.kind]?.let { ProfileManager.recordAnswer(it, firstTry) }
         if (q.kind in VOCAB_KINDS && mode !in NO_REVIEW_MODES) {
             if (!firstTry) ProfileManager.enrollWordToSrs(q.target, q.fullSentence)
             ProfileManager.recordReviewAnswer(q.target.en, firstTry)
@@ -1069,24 +1097,31 @@ class ExerciseActivity : KidsActivity() {
         postRender()
     }
 
+    private fun weightOf(q: ExerciseEngine.Question) = if (q.kind == QKind.MATCH) q.matchLeft.size.coerceAtLeast(1) else 1
+    private fun mistakesNow() = gentleDismissed.size + matchMistakes
+
     private fun awardOnce() {
         if (resultAwarded) return
         resultAwarded = true
-        val total = questions.count { !it.isRetry }.coerceAtLeast(1)
-        val ratio = (score.toDouble() / total).coerceAtMost(1.0)
-        earnedStars = if (ratio >= 0.85) 3 else if (ratio >= 0.6) 2 else 1
-        starReward = if (guidedMode) earnedStars + 5 else earnedStars + 2
+        passed = points.passed(total)
+        earnedStars = points.stars(total)
+        starReward = if (!passed) 0 else if (guidedMode) earnedStars + 5 else earnedStars + 2
         val p = ProfileManager.getActiveProfile()
+        if (!passed) {
+            // Chưa đạt: giữ lại kinh nghiệm của những câu đúng, còn bài học và nhiệm vụ thì chưa tính
+            ProfileManager.addXp(score * 4); ProfileManager.save()
+            GlassSoundSynth.play(GlassSoundSynth.Kind.TICK)
+            return
+        }
         p.exercisesDoneTotal++; p.starsBank += starReward; p.petXp += 15
-        if (mode == ExerciseEngine.Mode.PATHTEST) { if (ratio >= 0.7) p.pathTestPassed = 1 }
+        if (mode == ExerciseEngine.Mode.PATHTEST) p.pathTestPassed = 1
         else lesson?.let { l ->
             val key = "${l.id}:${mode.id}"
             p.exerciseStars[key] = maxOf(p.exerciseStars[key] ?: 0, earnedStars)
-            if (ratio >= 0.6 || guidedMode) ProfileManager.completeLesson(l.id, earnedStars)
+            ProfileManager.completeLesson(l.id, earnedStars)
         }
         ProfileManager.addXp(score * 8 + earnedStars * 6)
         ProfileManager.markDailyQuestStep(if (mode == ExerciseEngine.Mode.STORY_COMP) 1 else 0)
-        ProfileManager.recordSkillProgress(listen = 3, read = 2, vocab = 3)
         if (mode == ExerciseEngine.Mode.HOMEWORK) { ProfileManager.parentHomeworkWords.clear(); ProfileManager.save() }
         GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
         confetti.post { confetti.burst() }
@@ -1101,11 +1136,11 @@ class ExerciseActivity : KidsActivity() {
 
         container.addView(RobotMascotView(this).apply {
             layoutParams = LinearLayout.LayoutParams(ui.sized(200), ui.sized(214))
-            setAccessory(p.equippedAccessory); setRobotColor(p.robotColorId); setMood(RobotMascotView.Mood.STAR_EYES)
+            setAccessory(p.equippedAccessory); setRobotColor(p.robotColorId); setMood(if (passed) RobotMascotView.Mood.STAR_EYES else RobotMascotView.Mood.ENCOURAGING)
             setOnClickListener { bounceCheer() }
-            if (first) post { bounceCheer() }
+            if (first && passed) post { bounceCheer() }
         })
-        container.addView(ui.text(if (earnedStars == 3) "Xuất sắc!" else if (earnedStars == 2) "Bé giỏi quá!" else "Bé đã cố gắng rất tốt!", 34f, palette.textPrimary))
+        container.addView(ui.text(when (earnedStars) { 3 -> "Xuất sắc!"; 2 -> "Bé giỏi quá!"; 1 -> "Bé qua bài rồi!"; else -> "Chưa qua bài" }, 34f, palette.textPrimary))
         val stars = ui.row(bottom = dp(8))
         for (i in 0 until 3) {
             val on = i < earnedStars
@@ -1120,25 +1155,26 @@ class ExerciseActivity : KidsActivity() {
             })
         }
         container.addView(stars)
-        container.addView(ui.text("Bé nhận được $starReward sao vàng", 20f, Color.parseColor(if (palette.isDark) "#FDE68A" else "#A34A00")).apply {
+        container.addView(ui.text("Đúng ngay $score/$total câu" + if (points.fixed > 0) ", sửa được ${points.fixed} câu" else "", 19f, palette.textPrimary).apply { setPadding(dp(8), 0, dp(8), dp(8)) })
+        container.addView(ui.text(if (passed) "Bé nhận được $starReward sao vàng" else "Cần đúng ${points.needed(total)} câu mới qua bài. Mình làm lại nhé!", 20f, Color.parseColor(if (palette.isDark) "#FDE68A" else "#A34A00")).apply {
             background = GlassThemeEngine.candyCard(2, palette, density, 20f)
             setPadding(dp(22), dp(8), dp(22), dp(14))
             layoutParams = LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(22) }
         })
 
-        val nextId = if (guidedMode) KidsTopicCatalog.nextUncompletedLesson(p.completedLessons, p.ageGroup)?.id else null
+        val nextId = if (guidedMode && passed) KidsTopicCatalog.nextUncompletedLesson(p.completedLessons, p.ageGroup)?.id else null
         if (nextId != null && nextId != lesson?.id) {
             container.addView(ui.bigButton("Học bài tiếp theo", GlassThemeEngine.greenButton(density, 24f)) {
                 if (!tapGuard.allow()) return@bigButton
                 startActivity(Intent(this, LessonActivity::class.java).putExtra("lesson_id", nextId)); finish()
             })
-        } else container.addView(ui.bigButton("Chơi lại", GlassThemeEngine.greenButton(density, 24f)) {
+        } else container.addView(ui.bigButton(if (passed) "Chơi lại" else "Làm lại", GlassThemeEngine.greenButton(density, 24f)) {
             if (!tapGuard.allow()) return@bigButton
             initSessionData(); postRender()
         })
         container.addView(ui.gap(1, dp(10)))
         container.addView(ui.iconButton("home", "Về nhà", GlassThemeEngine.accentButton(palette, density, 24f), weight = 0f, sp = 20f) { finish() })
-        if (first && isKid) delayHandler.postDelayed({ if (alive()) speech.speakKidPromptVi("Giỏi lắm! Bé nhận được $starReward sao vàng!") }, 700L)
+        if (first && isKid) delayHandler.postDelayed({ if (alive()) speech.speakKidPromptVi(if (passed) "Giỏi lắm! Bé nhận được $starReward sao vàng!" else "Bé đúng $score trên $total câu. Mình làm lại một lần nữa nhé!") }, 700L)
     }
 
     private companion object {
@@ -1148,8 +1184,15 @@ class ExerciseActivity : KidsActivity() {
         /** Đề bài thay đổi theo từng câu nên câu nào cũng phải đọc to. */
         val ALWAYS_READ_ALOUD = setOf(QKind.COUNT_COLOR, QKind.STORY_Q, QKind.PREPOSITION, QKind.CATEGORY_SORT, QKind.SITUATION)
         val SHOW_ANSWER_CARD = setOf(QKind.PIC, QKind.SITUATION, QKind.MEAN, QKind.SPELL, QKind.CLOZE, QKind.LISTEN, QKind.TF, QKind.SPEAK)
+        val SKILL_OF: Map<QKind, Skill> = mapOf(
+            QKind.LISTEN to Skill.LISTEN, QKind.DICTATION to Skill.LISTEN,
+            QKind.SPEAK to Skill.SPEAK,
+            QKind.PIC to Skill.READ, QKind.SPELL to Skill.READ, QKind.SENTENCE_BUILD to Skill.READ, QKind.CLOZE to Skill.READ,
+            QKind.PHONICS_AZ to Skill.READ,
+            QKind.MEAN to Skill.WORDS, QKind.TF to Skill.WORDS, QKind.SITUATION to Skill.WORDS, QKind.MATCH to Skill.WORDS
+        )
         val VOCAB_KINDS = setOf(QKind.PIC, QKind.SITUATION, QKind.LISTEN, QKind.MEAN, QKind.TF, QKind.SPELL, QKind.CLOZE)
-        val RETRY_MODES = setOf(ExerciseEngine.Mode.GUIDED, ExerciseEngine.Mode.REVIEW, ExerciseEngine.Mode.MIX, ExerciseEngine.Mode.LISTEN, ExerciseEngine.Mode.PIC, ExerciseEngine.Mode.NUMBER_HUNT, ExerciseEngine.Mode.COLOR_HUNT)
+        val RETRY_MODES = setOf(ExerciseEngine.Mode.GUIDED, ExerciseEngine.Mode.REVIEW, ExerciseEngine.Mode.MIX, ExerciseEngine.Mode.LISTEN, ExerciseEngine.Mode.PIC, ExerciseEngine.Mode.NUMBER_HUNT, ExerciseEngine.Mode.COLOR_HUNT, ExerciseEngine.Mode.PICTURE_HUNT)
         /** Số và màu có cả trăm câu ngẫu nhiên, không đưa vào thẻ ôn từ vựng. */
         val NO_REVIEW_MODES = setOf(ExerciseEngine.Mode.NUMBER_HUNT, ExerciseEngine.Mode.COLOR_HUNT)
     }

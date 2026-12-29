@@ -1,5 +1,6 @@
 package com.linguaflow.app.ui.kids
 
+import com.linguaflow.app.ui.common.KidsNotice
 import com.linguaflow.app.ui.theme.kidsBold
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
@@ -11,7 +12,6 @@ import android.view.View
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import com.linguaflow.app.ui.common.KidsActivity
 import androidx.core.view.WindowCompat
 import com.linguaflow.app.R
@@ -96,13 +96,8 @@ class StickerWardrobeActivity : KidsActivity() {
             layoutParams = FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.WRAP_CONTENT)
         }
 
-        val evoStageIdx = when {
-            p.petXp >= 160 -> 3
-            p.petXp >= 80 -> 2
-            p.petXp >= 30 -> 1
-            else -> 0
-        }
-        val petArtSpec = if (evoStageIdx == 0) "ART:egg" else curPet.third
+        val evoStageIdx = ProfileManager.petStage(p.petXp)
+        val petArtSpec = if (evoStageIdx == 0) "ART:easter_egg" else curPet.third
         val petArtSize = when (evoStageIdx) {
             0 -> dp(80)
             1 -> dp(88)
@@ -157,10 +152,10 @@ class StickerWardrobeActivity : KidsActivity() {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(10) }
         }
         val stages = listOf(
-            Triple(0, "Trứng", "ART:egg"),
-            Triple(1, "Sơ sinh", curPet.third),
-            Triple(2, "Bạn nhỏ", curPet.third),
-            Triple(3, "Siêu thú", curPet.third)
+            Triple(0, ProfileManager.PET_STAGES[0], "ART:easter_egg"),
+            Triple(1, ProfileManager.PET_STAGES[1], curPet.third),
+            Triple(2, ProfileManager.PET_STAGES[2], curPet.third),
+            Triple(3, ProfileManager.PET_STAGES[3], curPet.third)
         )
         stages.forEachIndexed { idx, (stIdx, stLbl, stArt) ->
             val reached = evoStageIdx >= stIdx
@@ -234,7 +229,7 @@ class StickerWardrobeActivity : KidsActivity() {
                 setOnClickListener {
                     if (p.starsBank < tr.cost) {
                         GlassSoundSynth.play(GlassSoundSynth.Kind.WRONG)
-                        Toast.makeText(this@StickerWardrobeActivity, "Bé cần ${tr.cost} ⭐ (hiện có ${p.starsBank} ⭐). Học thêm 1 bài để nhận sao nhé!", Toast.LENGTH_SHORT).show()
+                        KidsNotice.show(this@StickerWardrobeActivity, "Cần ${tr.cost} ⭐, bé có ${p.starsBank} ⭐. Học thêm một bài nhé!")
                         return@setOnClickListener
                     }
                     p.starsBank -= tr.cost
@@ -246,7 +241,7 @@ class StickerWardrobeActivity : KidsActivity() {
                     ProfileManager.save()
                     confetti.burst()
                     GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
-                    Toast.makeText(this@StickerWardrobeActivity, "🎉 ${curPet.second} thích mê ${tr.label}! +${tr.xp} XP!", Toast.LENGTH_SHORT).show()
+                    KidsNotice.show(this@StickerWardrobeActivity, "${curPet.second} thích ${tr.label} lắm!", "ART:happy")
                     postRender()
                 }
             }
@@ -281,7 +276,7 @@ class StickerWardrobeActivity : KidsActivity() {
         // 2. Robot 3D Porcelain Color Customizer + 3D Accessories
         val wardCard = makeCard(palette)
         wardCard.addView(makeTitle("Tủ đồ của Lingua", palette, 16.5f))
-        wardCard.addView(makeSub("Chạm một màu để đổi màu cho Lingua", palette, 12.5f))
+        wardCard.addView(makeSub("Chạm một màu để đổi màu cho Lingua", palette, 14.5f))
 
         val colorRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -326,7 +321,7 @@ class StickerWardrobeActivity : KidsActivity() {
             })
             val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
             col.addView(makeTitle(acc.nameVi, palette, 15f))
-            col.addView(makeSub(acc.description, palette, 12.5f))
+            col.addView(makeSub(acc.description, palette, 14.5f))
             row.addView(col)
             row.addView(TextView(this).apply {
                 text = when {
@@ -346,7 +341,7 @@ class StickerWardrobeActivity : KidsActivity() {
                 setOnClickListener {
                     val (ok, msg) = ProfileManager.unlockOrEquipAccessory(acc.id)
                     GlassSoundSynth.play(if (ok) GlassSoundSynth.Kind.BADGE else GlassSoundSynth.Kind.WRONG)
-                    Toast.makeText(this@StickerWardrobeActivity, msg, Toast.LENGTH_SHORT).show()
+                    KidsNotice.show(this@StickerWardrobeActivity, msg, if (ok) "ART:crown" else "ART:star")
                     postRender()
                 }
             })
@@ -359,7 +354,7 @@ class StickerWardrobeActivity : KidsActivity() {
         val kidLessons = KidsTopicCatalog.clusters.flatMap { it.lessonIds }.distinct().mapNotNull { CurriculumRepository.getLesson(it) }
         val unlockedCount = kidLessons.count { p.unlockedStickers.contains(it.id) || p.completedLessons.contains(it.id) }
         albumCard.addView(makeTitle("Nhãn dán của bé: $unlockedCount trên ${kidLessons.size}", palette, 16.5f))
-        albumCard.addView(makeSub("Học xong một bài là được thêm một nhãn dán", palette, 12.5f))
+        albumCard.addView(makeSub("Học xong một bài là được thêm một nhãn dán", palette, 14.5f))
 
         kidLessons.chunked(3).forEach { rowItems ->
             val r = com.linguaflow.app.ui.common.EqualRow(this).apply {
@@ -392,7 +387,7 @@ class StickerWardrobeActivity : KidsActivity() {
                     })
                 }
                 slot.addView(TextView(this).apply {
-                    text = l.vi; textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; maxLines = 4
+                    text = l.vi.replace("–", " – "); textSize = 14.5f; kidsBold(); gravity = Gravity.CENTER; maxLines = 5
                     setTextColor(if (got) palette.textPrimary else palette.textSecondary)
                     setPadding(0, dp(3), 0, 0)
                 })

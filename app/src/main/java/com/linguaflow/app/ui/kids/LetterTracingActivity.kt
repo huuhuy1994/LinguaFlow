@@ -1,5 +1,6 @@
 package com.linguaflow.app.ui.kids
 
+import com.linguaflow.app.ui.common.KidsNotice
 import com.linguaflow.app.ui.theme.kidsBold
 import android.graphics.Color
 import android.os.Bundle
@@ -7,7 +8,6 @@ import android.view.Gravity
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
-import android.widget.Toast
 import com.linguaflow.app.ui.common.KidsActivity
 import androidx.core.view.WindowCompat
 import com.linguaflow.app.R
@@ -97,8 +97,10 @@ class LetterTracingActivity : KidsActivity() {
                 speech.speakEnglish(say)
                 // Mỗi chữ chỉ thưởng một lần trong một buổi, tô lại để luyện thêm thì không cộng sao nữa.
                 if (rewarded.add(ch)) {
-                    ProfileManager.getActiveProfile().starsBank += 1; ProfileManager.recordSkillProgress(read = 3); ProfileManager.markDailyQuestStep(1); ProfileManager.addXp(10)
-                    Toast.makeText(this@LetterTracingActivity, "Bé tô đẹp quá! Thêm 1 sao vàng", Toast.LENGTH_SHORT).show()
+                    ProfileManager.getActiveProfile().starsBank += 1
+                    if (rewarded.size >= 3) ProfileManager.markDailyQuestStep(1)
+                    ProfileManager.addXp(10)
+                    KidsNotice.show(this@LetterTracingActivity, "Bé tô đẹp quá! +1 ⭐")
                 }
             }
         }

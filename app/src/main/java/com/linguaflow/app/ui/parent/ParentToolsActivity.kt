@@ -1,5 +1,7 @@
 package com.linguaflow.app.ui.parent
 
+import com.linguaflow.app.core.model.SkillReport
+import com.linguaflow.app.core.profile.displayName
 import com.linguaflow.app.ui.theme.kidsBold
 import android.content.Intent
 import android.graphics.Color
@@ -27,7 +29,7 @@ import com.linguaflow.app.ui.srs.FlashcardSrsActivity
 import com.linguaflow.app.ui.theme.GlassThemeEngine
 import com.linguaflow.app.ui.theme.GlassTouchHelper
 import com.linguaflow.app.ui.visual.KidsUiIconView
-import com.linguaflow.app.ui.visual.SkillRadarView
+import com.linguaflow.app.ui.visual.ProgressPillView
 
 class ParentToolsActivity : KidsActivity() {
     private lateinit var rootLayout: LinearLayout
@@ -69,10 +71,11 @@ class ParentToolsActivity : KidsActivity() {
         })
         container.addView(quickCard)
 
-        // 1. 4D Skill Radar Chart
+        // 1. Kỹ năng: phần trăm câu trả lời đúng thật của bé
         val radarCard = makeCard(palette)
-        radarCard.addView(makeTitle("Kỹ năng của ${p.name}", palette, 16.5f))
-        radarCard.addView(SkillRadarView(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(220)).apply { topMargin = dp(8) }; bind(p.skillListen, p.skillSpeak, p.skillRead, p.skillVocab, palette.isDark) })
+        radarCard.addView(makeTitle("Kỹ năng của ${p.displayName}", palette, 16.5f))
+        ProfileManager.skillReport(p).forEach { radarCard.addView(skillRow(it, palette)) }
+        radarCard.addView(makeSub("Tính theo những câu bé trả lời đúng ngay lần đầu.", palette, 14.5f))
         val weak = p.weakPronunciationWords.entries.sortedByDescending { it.value }.take(6).joinToString(", ") { "${it.key} (${it.value} lần)" }.ifBlank { "Chưa có từ phát âm nhầm!" }
         radarCard.addView(makeSub("🔥 Chuỗi: ${ProfileManager.getStreak(p)} ngày · ⏱ Hôm nay: ${ProfileManager.getTodayMinutes(p)} phút · ✅ Đã học ${p.completedLessons.size} bài", palette, 14.5f))
         radarCard.addView(makeSub("🎤 Từ cần cùng bé ôn thêm: $weak", palette, 14.5f))
@@ -140,6 +143,21 @@ class ParentToolsActivity : KidsActivity() {
             startActivity(Intent(this, ExerciseActivity::class.java).putExtra("mode", ExerciseEngine.Mode.HOMEWORK.id))
         })
         container.addView(hwCard)
+    }
+
+    private fun skillRow(r: SkillReport, palette: GlassThemeEngine.Palette) = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(12) }
+        val pct = r.percent
+        addView(LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            addView(makeTitle(r.skill.labelVi, palette, 15.5f).apply { layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) })
+            addView(makeSub(if (pct == null) "Chưa đủ câu để tính" else "đúng ${r.right}/${r.tries} câu · $pct%", palette, 14.5f).apply { setPadding(0, 0, 0, 0) })
+        })
+        addView(ProgressPillView(context).apply {
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(14)).apply { topMargin = dp(5) }
+            bind(pct ?: 0, 100, Color.parseColor(if (pct == null || pct >= 80) "#22C55E" else if (pct >= 50) "#F59E0B" else "#EF4444"), palette.isDark)
+        })
     }
 
     private fun makeCard(p: GlassThemeEngine.Palette) = LinearLayout(this).apply {

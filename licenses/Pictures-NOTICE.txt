@@ -1,0 +1,23 @@
+NGUỒN TRANH TỪ VỰNG (app/src/main/assets/linguaflow_art_words_v97.zip)
+
+Các tranh trong gói này được ghép từ những bộ hình sau, đã đổi kích thước, đặt lên nền màu và có khi
+ghép nhiều hình vào một tranh.
+
+1. Fluent Emoji, (c) Microsoft Corporation. Giấy phép MIT.
+   https://github.com/microsoft/fluentui-emoji
+2. Mulberry Symbols, (c) Steve Lee. Giấy phép CC BY-SA 4.0.
+   https://mulberrysymbols.org  -  https://creativecommons.org/licenses/by-sa/4.0/
+3. OpenMoji, the open-source emoji and icon project. Giấy phép CC BY-SA 4.0.
+   https://openmoji.org
+4. Noto Emoji, (c) Google LLC. Giấy phép Apache 2.0.
+   https://github.com/googlefonts/noto-emoji
+5. Flat Color Icons, (c) Icons8. Giấy phép MIT.
+   https://github.com/icons8/flat-color-icons
+6. Circle Flags, (c) HatScripts. Giấy phép MIT.
+   https://github.com/HatScripts/circle-flags
+
+Tranh có dùng hình của Mulberry Symbols hoặc OpenMoji được phát hành lại theo CC BY-SA 4.0.
+Hình nào lấy từ bộ nào: xem scripts/pictures/words.
+
+Việc nối từ với tranh cùng loại có dùng WordNet 3.1, (c) Princeton University (giấy phép WordNet).
+https://wordnet.princeton.edu/license-and-commercial-use

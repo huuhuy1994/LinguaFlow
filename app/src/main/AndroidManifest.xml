@@ -84,6 +84,7 @@
         <activity android:name=".ui.kids.TopicMapActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
         <activity android:name=".ui.kids.InteractiveMiniLabActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
         <activity android:name=".ui.kids.SingAlongActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
+        <activity android:name=".ui.kids.PictureDictionaryActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
         <activity android:name=".ui.kids.TreasureHuntActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
         <activity android:name=".ui.kids.StickerSceneActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />
         <activity android:name=".ui.kids.LinguaSaysActivity" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode" android:exported="false" />

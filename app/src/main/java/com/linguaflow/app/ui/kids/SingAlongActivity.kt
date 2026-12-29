@@ -35,6 +35,7 @@ import com.linguaflow.app.core.data.FamilySongs
 import com.linguaflow.app.core.data.Song
 import com.linguaflow.app.core.data.SongBook
 import com.linguaflow.app.core.data.SongLine
+import com.linguaflow.app.core.data.SongPictures
 import com.linguaflow.app.core.data.wordIndexAt
 import com.linguaflow.app.core.profile.ProfileManager
 import com.linguaflow.app.core.profile.look
@@ -45,6 +46,7 @@ import com.linguaflow.app.ui.common.StorybookDialog
 import com.linguaflow.app.ui.theme.GlassThemeEngine
 import com.linguaflow.app.ui.theme.GlassTouchHelper
 import com.linguaflow.app.ui.theme.kidsBold
+import com.linguaflow.app.ui.visual.ArtBitmapCache
 import com.linguaflow.app.ui.visual.ConfettiOverlayView
 import com.linguaflow.app.ui.visual.KidsUiIconView
 import com.linguaflow.app.ui.visual.RobotMascotView
@@ -78,6 +80,8 @@ class SingAlongActivity : KidsActivity() {
     private var musicOnly = false
     private var status = ""
     private var positionMs = 0
+    /** Phần bài đã thật sự phát ra, không tính những đoạn bé bấm nhảy qua. */
+    private var heardMs = 0
     private var practisedLine: SongLine? = null
     /** Tăng lên mỗi khi dừng hoặc đổi bài, để kết quả của lần thu cũ không chen vào lần mới. */
     private var round = 0
@@ -90,7 +94,10 @@ class SingAlongActivity : KidsActivity() {
     private var wave: SoundwaveVisualizerView? = null
     private var robot: RobotMascotView? = null
     private var confetti: ConfettiOverlayView? = null
-    private val stageCards = mutableListOf<View>()
+    private val stageCards = mutableListOf<SmartVisualCardView>()
+    private val stagePictures = mutableListOf<String>()
+    private var linePictures: List<List<String?>> = emptyList()
+    private var nextCard = 0
     private val lineRows = mutableMapOf<SongLine, TextView>()
     private var shownLine = NOT_SHOWN
     private var shownWord = NOT_SHOWN
@@ -116,7 +123,7 @@ class SingAlongActivity : KidsActivity() {
         findViewById<KidsUiIconView>(R.id.shell_btn_back).apply { GlassTouchHelper.attachSpring(this) }.setOnClickListener { if (song != null) closeSong() else finish() }
         onBackPressedDispatcher.addCallback(this, backToList)
         lyricsTarget = savedInstanceState?.getString(KEY_LYRICS_TARGET)
-        savedInstanceState?.getString(KEY_SONG)?.let { id -> song = allSongs().firstOrNull { it.id == id } }
+        savedInstanceState?.getString(KEY_SONG)?.let { id -> song = allSongs().firstOrNull { it.id == id }?.also { preparePictures(it) } }
         render()
     }
 
@@ -164,6 +171,7 @@ class SingAlongActivity : KidsActivity() {
     private fun openSong(picked: Song) {
         stopEverything()
         song = picked
+        preparePictures(picked)
         slow = false; musicOnly = false; status = ""
         startListening()
         scrollToTop()
@@ -189,6 +197,7 @@ class SingAlongActivity : KidsActivity() {
         val s = song ?: return
         begin(Mode.LISTEN)
         positionMs = fromMs
+        if (fromMs == 0) heardMs = 0
         val ok = source(s, musicOnly)?.let { src ->
             player.play(src, fromMs = fromMs, slow = slow, tick = ::onTick, interrupted = { render() }, ended = { onListened(s) })
         } ?: false
@@ -201,11 +210,21 @@ class SingAlongActivity : KidsActivity() {
         status = "Máy chưa mở được bài này. Bé chọn bài khác nhé!"
     }
 
+    private fun lengthOf(s: Song): Int = if (s.durationMs > 0) s.durationMs else player.durationMs()
+
     private fun onListened(s: Song) {
+        val length = lengthOf(s)
+        val whole = length <= 0 || heardMs >= length * 0.8
         stopEverything()
+        if (!whole) {
+            // Bấm nhảy câu cho mau hết bài thì chưa tính là đã nghe
+            status = "Bé nghe trọn cả bài, không nhảy câu, để nhận sao nhé!"
+            render()
+            return
+        }
         val first = stars(s.id) == 0
         saveStars(s.id, 1)
-        reward(stars = if (first) 3 else 1, xp = 15, listen = 3, speak = 0)
+        reward(stars = if (first) 3 else 1, xp = 15)
         status = if (first) "Bé nghe hết bài rồi! +3 ⭐ Giờ bé hát thử nhé!" else "Hay quá! +1 ⭐ Bé hát thử nhé!"
         celebrate()
     }
@@ -253,6 +272,7 @@ class SingAlongActivity : KidsActivity() {
     }
 
     private fun onKidSang(s: Song, take: KaraokeStudioRecorder.Take) {
+        val length = lengthOf(s)
         val reached = positionMs
         stopEverything()
         val sung = KaraokeStudioRecorder.sungLines(take, s.lines)
@@ -262,18 +282,24 @@ class SingAlongActivity : KidsActivity() {
             total > 0 && sung == 0 -> { status = "Lingua chưa nghe rõ giọng bé. Lần sau bé hát to hơn nhé!"; render(); return }
             total > 0 && sung * 10 >= total * 7 -> {
                 saveStars(s.id, 3)
-                reward(stars = 5, xp = 25, listen = 2, speak = 5)
+                reward(stars = 5, xp = 25)
                 status = "Tuyệt vời! Bé đã hát $sung/$total câu. +5 ⭐"
             }
-            total > 0 && reached >= s.lines.last().startMs -> {
+            total > 0 && sung * 2 >= total -> {
                 saveStars(s.id, 2)
-                reward(stars = 2, xp = 15, listen = 2, speak = 3)
+                reward(stars = 2, xp = 15)
                 status = "Bé đã hát $sung/$total câu. +2 ⭐ Thử lại để hát đủ bài nhé!"
             }
-            else -> {
+            // Bài bố mẹ thêm không có lời thì tính theo thời gian hát
+            total == 0 && length > 0 && reached >= length * 0.6 -> {
                 saveStars(s.id, 2)
-                reward(stars = 2, xp = 15, listen = 2, speak = 3)
-                status = if (total > 0) "Bé đã hát $sung câu. +2 ⭐" else "Đã thu giọng bé. +2 ⭐"
+                reward(stars = 2, xp = 15)
+                status = "Đã thu giọng bé. +2 ⭐"
+            }
+            else -> {
+                status = if (total > 0) "Bé mới hát $sung/$total câu. Hát được nửa bài là có sao nhé!" else "Đã thu giọng bé. Hát gần hết bài để có sao nhé!"
+                render()
+                return
             }
         }
         celebrate()
@@ -319,18 +345,32 @@ class SingAlongActivity : KidsActivity() {
     private fun jump(step: Int) {
         val s = song ?: return
         val now = s.lineIndexAt(positionMs)
+        // Đang ở câu cuối mà bấm tới thì sang bài sau, thay vì hát lại đúng câu đó
+        if (step > 0 && now == s.lines.lastIndex) { openSong(songAfter(s)); return }
         // Bấm lùi khi câu đã hát được một lúc thì quay về đầu câu đó, giống máy nghe nhạc
         val restart = step < 0 && positionMs - s.lines[now].startMs > 1500
         val target = (if (restart) now else now + step).coerceIn(0, s.lines.lastIndex)
         player.seekTo((s.lines[target].startMs - 200).coerceAtLeast(0))
     }
 
-    private fun reward(stars: Int, xp: Int, listen: Int, speak: Int) {
+    private fun songAfter(s: Song): Song {
+        val songs = allSongs()
+        return songs[(songs.indexOfFirst { it.id == s.id } + 1) % songs.size]
+    }
+
+    /** Biết trước mỗi từ có tranh gì và nạp sẵn tranh, để lúc hát tranh hiện ra ngay. */
+    private fun preparePictures(s: Song) {
+        linePictures = s.lines.map { SongPictures.of(s.id, it) }
+        val names = linePictures.flatten().filterNotNull().filter { it.startsWith("ART:") }.distinct()
+        val app = applicationContext
+        if (names.isNotEmpty()) Thread { names.forEach { ArtBitmapCache.getWebpBitmap(app, it) } }.start()
+    }
+
+    private fun reward(stars: Int, xp: Int) {
         val p = ProfileManager.getActiveProfile()
         p.starsBank += stars
         p.petXp += xp
         ProfileManager.markDailyQuestStep(1)
-        ProfileManager.recordSkillProgress(listen = listen, speak = speak)
         ProfileManager.addXp(xp)
         ProfileManager.save()
     }
@@ -353,12 +393,18 @@ class SingAlongActivity : KidsActivity() {
     private fun onTick(pos: Int) {
         if (isFinishing || isDestroyed) return
         val s = song ?: return
+        if (mode == Mode.LISTEN && pos - positionMs in 1..2000) heardMs += pos - positionMs
         positionMs = pos
-        val length = if (s.durationMs > 0) s.durationMs else player.durationMs()
+        val length = lengthOf(s)
         if (length > 0) progress?.setProgressPct((pos * 100L / length).toInt())
 
         val beat = s.beatIndexAt(pos)
-        if (beat != shownBeat && beat >= 0) { shownBeat = beat; bounceStage(beat); showCountIn(s, beat) }
+        if (beat != shownBeat && beat >= 0) {
+            shownBeat = beat
+            // Câu có tranh theo từ thì tranh nảy theo từ, không nảy theo nhịp nữa cho khỏi rối mắt
+            if (linePictures.getOrNull(s.lineIndexAt(pos))?.any { it != null } != true || pos < (s.lines.firstOrNull()?.startMs ?: 0)) bounceStage(beat)
+            showCountIn(s, beat)
+        }
 
         if (s.lines.isEmpty()) return
         val one = practisedLine
@@ -370,8 +416,10 @@ class SingAlongActivity : KidsActivity() {
         shownLine = index; shownWord = word
         lyricNow?.text = paint(line, word, onDark = true)
         if (one != null) lineRows[one]?.text = paint(line, word, onDark = false)
+        if (newLine) showLinePictures(s, index)
+        linePictures.getOrNull(index)?.getOrNull(word)?.let { popPicture(it) }
         if (newLine) {
-            lyricVi?.text = line.vi
+            lyricVi?.text = meaningOf(line)
             lyricNext?.text = if (one == null) s.lines.getOrNull(index + 1)?.en.orEmpty() else ""
         }
     }
@@ -408,6 +456,34 @@ class SingAlongActivity : KidsActivity() {
         card.animate().scaleX(1f).scaleY(1f).setDuration(240L).start()
     }
 
+    /** Đầu mỗi câu, bày sẵn tranh của những từ sắp hát. */
+    private fun showLinePictures(s: Song, index: Int) {
+        val coming = linePictures.getOrNull(index)?.filterNotNull()?.distinct().orEmpty()
+        val defaults = s.art.map { "ART:$it" }.filter { it !in coming }
+        (coming + defaults).take(stageCards.size).forEachIndexed { i, spec -> setCard(i, spec) }
+        nextCard = 0
+    }
+
+    private fun setCard(i: Int, spec: String) {
+        if (stagePictures.getOrNull(i) == spec) return
+        stagePictures[i] = spec
+        stageCards[i].bindSpec(spec, "🎵", false)
+    }
+
+    private fun popPicture(spec: String) {
+        if (stageCards.isEmpty()) return
+        var at = stagePictures.indexOf(spec)
+        if (at < 0) { at = nextCard % stageCards.size; setCard(at, spec) }
+        nextCard = at + 1
+        val card = stageCards[at]
+        card.animate().cancel()
+        card.scaleX = 1.24f; card.scaleY = 1.24f
+        card.animate().scaleX(1f).scaleY(1f).setDuration(420L).start()
+    }
+
+    /** Bài bảng chữ cái có nghĩa tiếng Việt y hệt câu hát, viết lại lần nữa chỉ thừa. */
+    private fun meaningOf(line: SongLine): String = if (line.vi.filter { it.isLetter() }.equals(line.en.filter { it.isLetter() }, ignoreCase = true)) "" else line.vi
+
     // ---------------------------------------------------------------- giao diện
 
     private fun render() {
@@ -418,7 +494,7 @@ class SingAlongActivity : KidsActivity() {
         WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = !palette.isDark; isAppearanceLightNavigationBars = !palette.isDark }
         findViewById<ScenicBackdropView>(R.id.shell_scenic_bg).setScenic("bg_home_sky", 0f, palette.isDark)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
-        findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = opened?.title ?: "Hát tiếng Anh"; setTextColor(palette.textPrimary) }
+        findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = when { opened == null -> "Hát tiếng Anh"; opened.title.length > 24 -> opened.shortTitle; else -> opened.title }; setTextColor(palette.textPrimary) }
         findViewById<LinearLayout>(R.id.shell_top_bar).apply {
             background = GlassThemeEngine.glassCard(palette, density, 18f)
             findViewWithTag<View>(TAG_STARS)?.let { removeView(it) }
@@ -431,7 +507,7 @@ class SingAlongActivity : KidsActivity() {
         if (player.isPlaying) window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON) else window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
 
         container.removeAllViews()
-        stageCards.clear(); lineRows.clear()
+        stageCards.clear(); stagePictures.clear(); lineRows.clear()
         lyricNow = null; lyricVi = null; lyricNext = null; statusView = null; progress = null; wave = null; robot = null; confetti = null
         shownLine = NOT_SHOWN; shownWord = NOT_SHOWN; shownBeat = NOT_SHOWN
         if (opened == null) renderList(palette) else renderSong(opened, palette)
@@ -475,7 +551,7 @@ class SingAlongActivity : KidsActivity() {
             layoutParams = LinearLayout.LayoutParams(ui.sized(72), ui.sized(72))
             bindSpec("ART:${s.art.first()}", "🎵", palette.isDark)
         })
-        addView(ui.text(s.shortTitle, 15.5f, candy.titleInk).apply { maxLines = 2; setPadding(0, dp(6), 0, dp(2)) })
+        addView(ui.text(s.shortTitle, if (s.shortTitle.split(' ').any { it.length > 8 }) 14f else 15.5f, candy.titleInk).apply { maxLines = 2; setPadding(0, dp(6), 0, dp(2)) })
         val got = stars(s.id)
         addView(ui.text(if (got > 0) "⭐".repeat(got) else s.titleVi, 14f, candy.subInk, bold = false).apply { maxLines = 2 })
         setOnClickListener { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); openSong(s) }
@@ -528,12 +604,21 @@ class SingAlongActivity : KidsActivity() {
                 val size = minOf((height * 0.42f).toInt(), (resources.displayMetrics.widthPixels * 0.19f).toInt())
                 layoutParams = LinearLayout.LayoutParams(size, size).apply { marginStart = dp(6); bottomMargin = if (i == 1) dp(16) else dp(4) }
                 bindSpec("ART:$art", "🎵", false)
-                contentDescription = art.replace('_', ' ')
-                setOnClickListener { if (!player.isPlaying && !s.isFamily) speech.speakEnglish(art.replace('_', ' ')) }
+                stagePictures.add("ART:$art")
                 stageCards.add(this)
+                setOnClickListener {
+                    val now = stagePictures.getOrNull(i).orEmpty()
+                    if (!player.isPlaying && !s.isFamily && now.startsWith("ART:")) speech.speakEnglish(now.removePrefix("ART:").replace('_', ' '))
+                }
             })
         }
         addView(cast, FrameLayout.LayoutParams(FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT))
+    }
+
+    /** Số dòng mà câu dài nhất cần. Giữ chỗ sẵn để thẻ không giật lên xuống khi đổi câu. */
+    private fun linesFor(s: Song, view: TextView): Int {
+        val room = resources.displayMetrics.widthPixels - 2 * ui.sidePadding(12, 720) - dp(32)
+        return s.lines.maxOfOrNull { kotlin.math.ceil(view.paint.measureText(it.en) * 1.06f / room).toInt() }?.coerceIn(1, 3) ?: 1
     }
 
     private fun lyricCard(s: Song): View = LinearLayout(this).apply {
@@ -551,17 +636,14 @@ class SingAlongActivity : KidsActivity() {
         })
         val first = practisedLine ?: s.lines.firstOrNull()
         lyricNow = ui.text(first?.en ?: "Bé nghe và hát theo nhé!", 25f, Color.WHITE).apply {
-            // Giữ chỗ sẵn cho câu dài, để thẻ không giật lên xuống khi đổi câu
-            val room = resources.displayMetrics.widthPixels - 2 * ui.sidePadding(12, 720) - dp(32)
-            minLines = s.lines.maxOfOrNull { kotlin.math.ceil(this.paint.measureText(it.en) * 1.06f / room).toInt() }?.coerceIn(1, 3) ?: 1
+            minLines = linesFor(s, this)
             setLineSpacing(0f, 1.05f)
         }
         addView(lyricNow)
-        lyricVi = ui.text(first?.vi ?: "", 16f, Color.parseColor("#CBD5E1"), bold = false).apply { setPadding(0, dp(4), 0, 0); visibility = if (s.isFamily) View.GONE else View.VISIBLE }
+        lyricVi = ui.text(first?.let { meaningOf(it) } ?: "", 16f, Color.parseColor("#CBD5E1"), bold = false).apply { setPadding(0, dp(4), 0, 0); visibility = if (s.isFamily) View.GONE else View.VISIBLE }
         addView(lyricVi)
         lyricNext = ui.text(if (mode == Mode.LISTEN || mode == Mode.KID_SING) s.lines.getOrNull(1)?.en.orEmpty() else "", 15.5f, Color.parseColor("#A5B4FC"), bold = false).apply {
-            maxLines = 1
-            ellipsize = android.text.TextUtils.TruncateAt.END
+            minLines = linesFor(s, this)
             setPadding(0, dp(8), 0, 0)
             visibility = if (s.lines.isNotEmpty() && mode != Mode.IDLE && mode != Mode.ONE_LINE) View.VISIBLE else View.GONE
         }
@@ -584,6 +666,11 @@ class SingAlongActivity : KidsActivity() {
         container.addView(row)
         if (KaraokeStudioRecorder.hasSavedTake(this, s.id)) container.addView(ui.iconButton("headphones", "Nghe lại giọng bé", GlassThemeEngine.pinkButton(density, 22f), weight = 0f) { replayKid() })
         container.addView(optionRow(s, palette))
+        if (status.isNotEmpty() && mode == Mode.IDLE) {
+            val after = songAfter(s)
+            container.addView(ui.iconButton("next", "Bài tiếp: ${after.shortTitle}", GlassThemeEngine.warmButton(density, 24f), weight = 0f, sp = 18f) { openSong(after) }
+                .apply { (layoutParams as LinearLayout.LayoutParams).bottomMargin = dp(12) })
+        }
     }
 
     private fun listenControls(s: Song, palette: GlassThemeEngine.Palette) {
@@ -665,7 +752,7 @@ class SingAlongActivity : KidsActivity() {
                     orientation = LinearLayout.VERTICAL
                     layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
                     addView(ui.text(line.en, 17f, palette.textPrimary).apply { gravity = Gravity.START; lineRows[line] = this })
-                    if (line.vi.isNotEmpty()) addView(ui.text(line.vi, 14.5f, palette.textSecondary, bold = false).apply { gravity = Gravity.START })
+                    if (meaningOf(line).isNotEmpty()) addView(ui.text(line.vi, 14.5f, palette.textSecondary, bold = false).apply { gravity = Gravity.START })
                 })
                 setOnClickListener { practise(line) }
             })

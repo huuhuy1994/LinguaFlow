@@ -88,14 +88,14 @@ class PlacementTestActivity : KidsActivity() {
             if (!resultAwarded) {
                 resultAwarded = true
                 val p = ProfileManager.getActiveProfile()
-                p.placementStage = recStage; p.ageGroup = recAgeGroup; p.starsBank += 5; ProfileManager.save()
+                p.placementStage = recStage; p.ageGroup = recAgeGroup; p.starsBank += score; ProfileManager.save()
                 GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
             }
 
             card.addView(TextView(this).apply { text = "🎯"; textSize = 54f; gravity = Gravity.CENTER })
             card.addView(TextView(this).apply { text = "Kết quả: $score / ${items.size} câu đúng!"; textSize = 22f; kidsBold(); setTextColor(palette.textPrimary); gravity = Gravity.CENTER; setPadding(0, dp(6), 0, dp(4)) })
             card.addView(TextView(this).apply { text = recTitle; textSize = 17f; kidsBold(); setTextColor(palette.accentStart); gravity = Gravity.CENTER; setPadding(0, dp(6), 0, dp(4)) })
-            card.addView(TextView(this).apply { text = "$recDesc\n\n(Đã tự động mở khóa đúng chặng gợi ý + tặng 5 ⭐! Bé vẫn luôn quay lại học các thế giới trước bất kỳ lúc nào.)"; textSize = 14.5f; setTextColor(palette.textSecondary); gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(16)) })
+            card.addView(TextView(this).apply { text = "$recDesc\n\n(Mỗi câu đúng được 1 ⭐. Bé vẫn có thể học các thế giới khác bất kỳ lúc nào.)"; textSize = 14.5f; setTextColor(palette.textSecondary); gravity = Gravity.CENTER; setPadding(0, 0, 0, dp(16)) })
             card.addView(TextView(this).apply {
                 text = "🚀 Vào ngay chặng học gợi ý!"; textSize = 15.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
                 background = GlassThemeEngine.accentButton(palette, density, 14f); setPadding(dp(14), dp(14), dp(14), dp(14))
@@ -113,7 +113,9 @@ class PlacementTestActivity : KidsActivity() {
             val wide = q.visualSpec.startsWith("COUNT_GROUP:") || q.visualSpec.startsWith("COLOR_MIX:") || q.visualSpec.startsWith("PREPOSITION:")
             layoutParams = LinearLayout.LayoutParams(if (wide) dp(236) else dp(140), dp(140)).apply { topMargin = dp(10); bottomMargin = dp(12) }
             bindSpec(q.visualSpec, "🧭", palette.isDark)
-            setOnClickListener { speech.speakEnglish(q.speakWord) }
+            contentDescription = "Nghe lại câu hỏi"
+            // Đọc câu hỏi chứ không đọc đáp án
+            setOnClickListener { speech.speakKidPromptVi(q.promptVi) }
         })
         shuffledOpts[idx].forEach { opt ->
             card.addView(TextView(this).apply {

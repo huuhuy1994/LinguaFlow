@@ -16,6 +16,7 @@ import androidx.core.view.WindowCompat
 import com.linguaflow.app.core.audio.GlassSoundSynth
 import com.linguaflow.app.core.audio.NativeSpeechEngine
 import com.linguaflow.app.core.data.CurriculumRepository
+import com.linguaflow.app.core.data.PictureNames
 import com.linguaflow.app.core.model.VocabItem
 import com.linguaflow.app.core.profile.ProfileManager
 import com.linguaflow.app.ui.theme.GlassThemeEngine
@@ -72,7 +73,7 @@ class SplitBattleActivity : KidsActivity() {
         val source = if (learned.size >= 3) learned else kidLessons.filter { it.group == me.ageGroup }.ifEmpty { kidLessons }
         val webpOnly = source
             .flatMap { it.vocab }
-            .filter { it.visualSpec.startsWith("ART:") && ArtBitmapCache.hasWebp(it.visualSpec) }
+            .filter { it.visualSpec.startsWith("ART:") && PictureNames.canName(it.visualSpec) }
             .distinctBy { ArtBitmapCache.normalizeKey(it.visualSpec) }
 
         pool = if (webpOnly.size >= 8) webpOnly else kidLessons.flatMap { it.vocab }.distinctBy { it.en.lowercase() }
@@ -96,16 +97,29 @@ class SplitBattleActivity : KidsActivity() {
         speech.release()
     }
 
+    /** Có đúng thì mới có sao: thắng hoặc hòa được 5, thua được 2, dưới [MIN_RIGHT] câu đúng thì chưa có. */
+    private fun battleStars() = if (kidScore < MIN_RIGHT) 0 else if (kidScore >= parentScore) 5 else 2
+
+    /** Bên nào chạm sai thì hết lượt trong câu đó, không chạm lần lượt cho tới khi trúng. */
+    private fun revealAndGoOn() {
+        if (roundLocked) return
+        roundLocked = true
+        roundWinnerSide = 0
+        target?.let { speech.speakEnglish(it.en) }
+        renderBoard()
+        round++
+        handler.postDelayed({ if (!isFinishing && !isDestroyed) nextRound() }, 1600L)
+    }
+
     private fun nextRound() {
         handler.removeCallbacksAndMessages(null)
         if (round > maxRounds) {
             val p = ProfileManager.getActiveProfile()
-            val bonus = if (kidScore >= parentScore) 5 else 2
-            p.starsBank += bonus
-            ProfileManager.markDailyQuestStep(1)
-            ProfileManager.addXp(30)
+            p.starsBank += battleStars()
+            if (kidScore >= MIN_RIGHT) ProfileManager.markDailyQuestStep(1)
+            ProfileManager.addXp(kidScore * 5)
             ProfileManager.save()
-            GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
+            GlassSoundSynth.play(if (battleStars() > 0) GlassSoundSynth.Kind.FANFARE else GlassSoundSynth.Kind.TICK)
             renderWinner()
             return
         }
@@ -134,6 +148,7 @@ class SplitBattleActivity : KidsActivity() {
     private fun handleTap(isKid: Boolean, chosen: VocabItem, tileView: View) {
         if (roundLocked) return
         if (!isKid && !parentUnlocked) return
+        if ((if (isKid) kidDismissed else parentDismissed).isNotEmpty()) return
         val ok = chosen.en == target?.en
         if (ok) {
             roundLocked = true
@@ -150,8 +165,12 @@ class SplitBattleActivity : KidsActivity() {
             ObjectAnimator.ofFloat(tileView, "translationX", 0f, -12f, 12f, -8f, 8f, 0f).setDuration(220L).start()
             tileView.animate().alpha(0.32f).setDuration(180L).start()
             tileView.isEnabled = false
-            if (isKid) {
-                target?.let { speech.speakSlowTurtle(it.en) }
+            val at = round
+            if (kidDismissed.isNotEmpty() && parentDismissed.isNotEmpty()) handler.postDelayed({ if (!isFinishing && !isDestroyed && at == round) revealAndGoOn() }, 500L)
+            else {
+                renderBoard()
+                // Bên kia có 5 giây để trả lời; bé chơi một mình thì hết giờ sẽ sang câu mới
+                handler.postDelayed({ if (!isFinishing && !isDestroyed && at == round) revealAndGoOn() }, 5000L)
             }
         }
     }
@@ -217,8 +236,8 @@ class SplitBattleActivity : KidsActivity() {
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
         midCol.addView(TextView(this).apply {
-            text = target?.en?.uppercase() ?: ""
-            textSize = (target?.en?.length ?: 0).let { if (it > 9) 12.5f else if (it > 7) 15f else 18.5f }; kidsBold()
+            text = target?.en ?: ""
+            textSize = (target?.en?.length ?: 0).let { if (it > 9) 15f else if (it > 7) 17f else 20f }; kidsBold()
             setTextColor(Color.parseColor(if (palette.isDark) "#7DD3FC" else "#1D4ED8"))
             gravity = Gravity.CENTER; maxLines = 1
         })
@@ -253,9 +272,12 @@ class SplitBattleActivity : KidsActivity() {
             setPadding(dp(12), dp(6), dp(12), dp(6))
         }
 
+        val dismissedSet = if (isKid) kidDismissed else parentDismissed
         val bannerText = when {
             roundLocked && ((isKid && roundWinnerSide == 1) || (!isKid && roundWinnerSide == 2)) ->
                 if (isKid) "🎉 BÉ NHANH QUÁ! +1 ĐIỂM!" else "👏 BỐ/MẸ NHANH HƠN RỒI!"
+            roundLocked && roundWinnerSide == 0 -> "Đáp án đây nhé!"
+            dismissedSet.isNotEmpty() -> if (isKid) "Sai mất rồi, chờ câu sau nhé!" else "Bố/Mẹ sai rồi, nhường bé!"
             isKid -> "BÉ NGHE & CHẠM TRANH ĐÚNG!"
             !parentUnlocked -> "Bố/Mẹ chờ bé 1 giây nhé..."
             else -> "BỐ/MẸ CHẠM TRANH ĐÚNG!"
@@ -268,7 +290,6 @@ class SplitBattleActivity : KidsActivity() {
             setPadding(0, 0, 0, dp(6))
         })
 
-        val dismissedSet = if (isKid) kidDismissed else parentDismissed
         val cardColors = listOf(0, 1, 2, 4) // Sky, Mint, Sunny, Lavender
         var cardIdx = 0
 
@@ -284,7 +305,7 @@ class SplitBattleActivity : KidsActivity() {
                 val candy = GlassThemeEngine.candyPalette(cIdx, palette.isDark)
                 val isTarget = opt.en == target?.en
                 val isDismissed = dismissedSet.contains(opt.en)
-                val enabled = !roundLocked && !isDismissed && (isKid || parentUnlocked)
+                val enabled = !roundLocked && dismissedSet.isEmpty() && (isKid || parentUnlocked)
 
                 val tile = LinearLayout(this).apply {
                     orientation = LinearLayout.VERTICAL
@@ -295,6 +316,7 @@ class SplitBattleActivity : KidsActivity() {
                     }
                     alpha = when {
                         isDismissed -> 0.32f
+                        !roundLocked && dismissedSet.isNotEmpty() -> 0.6f
                         !isKid && !parentUnlocked -> 0.55f
                         else -> 1f
                     }
@@ -353,9 +375,10 @@ class SplitBattleActivity : KidsActivity() {
             setIcon("trophy", Color.parseColor("#F59E0B"), Color.WHITE, showBadge = true)
         })
         val winMsg = when {
-            kidScore > parentScore -> "BÉ CHIẾN THẮNG! Quá siêu luôn! (+5 ⭐)"
-            kidScore == parentScore -> "HÒA NHAU THẬT VUI! (+5 ⭐)"
-            else -> "Bố/Mẹ thắng sát nút! Bé cố lên ván sau nhé! (+2 ⭐)"
+            kidScore < MIN_RIGHT -> "Bé cần đúng ít nhất $MIN_RIGHT câu để có sao. Chơi lại nhé!"
+            kidScore > parentScore -> "BÉ CHIẾN THẮNG! Quá siêu luôn! (+${battleStars()} ⭐)"
+            kidScore == parentScore -> "HÒA NHAU THẬT VUI! (+${battleStars()} ⭐)"
+            else -> "Bố/Mẹ thắng sát nút! Bé cố lên ván sau nhé! (+${battleStars()} ⭐)"
         }
         card.addView(TextView(this).apply { text = winMsg; textSize = 20f; kidsBold(); setTextColor(palette.textPrimary); gravity = Gravity.CENTER })
         card.addView(TextView(this).apply { text = "\nBé: $kidScore điểm   —   Bố/Mẹ: $parentScore điểm\n"; textSize = 16.5f; kidsBold(); setTextColor(palette.textSecondary); gravity = Gravity.CENTER })
@@ -380,6 +403,8 @@ class SplitBattleActivity : KidsActivity() {
         wrap.addView(card)
         wrap.addView(confetti)
         root.addView(wrap)
-        confetti.post { confetti.burst() }
+        if (battleStars() > 0) confetti.post { confetti.burst() }
     }
+
+    private companion object { const val MIN_RIGHT = 3 }
 }

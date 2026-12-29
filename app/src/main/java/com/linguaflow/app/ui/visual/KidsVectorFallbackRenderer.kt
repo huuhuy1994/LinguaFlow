@@ -334,9 +334,10 @@ object KidsVectorFallbackRenderer {
         fill.color = Color.argb(60, 255, 255, 255)
         canvas.drawRoundRect(cx - r * 0.54f, cy - r * 0.36f, cx + r * 0.54f, cy - r * 0.12f, r * 0.12f, r * 0.12f, fill)
         drawStar5(canvas, cx + r * 0.48f, cy - r * 0.48f, r * 0.22f, Color.parseColor("#FACC15"))
-        val badge = k.split(" ").firstOrNull().orEmpty().take(5).uppercase()
+        // Một chữ cái đầu thật to, thay cho cả từ bị cắt cụt như "ACCES"
+        val badge = k.trim().take(1).uppercase()
         textPaint.color = Color.WHITE
-        textPaint.textSize = (if (badge.length <= 3) r * 0.46f else r * 0.34f).coerceAtLeast(16f)
+        textPaint.textSize = r * 0.74f
         val fm = textPaint.fontMetrics
         canvas.drawText(badge, cx, cy + r * 0.04f - (fm.ascent + fm.descent) / 2f, textPaint)
     }

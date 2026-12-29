@@ -7,6 +7,7 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextView
 import com.linguaflow.app.core.audio.GlassSoundSynth
 import com.linguaflow.app.core.profile.UserProfileLook
@@ -22,6 +23,11 @@ import com.linguaflow.app.ui.visual.RobotMascotView
  * nút cao từ 60dp, chữ từ 15sp, luôn có hình đi kèm chữ và lời nhắc nào cũng nghe được.
  */
 class KidsUi(private val context: Context) {
+
+    companion object {
+        /** Viết số kiểu Việt Nam: 102.694. Không phụ thuộc ngôn ngữ của máy. */
+        fun number(n: Int): String = "%,d".format(java.util.Locale.US, n).replace(',', '.')
+    }
 
     private val metrics = context.resources.displayMetrics
     private val density = metrics.density
@@ -61,7 +67,43 @@ class KidsUi(private val context: Context) {
     /** Ô trống giữ chỗ để hàng cuối thiếu ô vẫn thẳng cột. */
     fun emptyTile(isLast: Boolean, gap: Int = dp(12)): View = View(context).apply { layoutParams = tileLp(isLast, gap); visibility = View.INVISIBLE }
 
+    /**
+     * Danh sách dài thì dựng vài hàng đầu trước rồi thêm dần, để màn hình mở ra ngay, không khựng vì phải nạp hết tranh.
+     * Nếu [host] bị xóa để vẽ lại thì tự dừng. Khi đang cuộn dở thì dựng hết ngay, để bé quay lại đúng chỗ cũ.
+     */
+    fun addGradually(host: ViewGroup, count: Int, first: Int, perStep: Int = 2, immediately: Boolean = false, make: (Int) -> View) {
+        val base = host.childCount
+        var next = 0
+        var parent: Any? = host
+        while (parent is View && parent !is ScrollView) parent = parent.parent
+        val atOnce = immediately || ((parent as? ScrollView)?.scrollY ?: 0) > 0
+        var last: View? = null
+        fun add() { last = make(next++).also { host.addView(it) } }
+        while (next < count && (atOnce || next < first)) add()
+        fun step() {
+            // Hàng vừa thêm không còn ở đây nghĩa là màn hình đã được vẽ lại với nội dung khác
+            if (next >= count || host.childCount != base + next || last?.let { it.parent !== host } == true) return
+            repeat(perStep) { if (next < count) add() }
+            host.post { step() }
+        }
+        if (next < count) host.post { step() }
+    }
+
     fun gap(w: Int, h: Int = 1): View = View(context).apply { layoutParams = LinearLayout.LayoutParams(w, h) }
+
+    /** Bề rộng dành cho chữ trong một ô, khi chia nội dung thành [cols] cột cách nhau [gapDp], mỗi ô bớt [insetDp] cho lề. */
+    fun cellWidth(cols: Int, gapDp: Int, insetDp: Int, outerDp: Int = 0): Int =
+        (metrics.widthPixels - 2 * sidePadding(12, 720) - dp(outerDp) - dp(gapDp) * (cols - 1)) / cols - dp(insetDp)
+
+    /** Cỡ chữ (sp) để từ dài nhất trong [value] nằm gọn trong [room] điểm ảnh, không bị bẻ đôi như "microsco-pe". */
+    fun fitSp(value: String, sp: Float, room: Int): Float {
+        val paint = android.text.TextPaint().apply {
+            typeface = com.linguaflow.app.ui.theme.KidsFonts.bold(context)
+            textSize = android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, sp, metrics)
+        }
+        val longest = value.split(' ', '\n').maxOf { paint.measureText(it) }
+        return if (longest <= room) sp else (sp * room / longest * 0.97f).coerceAtLeast(10f)
+    }
 
     fun text(value: String, sp: Float, color: Int, bold: Boolean = true): TextView = TextView(context).apply {
         text = value

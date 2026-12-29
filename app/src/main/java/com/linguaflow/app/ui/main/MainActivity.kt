@@ -1,5 +1,7 @@
 package com.linguaflow.app.ui.main
 
+import com.linguaflow.app.core.profile.displayName
+import com.linguaflow.app.ui.common.KidsNotice
 import com.linguaflow.app.ui.theme.kidsBold
 import android.Manifest
 import android.content.Intent
@@ -29,7 +31,9 @@ import com.linguaflow.app.core.data.CurriculumRepository
 import com.linguaflow.app.core.data.ExerciseBankRepository
 import com.linguaflow.app.core.data.KidsTopicCatalog
 import com.linguaflow.app.core.data.LessonsDatabase
+import com.linguaflow.app.core.data.Riddles
 import com.linguaflow.app.core.engine.ExerciseEngine
+import com.linguaflow.app.core.engine.TalkJudge
 import com.linguaflow.app.core.profile.ProfileManager
 import com.linguaflow.app.core.profile.callName
 import com.linguaflow.app.core.profile.look
@@ -235,7 +239,7 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
         topBar.setBackgroundColor(Color.TRANSPARENT)
         bottomNav.setBackgroundColor(palette.navBarBg)
 
-        btnProfilePill.text = "${p.avatarEmoji} ${p.name}"
+        btnProfilePill.text = "${p.avatarEmoji} ${p.displayName}"
         btnProfilePill.setTextColor(palette.textPrimary)
 
         val streak = ProfileManager.getStreak(p)
@@ -380,7 +384,7 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
                         val (ok, msg) = ProfileManager.claimDailyTreasureChest()
                         GlassSoundSynth.play(if (ok) GlassSoundSynth.Kind.FANFARE else GlassSoundSynth.Kind.TICK)
                         speech.speakKidPromptVi(if (ok) "Chúc mừng bé! Rương kho báu có 10 sao vàng!" else msg)
-                        Toast.makeText(this@MainActivity, msg, Toast.LENGTH_LONG).show()
+                        KidsNotice.show(this@MainActivity, msg, if (ok) "ART:treasure" else "ART:gift")
                         if (ok) postRenderAll()
                     }
                 }
@@ -434,8 +438,10 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
             PlayTile("treasure_map", 6, "Săn kho báu") { open(TreasureHuntActivity::class.java) },
             PlayTile("dance", 4, "Làm theo Lingua") { open(LinguaSaysActivity::class.java) },
             PlayTile("singer", 3, "Hát tiếng Anh") { open(SingAlongActivity::class.java) },
-            PlayTile("reading", 5, "Truyện tranh") { showStoryPickerDialog() }
+            PlayTile("reading", 5, "Truyện tranh") { showStoryPickerDialog() },
+            PlayTile("book", 0, "Từ điển tranh") { open(PictureDictionaryActivity::class.java) }
         )
+        if (!older) games.add(PlayTile("gift", 2, "Vòng quay") { open(LuckyWheelActivity::class.java) })
         if (older) {
             games.add(PlayTile("team", 7, "Thi cùng bố mẹ") { open(SplitBattleActivity::class.java) })
             games.add(PlayTile("gift", 2, "Vòng quay") { open(LuckyWheelActivity::class.java) })
@@ -669,16 +675,7 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
         actionCol.addView(makeBubblePill("Đố vui 🎲", 4) {
             mascotRef?.bounceCheer()
             GlassSoundSynth.play(GlassSoundSynth.Kind.TICK)
-            val riddles = listOf(
-                Triple("What says 'Meow'?", "Con gì kêu 'Meo meo'?", "A cat!"),
-                Triple("What color is a banana?", "Quả chuối màu gì nhỉ?", "Yellow!"),
-                Triple("What flies in space?", "Cái gì bay vào vũ trụ?", "A rocket!"),
-                Triple("What says 'Woof woof'?", "Con gì sủa 'Gâu gâu'?", "A dog!")
-            )
-            val (qEn, qVi, ans) = riddles.random()
-            tvRobotEnRef?.text = "$qEn → $ans"
-            tvRobotViRef?.text = qVi
-            speech.speakEnglish("$qEn ... $ans")
+            showRiddle()
         })
         stageRow.addView(actionCol)
         contentContainer.addView(stageRow)
@@ -729,14 +726,21 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
                 }
                 mascot.setMood(RobotMascotView.Mood.LISTENING)
                 speech.startListening(
-                    onStart = { Toast.makeText(this@MainActivity, "🎤 Robot Lingua đang nghe bé nói...", Toast.LENGTH_SHORT).show() },
+                    onStart = { KidsNotice.show(this@MainActivity, "Lingua đang nghe bé nói…", "ART:microphone") },
                     onResult = { spoken ->
-                        mascot.bounceCheer()
-                        onLinguaReply(spoken, topics.size, topic.turns.size)
+                        val known = TalkJudge.match(spoken, turn.hints.map { it.en }) { w -> CurriculumRepository.findDictWord(w)?.topic }
+                        if (known != null) { mascot.bounceCheer(); onLinguaReply(spoken, topics.size, topic.turns.size) }
+                        else {
+                            // Nói chưa hợp với câu hỏi thì hỏi lại, không cho qua
+                            mascot.setMood(RobotMascotView.Mood.ENCOURAGING)
+                            GlassSoundSynth.play(GlassSoundSynth.Kind.TICK)
+                            KidsNotice.show(this@MainActivity, "Lingua nghe thành “$spoken”. Bé nói theo một tranh nhé!", "ART:hear")
+                            speech.speakEnglish(turn.robotEn)
+                        }
                     },
                     onError = { err ->
                         mascot.setMood(RobotMascotView.Mood.HAPPY)
-                        Toast.makeText(this@MainActivity, err, Toast.LENGTH_SHORT).show()
+                        KidsNotice.show(this@MainActivity, err, "ART:hear")
                     },
                     onEnd = {}
                 )
@@ -766,11 +770,11 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
                 }
                 mascot.setMood(RobotMascotView.Mood.LISTENING)
                 EchoRecorderManager.record3Seconds(
-                    onStart = { Toast.makeText(this@MainActivity, "🎙️ Bé nói câu gì đó đi nào (3 giây)...", Toast.LENGTH_SHORT).show() },
+                    onStart = { KidsNotice.show(this@MainActivity, "Bé nói một câu đi nào!", "ART:microphone") },
                     onFinished = { ok ->
                         if (ok) {
                             mascot.triggerTickle()
-                            Toast.makeText(this@MainActivity, "🤖 Lingua nhại lại giọng bé nè!", Toast.LENGTH_SHORT).show()
+                            KidsNotice.show(this@MainActivity, "Lingua nhại giọng bé nè!", "ART:robot")
                             EchoRecorderManager.playLastRecordingRobotPitch {
                                 mascot.setMood(RobotMascotView.Mood.HAPPY)
                             }
@@ -792,23 +796,74 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
         }
     }
 
+    /** Câu đố đã thưởng sao trong lần mở ứng dụng này, để không trả lời lại một câu mà nhận sao mãi. */
+    private val riddlesDone = mutableSetOf<String>()
+
+    private fun showRiddle() {
+        val r = Riddles.all.filter { it.en !in riddlesDone }.ifEmpty { Riddles.all }.random()
+        val palette = GlassThemeEngine.buildPalette(this)
+        val body = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL; setPadding(0, dp(4), 0, dp(4)) }
+        body.addView(ui.text(r.en, 22f, palette.textPrimary).apply { setOnClickListener { speech.speakEnglish(r.en) } })
+        body.addView(ui.text(r.vi, 17f, palette.textSecondary, bold = false).apply { setPadding(0, dp(2), 0, dp(10)) })
+        val verdict = ui.text("", 20f, palette.textPrimary).apply { setPadding(0, dp(10), 0, 0) }
+        var missed = false
+        var solved = false
+        body.addView(ui.row().apply {
+            r.pictures.shuffled().forEachIndexed { i, art ->
+                addView(SmartVisualCardView(context).apply {
+                    val size = dp(88)
+                    layoutParams = LinearLayout.LayoutParams(size, size).apply { if (i < 2) marginEnd = dp(8) }
+                    bindSpec("ART:$art", "❓", palette.isDark)
+                    contentDescription = art.replace('_', ' ')
+                    GlassTouchHelper.attachSpring(this)
+                    setOnClickListener {
+                        if (solved || alpha < 1f) return@setOnClickListener
+                        if (art != r.art) {
+                            missed = true
+                            alpha = 0.35f
+                            verdict.text = "Chưa đúng, bé chọn lại nhé!"
+                            GlassSoundSynth.play(GlassSoundSynth.Kind.WRONG)
+                            speech.speakEnglish(art.replace('_', ' '))
+                            return@setOnClickListener
+                        }
+                        solved = true
+                        val prize = !missed && riddlesDone.add(r.en)
+                        verdict.text = r.answer + if (prize) "  +1 ⭐" else ""
+                        if (prize) { ProfileManager.getActiveProfile().starsBank += 1; ProfileManager.save() }
+                        GlassSoundSynth.play(GlassSoundSynth.Kind.CORRECT, 2)
+                        speech.speakEnglish(r.answer)
+                    }
+                })
+            }
+        })
+        body.addView(verdict)
+        speech.speakEnglish(r.en)
+        StorybookDialog.showCustom(this, "Lingua đố bé!", "dict", "#8B5CF6", body, primaryLabel = "Câu khác") { showRiddle() }
+    }
+
+    /** Đang chờ sang câu tiếp theo: chạm thêm lúc này không được tính thành câu trả lời mới. */
+    private var linguaBusy = false
+
     private fun onLinguaReply(replyEn: String, totalTopics: Int, totalTurns: Int) {
+        if (linguaBusy) return
+        linguaBusy = true
         GlassSoundSynth.play(GlassSoundSynth.Kind.CORRECT, 2)
         speech.speakEnglish(replyEn)
-        ProfileManager.markDailyQuestStep(2) // Step 3 (3. Lingua) on Daily Treasure Chest!
-        ProfileManager.recordSkillProgress(speak = 3)
         ProfileManager.addXp(10)
 
         linguaTurnIdx++
         if (linguaTurnIdx >= totalTurns) {
             linguaTurnIdx = 0
             linguaTopicIdx = (linguaTopicIdx + 1) % totalTopics.coerceAtLeast(1)
+            // Trò chuyện trọn một chủ đề mới xong bước "Lingua" của rương trong ngày
+            ProfileManager.markDailyQuestStep(2)
             val p = ProfileManager.getActiveProfile()
             p.starsBank += 2; p.petXp += 10; ProfileManager.save()
             GlassSoundSynth.play(GlassSoundSynth.Kind.FANFARE)
-            Toast.makeText(this, "Tuyệt vời quá! Bé nói tiếng Anh thật giỏi (+2 ⭐)", Toast.LENGTH_SHORT).show()
+            KidsNotice.show(this, "Bé nói giỏi quá! +2 ⭐", "ART:clap")
         }
         mainHandler.postDelayed({
+            linguaBusy = false
             if (!isFinishing && !isDestroyed) {
                 renderAll()
                 val ts = ExerciseBankRepository.getAllAiTalkTopics()
@@ -862,7 +917,7 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
 
     private fun showProfileSwitcherDialog() {
         val list = ProfileManager.getProfiles(); val activeId = ProfileManager.getActiveProfile().id
-        val items = list.map { p -> "${if (p.id == activeId) "✓ " else ""}${p.avatarEmoji} ${p.name}" to "Level ${p.level} · ${p.starsBank} sao · ${p.completedLessons.size}/${LessonsDatabase.getTotalLessonCount(this)} bài" }
+        val items = list.map { p -> "${if (p.id == activeId) "✓ " else ""}${p.avatarEmoji} ${p.displayName}" to "Level ${p.level} · ${p.starsBank} sao · ${p.completedLessons.size}/${LessonsDatabase.getTotalLessonCount(this)} bài" }
         StorybookDialog.showListPicker(
             this, "Chọn hồ sơ học viên", "home", "#3B82F6", items,
             extraActionLabel = "Thêm hồ sơ bé",
@@ -877,7 +932,6 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
         val stories = ExerciseBankRepository.getAllStories()
         val items = stories.mapIndexed { idx, s -> "${idx + 1}. ${s.title}" to s.vi }
         StorybookDialog.showListPicker(this, "Chọn truyện tranh cho bé", "story", "#EC4899", items) { which ->
-            ProfileManager.markDailyQuestStep(1) // Step 2 (2. Chơi)
             startActivity(Intent(this, ExerciseActivity::class.java).putExtra("mode", ExerciseEngine.Mode.STORY_COMP.id).putExtra("story_id", stories[which].id))
         }
     }
