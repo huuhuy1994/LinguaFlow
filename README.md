@@ -1,12 +1,14 @@
-# LinguaFlow Kids v9.7.0
+# LinguaFlow Kids v9.7.1
 
-Ứng dụng Android học tiếng Anh cho trẻ em Việt Nam. Phiên bản `9.7.0` (`versionCode = 90700`), giữ nguyên `applicationId = com.linguaflow.app` và khóa ký `app/linguaflow-signing.jks`, nên cài đè lên bản cũ không mất sao hay tiến độ của bé.
+Ứng dụng Android học tiếng Anh cho trẻ em Việt Nam. Phiên bản `9.7.1` (`versionCode = 90701`), giữ nguyên `applicationId = com.linguaflow.app`. Từ bản này APK được ký bằng khóa mới, kèm xác nhận của khóa cũ, nên vẫn cài đè lên bản cũ mà không mất sao hay tiến độ của bé.
+
+Khóa ký chỉ nằm trong GitHub Secrets (`NEW_KEYSTORE_BASE64`, `NEW_KEYSTORE_PASSWORD`, `OLD_KEYSTORE_BASE64`, `OLD_KEYSTORE_PASSWORD`) và do `scripts/sign_release.sh` dùng khi dựng. Không đưa tệp khóa hay mật khẩu vào repo.
 
 ## Tạo file APK
 
 1. Đưa mã nguồn này lên nhánh `main`. GitHub Actions tự chạy kiểm thử rồi tạo APK đã ký. Gộp mọi thay đổi vào **một commit**, kể cả việc xoá tệp cũ. Nếu xoá tệp cũ trước rồi mới đưa mã mới lên, các lượt dựng ở giữa sẽ báo lỗi vì mã cũ còn gọi tới tệp vừa xoá.
 2. Vào tab **Actions**, mở lần chạy mới nhất, tải `LinguaFlow-Kids-v9-APK`.
-3. Muốn nút "Kiểm tra & Cài đè bản mới" trong ứng dụng thấy bản này, tạo tag `v9.7.0` để GitHub đăng thành Release.
+3. Muốn nút "Kiểm tra & Cài đè bản mới" trong ứng dụng thấy bản này, tạo tag `v9.7.1` để GitHub đăng thành Release.
 
 ## Mới trong 9.7.0
 

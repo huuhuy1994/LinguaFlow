@@ -43,34 +43,39 @@ jobs:
         with:
           gradle-version: 8.7
 
-      - name: Optional custom keystore from Secrets
-        env:
-          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      - name: Kiểm tra khoá ký không nằm trong repo
         run: |
-          if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > app/linguaflow-signing.jks
-            echo "Using custom signing keystore from GitHub Secrets."
-          else
-            echo "Using built-in fixed signing keystore (app/linguaflow-signing.jks)."
+          if git ls-files | grep -E '\.(jks|keystore|p12|pfx)$'; then
+            echo "::error::Tệp khoá ký ở trên đã quay lại repo. Xoá tệp đó rồi đưa lên lại; khoá chỉ để trong GitHub Secrets."
+            exit 1
+          fi
+          if grep -nE 'storePassword|keyPassword' app/build.gradle.kts; then
+            echo "::error::app/build.gradle.kts đang ghi lại phần ký cũ. Lấy tệp này từ nhánh main mới nhất."
+            exit 1
           fi
 
       - name: Run Pure-Kotlin Unit Tests
         run: gradle testDebugUnitTest --stacktrace
 
-      - name: Build Signed Release APK
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+      - name: Build Release APK (chưa ký)
         run: gradle assembleRelease --stacktrace
 
-      - name: Package Output APK
+      # Pull request không được cấp secret, nên chỉ dựng thử và không ký.
+      - name: Ký APK bằng khoá mới
+        if: github.event_name != 'pull_request'
+        env:
+          OLD_KEYSTORE_BASE64: ${{ secrets.OLD_KEYSTORE_BASE64 }}
+          OLD_KEYSTORE_PASSWORD: ${{ secrets.OLD_KEYSTORE_PASSWORD }}
+          NEW_KEYSTORE_BASE64: ${{ secrets.NEW_KEYSTORE_BASE64 }}
+          NEW_KEYSTORE_PASSWORD: ${{ secrets.NEW_KEYSTORE_PASSWORD }}
         run: |
-          mkdir -p dist
-          cp app/build/outputs/apk/release/app-release.apk dist/LinguaFlow-Kids-v9.1.1-signed.apk
+          bash scripts/sign_release.sh \
+            app/build/outputs/apk/release/app-release-unsigned.apk \
+            dist/LinguaFlow-Kids-v9.1.1-signed.apk
           ls -lh dist/
 
       - name: Upload Signed APK Artifact
+        if: github.event_name != 'pull_request'
         uses: actions/upload-artifact@v4
         with:
           name: LinguaFlow-Kids-v9-APK
