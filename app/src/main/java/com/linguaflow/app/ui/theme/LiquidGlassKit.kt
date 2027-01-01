@@ -488,7 +488,12 @@ class LiquidDockView @JvmOverloads constructor(context: Context, attrs: Attribut
         // Giọt kính nhô ra ngoài dock nên các khung bao quanh không được cắt phần thừa.
         var p = parent
         var hops = 0
-        while (p is ViewGroup && hops < 4) { p.clipChildren = false; p.clipToPadding = false; p = p.parent; hops++ }
+        while (p is ViewGroup && hops < 4) {
+            p.clipChildren = false; p.clipToPadding = false
+            // Dừng ở khung cuộn: gỡ cắt thêm một lớp nữa thì nội dung cuộn sẽ trượt đè lên tiêu đề phía trên
+            if (p is android.widget.ScrollView || p.javaClass.name.contains("ScrollView")) break
+            p = p.parent; hops++
+        }
         viewTreeObserver.addOnPreDrawListener(preDraw)
     }
 
