@@ -179,7 +179,7 @@ class AudioBathActivity : KidsActivity() {
         WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = false; isAppearanceLightNavigationBars = false }
         findViewById<com.linguaflow.app.ui.visual.ScenicBackdropView?>(R.id.shell_scenic_bg)?.visibility = android.view.View.GONE
         rootLayout.setBackgroundColor(Color.parseColor("#0B132B"))
-        findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 16f)
+        findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.topBar(palette, density)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
         findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = "Tắm tiếng Anh"; setTextColor(Color.WHITE) }
 

@@ -87,7 +87,7 @@ class TopicMapActivity : KidsActivity() {
         }
         mapBackdrop?.setScenic("bg_topic_map", cornerRadiusDp = 0f, isDark = palette.isDark)
         rootLayout.setBackgroundColor(Color.TRANSPARENT)
-        findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 18f)
+        findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.topBar(palette, density)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, true)
         findViewById<TextView>(R.id.shell_title).apply { kidsBold();
             text = cluster.titleVi

@@ -162,6 +162,21 @@ object GlassThemeEngine {
         )
     }
 
+    /** Thanh tiêu đề: viên kính dài, cùng dáng với dock. */
+    fun topBar(palette: Palette, density: Float): Drawable = glassCard(palette, density, 40f)
+
+    /** Viên màu mờ đặt trong một mặt kính khác, không vẽ thêm viền để không thành hộp trong hộp. */
+    fun softPill(index: Int, palette: Palette, density: Float): Drawable = GradientDrawable().apply {
+        cornerRadius = 40f * density
+        setColor(LiquidStyle.alpha(candyPalette(index, palette.isDark).badgeBg, if (palette.isDark) 0.26f else 0.16f))
+    }
+
+    /** Hòn bi kính tròn, cùng chất với giọt kính của dock. */
+    fun orb(index: Int, palette: Palette, density: Float): Drawable = candyCard(index, palette, density, 60f)
+
+    fun liquidStyle(palette: Palette): LiquidStyle =
+        LiquidStyle.of(palette.isDark, palette.accentStart, palette.textPrimary, Color.parseColor(if (palette.isDark) "#2A5560" else "#BFDBFE"))
+
     fun candyCard(index: Int, palette: Palette, density: Float, cornerDp: Float = 20f): Drawable {
         val c = candyPalette(index, palette.isDark)
         return ToyCardDrawable(
@@ -227,7 +242,7 @@ object GlassThemeEngine {
     )
 
     fun chipBg(palette: Palette, selected: Boolean, density: Float): Drawable =
-        if (selected) accentButton(palette, density, 18f) else glassCard(palette, density, 18f)
+        if (selected) accentButton(palette, density, 30f) else glassCard(palette, density, 30f)
 
     private data class Quint(val a: Int, val b: Int, val c: Int, val d: Int, val e: Int)
 }

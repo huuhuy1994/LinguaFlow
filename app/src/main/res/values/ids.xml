@@ -2,4 +2,12 @@
 <resources>
     <item name="dynamic_lesson_list" type="id" />
     <item name="dynamic_dict_list" type="id" />
+    <item name="tile_profile" type="id" />
+    <item name="tile_sound" type="id" />
+    <item name="tile_look" type="id" />
+    <item name="tile_appicon" type="id" />
+    <item name="tile_update" type="id" />
+    <item name="tile_backup" type="id" />
+    <item name="tile_info" type="id" />
+    <item name="tile_ai" type="id" />
 </resources>

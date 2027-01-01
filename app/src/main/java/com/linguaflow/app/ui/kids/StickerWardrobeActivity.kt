@@ -60,7 +60,7 @@ class StickerWardrobeActivity : KidsActivity() {
         }
         findViewById<com.linguaflow.app.ui.visual.ScenicBackdropView?>(R.id.shell_scenic_bg)?.setScenic("bg_home_sky", 0f, palette.isDark)
         rootLayout.setBackgroundColor(Color.TRANSPARENT)
-        findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 18f)
+        findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.topBar(palette, density)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
         val topBar = findViewById<LinearLayout>(R.id.shell_top_bar)
         findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = "Vườn thú cưng"; setTextColor(palette.textPrimary) }

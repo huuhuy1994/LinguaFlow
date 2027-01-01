@@ -23,6 +23,7 @@ class LinguaFlowApp : Application() {
         CurriculumRepository.init(this)
         ExerciseBankRepository.init(this)
         ProfileManager.init(this)
+        com.linguaflow.app.core.update.AutoUpdate.start(this)
         ScreenTimeTracker.register(this)
         Executors.newSingleThreadExecutor().execute {
             ArtBitmapCache.preloadPack(this)
