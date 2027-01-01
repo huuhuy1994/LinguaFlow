@@ -7,7 +7,9 @@ import android.os.Bundle
 import android.view.View
 import android.widget.ScrollView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import com.linguaflow.app.R
 
 /**
@@ -56,6 +58,20 @@ abstract class KidsActivity : AppCompatActivity() {
         scroll.setPadding(side, scroll.paddingTop, side, scroll.paddingBottom)
         findViewById<android.widget.TextView>(R.id.shell_title)?.textSize = 23f
         val frame = findViewById<android.widget.FrameLayout>(R.id.shell_frame) ?: return
+        // Nội dung chạy tới tận mép dưới màn hình, phần cử chỉ chỉ cộng vào lề đáy; bàn phím mở thì vẫn đẩy trang lên
+        findViewById<View>(R.id.shell_root)?.let { root ->
+            root.fitsSystemWindows = false
+            var given = 0
+            ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+                val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+                val keys = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+                v.setPadding(bars.left, bars.top, bars.right, keys)
+                val low = if (keys > 0) 0 else bars.bottom
+                scroll.setPadding(scroll.paddingLeft, scroll.paddingTop, scroll.paddingRight, scroll.paddingBottom - given + low)
+                given = low
+                insets
+            }
+        }
         if (dockMain.isNotEmpty() || dockHome) ActionDock(this, frame, findViewById(R.id.shell_container), dockMain, dockSide, dockHome) { findViewById<View>(R.id.shell_btn_back)?.performClick() }
     }
 

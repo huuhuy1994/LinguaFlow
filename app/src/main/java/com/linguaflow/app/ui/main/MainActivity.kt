@@ -685,24 +685,24 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
 
         val speechCol = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
-            background = SpeechBubbleDrawable(Color.WHITE, Color.parseColor("#93C5FD"), 26f * density, tailOnLeft = false)
+            background = SpeechBubbleDrawable(if (palette.isDark) Color.parseColor("#172554") else Color.WHITE, Color.parseColor("#93C5FD"), 26f * density, tailOnLeft = false)
             setPadding(dp(16), dp(12), dp(16), dp(18))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(4) }
             GlassTouchHelper.attachSpring(this)
             setOnClickListener { speech.speakEnglish(turn.robotEn) }
         }
         val tvEn = TextView(this).apply {
-            text = turn.robotEn; textSize = 22f; kidsBold(); setTextColor(Color.parseColor("#1E3A8A")); gravity = Gravity.CENTER
+            text = turn.robotEn; textSize = 22f; kidsBold(); setTextColor(if (palette.isDark) palette.textPrimary else Color.parseColor("#1E3A8A")); gravity = Gravity.CENTER
         }
         val tvVi = TextView(this).apply {
-            text = turn.robotVi; textSize = 17f; setTextColor(Color.parseColor("#475569")); gravity = Gravity.CENTER; setPadding(0, dp(3), 0, dp(4))
+            text = turn.robotVi; textSize = 17f; setTextColor(if (palette.isDark) palette.textSecondary else Color.parseColor("#475569")); gravity = Gravity.CENTER; setPadding(0, dp(3), 0, dp(4))
         }
         tvRobotEnRef = tvEn
         tvRobotViRef = tvVi
         speechCol.addView(tvEn)
         speechCol.addView(tvVi)
         speechCol.addView(TextView(this).apply {
-            text = "🔊 Chạm để nghe lại"; textSize = 16f; kidsBold(); setTextColor(Color.parseColor("#2563EB")); gravity = Gravity.CENTER
+            text = "🔊 Chạm để nghe lại"; textSize = 16f; kidsBold(); setTextColor(GlassThemeEngine.lensInk(palette)); gravity = Gravity.CENTER
         })
         contentContainer.addView(speechCol)
 

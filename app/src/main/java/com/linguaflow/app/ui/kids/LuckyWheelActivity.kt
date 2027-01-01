@@ -182,7 +182,7 @@ class LuckyWheelActivity : KidsActivity() {
         topBar.addView(TextView(this).apply {
             tag = "lw_star_pill"
             text = "⭐ ${p.starsBank}"
-            textSize = 14.5f; kidsBold(); setTextColor(Color.parseColor("#92400E"))
+            textSize = 14.5f; kidsBold(); setTextColor(Color.parseColor(if (palette.isDark) "#FFE08A" else "#92400E"))
             background = GlassThemeEngine.candyCard(2, palette, density, 14f)
             setPadding(dp(10), dp(5), dp(10), dp(6))
         })

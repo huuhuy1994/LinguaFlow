@@ -21,6 +21,7 @@ class StorybookSkyView @JvmOverloads constructor(
 
     private var darkMode = false
     private var phase = 0f
+    private var lastTick = 0L
     private val cloudPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val starPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val dstRect = RectF()
@@ -30,6 +31,10 @@ class StorybookSkyView @JvmOverloads constructor(
         repeatCount = ValueAnimator.INFINITE
         interpolator = LinearInterpolator()
         addUpdateListener {
+            // Mây trôi và sao lấp lánh rất chậm: 24 khung mỗi giây là đủ, không vẽ theo nhịp 120 Hz của màn hình
+            val now = android.os.SystemClock.uptimeMillis()
+            if (now - lastTick < 41L) return@addUpdateListener
+            lastTick = now
             phase = it.animatedValue as Float
             invalidate()
         }

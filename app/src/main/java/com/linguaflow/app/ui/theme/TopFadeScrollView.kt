@@ -1,0 +1,13 @@
+package com.linguaflow.app.ui.theme
+
+import android.content.Context
+import android.util.AttributeSet
+import android.widget.ScrollView
+
+/** Trang cuộn mờ dần ở mép trên, để thẻ không bị cắt ngang dưới tiêu đề. */
+class TopFadeScrollView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : ScrollView(context, attrs) {
+    init { isVerticalFadingEdgeEnabled = true; setFadingEdgeLength((20f * resources.displayMetrics.density).toInt()) }
+    override fun getBottomFadingEdgeStrength() = 0f
+    override fun isPaddingOffsetRequired() = true
+    override fun getTopPaddingOffset() = -paddingTop
+}

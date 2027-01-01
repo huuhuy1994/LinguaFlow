@@ -50,7 +50,7 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <ScrollView
+        <com.linguaflow.app.ui.theme.TopFadeScrollView
             android:scrollbars="none"
             android:layout_width="match_parent"
             android:layout_height="0dp"
@@ -69,6 +69,6 @@
                 android:clipChildren="false"
                 android:clipToPadding="false"
                 android:orientation="vertical" />
-        </ScrollView>
+        </com.linguaflow.app.ui.theme.TopFadeScrollView>
     </LinearLayout>
 </FrameLayout>

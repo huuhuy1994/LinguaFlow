@@ -152,7 +152,7 @@ object GlassThemeEngine {
     fun auroraBackground(palette: Palette): Drawable = SkyDrawable(palette.isDark)
 
     /** Mặt hộp thoại: cùng viền kính, nhưng gần đặc. */
-    fun dialogCard(palette: Palette, density: Float): Drawable = glassCard(palette, density, 34f, solid = true)
+    fun dialogCard(palette: Palette, density: Float): Drawable = glassCard(palette, density, 34f)
 
     fun glassCard(palette: Palette, density: Float, cornerDp: Float = 22f, solid: Boolean = false): Drawable =
         ToyCardDrawable(palette.cardTop, palette.cardBottom, (cornerDp + 4f) * density, density, solid, ToyCardDrawable.Kind.PLAIN)

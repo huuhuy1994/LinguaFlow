@@ -36,7 +36,6 @@ internal class ActionDock(
     private var dirty = true
     private var inset = 0
     private val scroll = container.parent as? ScrollView
-    private val basePad = scroll?.paddingBottom ?: 0
 
     init {
         val p = ui.dp(6)
@@ -95,7 +94,7 @@ internal class ActionDock(
         val show = main != null
         if (show != (row.visibility == View.VISIBLE)) {
             row.visibility = if (show) View.VISIBLE else View.GONE
-            scroll?.let { it.setPadding(it.paddingLeft, it.paddingTop, it.paddingRight, if (show) basePad + ui.dp(76) else basePad) }
+            scroll?.let { it.setPadding(it.paddingLeft, it.paddingTop, it.paddingRight, it.paddingBottom + (if (show) ui.dp(76) else -ui.dp(76))) }
             place()
         }
         if (show && dirty) {
