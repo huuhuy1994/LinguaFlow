@@ -1,0 +1,82 @@
+Starting a Gradle Daemon (subsequent builds will be faster)
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preReleaseBuild UP-TO-DATE
+> Task :app:mergeReleaseJniLibFolders
+> Task :app:mergeReleaseNativeLibs NO-SOURCE
+> Task :app:stripReleaseDebugSymbols NO-SOURCE
+> Task :app:extractReleaseNativeSymbolTables NO-SOURCE
+> Task :app:mergeReleaseNativeDebugMetadata NO-SOURCE
+> Task :app:buildKotlinToolingMetadata
+> Task :app:checkKotlinGradlePluginConfigurationErrors
+> Task :app:checkReleaseDuplicateClasses
+> Task :app:generateReleaseResValues
+> Task :app:checkReleaseAarMetadata
+> Task :app:mapReleaseSourceSetPaths
+> Task :app:generateReleaseResources
+> Task :app:packageReleaseResources
+> Task :app:createReleaseCompatibleScreenManifests
+> Task :app:extractDeepLinksRelease
+> Task :app:parseReleaseLocalResources
+> Task :app:processReleaseMainManifest
+> Task :app:mergeReleaseResources
+> Task :app:processReleaseManifest
+> Task :app:javaPreCompileRelease
+> Task :app:processReleaseManifestForPackage
+> Task :app:mergeReleaseArtProfile
+> Task :app:extractProguardFiles
+> Task :app:mergeReleaseStartupProfile
+> Task :app:mergeReleaseShaders
+> Task :app:compileReleaseShaders NO-SOURCE
+> Task :app:generateReleaseAssets UP-TO-DATE
+> Task :app:mergeReleaseAssets
+> Task :app:extractReleaseVersionControlInfo
+> Task :app:processApplicationManifestReleaseForBundle
+> Task :app:collectReleaseDependencies
+> Task :app:processReleaseResources
+> Task :app:sdkReleaseDependencyData
+> Task :app:compressReleaseAssets
+> Task :app:writeReleaseAppMetadata
+> Task :app:writeReleaseSigningConfigVersions
+> Task :app:bundleReleaseResources
+> Task :app:compileReleaseKotlin
+w: file:///home/runner/work/LinguaFlow/LinguaFlow/app/src/main/java/com/linguaflow/app/core/audio/KaraokeStudioRecorder.kt:78:25 Variable 'saved' initializer is redundant
+w: file:///home/runner/work/LinguaFlow/LinguaFlow/app/src/main/java/com/linguaflow/app/ui/exercise/ExerciseActivity.kt:378:57 Parameter 'palette' is never used
+w: file:///home/runner/work/LinguaFlow/LinguaFlow/app/src/main/java/com/linguaflow/app/ui/kids/BubblePopActivity.kt:104:29 Parameter 'lessonTitle' is never used
+w: file:///home/runner/work/LinguaFlow/LinguaFlow/app/src/main/java/com/linguaflow/app/ui/main/MainActivity.kt:194:61 'scaledDensity: Float' is deprecated. Deprecated in Java
+w: file:///home/runner/work/LinguaFlow/LinguaFlow/app/src/main/java/com/linguaflow/app/ui/main/MainActivity.kt:683:39 Variable 'tvRobotEnRef' initializer is redundant
+w: file:///home/runner/work/LinguaFlow/LinguaFlow/app/src/main/java/com/linguaflow/app/ui/main/MainActivity.kt:684:39 Variable 'tvRobotViRef' initializer is redundant
+w: file:///home/runner/work/LinguaFlow/LinguaFlow/app/src/main/java/com/linguaflow/app/ui/main/MainActivity.kt:685:43 Variable 'mascotRef' initializer is redundant
+w: file:///home/runner/work/LinguaFlow/LinguaFlow/app/src/main/java/com/linguaflow/app/ui/main/MainActivity.kt:724:25 Unnecessary safe call on a non-null receiver of type TextView?
+w: file:///home/runner/work/LinguaFlow/LinguaFlow/app/src/main/java/com/linguaflow/app/ui/main/MainActivity.kt:725:25 Unnecessary safe call on a non-null receiver of type TextView?
+w: file:///home/runner/work/LinguaFlow/LinguaFlow/app/src/main/java/com/linguaflow/app/ui/main/MainActivity.kt:730:25 Unnecessary safe call on a non-null receiver of type TextView?
+w: file:///home/runner/work/LinguaFlow/LinguaFlow/app/src/main/java/com/linguaflow/app/ui/main/MainActivity.kt:731:25 Unnecessary safe call on a non-null receiver of type TextView?
+w: file:///home/runner/work/LinguaFlow/LinguaFlow/app/src/main/java/com/linguaflow/app/ui/main/MainActivity.kt:755:22 Unnecessary safe call on a non-null receiver of type RobotMascotView?
+w: file:///home/runner/work/LinguaFlow/LinguaFlow/app/src/main/java/com/linguaflow/app/ui/main/MainActivity.kt:757:25 Unnecessary safe call on a non-null receiver of type TextView?
+w: file:///home/runner/work/LinguaFlow/LinguaFlow/app/src/main/java/com/linguaflow/app/ui/main/MainActivity.kt:758:25 Unnecessary safe call on a non-null receiver of type TextView?
+w: file:///home/runner/work/LinguaFlow/LinguaFlow/app/src/main/java/com/linguaflow/app/ui/main/MainActivity.kt:762:22 Unnecessary safe call on a non-null receiver of type RobotMascotView?
+w: file:///home/runner/work/LinguaFlow/LinguaFlow/app/src/main/java/com/linguaflow/app/ui/main/MainActivity.kt:764:25 Unnecessary safe call on a non-null receiver of type TextView?
+w: file:///home/runner/work/LinguaFlow/LinguaFlow/app/src/main/java/com/linguaflow/app/ui/main/MainActivity.kt:765:25 Unnecessary safe call on a non-null receiver of type TextView?
+w: file:///home/runner/work/LinguaFlow/LinguaFlow/app/src/main/java/com/linguaflow/app/ui/main/MainActivity.kt:769:22 Unnecessary safe call on a non-null receiver of type RobotMascotView?
+w: file:///home/runner/work/LinguaFlow/LinguaFlow/app/src/main/java/com/linguaflow/app/ui/theme/LiquidGlassKit.kt:366:54 'scaledDensity: Float' is deprecated. Deprecated in Java
+w: file:///home/runner/work/LinguaFlow/LinguaFlow/app/src/main/java/com/linguaflow/app/ui/theme/LiquidGlassKit.kt:632:50 Parameter 'r' is never used
+w: file:///home/runner/work/LinguaFlow/LinguaFlow/app/src/main/java/com/linguaflow/app/ui/theme/LiquidLayout.kt:177:57 'scaledDensity: Float' is deprecated. Deprecated in Java
+
+> Task :app:compileReleaseJavaWithJavac
+Note: /home/runner/work/LinguaFlow/LinguaFlow/app/src/main/java/com/linguaflow/app/core/update/AutoUpdate.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :app:mergeReleaseGeneratedProguardFiles
+> Task :app:processReleaseJavaRes
+> Task :app:expandReleaseArtProfileWildcards
+> Task :app:mergeReleaseJavaResource
+> Task :app:minifyReleaseWithR8
+> Task :app:compileReleaseArtProfile
+> Task :app:shrinkReleaseRes
+> Task :app:optimizeReleaseResources
+> Task :app:packageRelease
+> Task :app:createReleaseApkListingFileRedirect
+> Task :app:assembleRelease
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_5-1798818842998.json
+
+BUILD SUCCESSFUL in 1m 37s
+43 actionable tasks: 43 executed

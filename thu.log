@@ -1,0 +1,8 @@
+[   16s] Performing Streamed Install
+Success
+
+[   45s] ['auto_update.xml', 'linguaflow_kids_v1_store.xml']
+[   45s] sửa linguaflow_kids_v1_store.xml {'onboardingDone': 'true', 'themeMode': 1, 'bedtimeLockEnabled': 'false'}
+[  141s] ['auto_update.xml', 'linguaflow_kids_v1_store.xml']
+[  141s] sửa linguaflow_kids_v1_store.xml {'onboardingDone': 'true', 'themeMode': 2, 'bedtimeLockEnabled': 'false'}
+[  232s] PROBLEMS: không có
