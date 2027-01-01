@@ -66,8 +66,9 @@ def tap(text, exact=False, wait=1.3, need=True, long=False):
     x, y = center(n); sh(f"input swipe {x} {y} {x} {y} 800" if long else f"input tap {x} {y}"); time.sleep(wait); return True
 def size():
     m = re.findall(r"(\d+)x(\d+)", sh("wm size")); return tuple(map(int, m[-1]))
+SWIPE = 350
 def scroll(dy=700, wait=1.0):
-    w, h = size(); sh(f"input swipe {w//2} {h*6//10} {w//2} {h*6//10-dy} 350"); time.sleep(wait)
+    w, h = size(); sh(f"input swipe {w//2} {h*6//10} {w//2} {h*6//10-dy} {SWIPE}"); time.sleep(wait)
 def crash(where):
     x = sh("logcat -d -b crash -v brief")
     if "FATAL" in x or "Fatal signal" in x:

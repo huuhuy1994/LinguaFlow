@@ -265,6 +265,7 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
             isAppearanceLightNavigationBars = !palette.isDark
         }
         skyBgView.setDarkMode(palette.isDark)
+        findViewById<com.linguaflow.app.ui.visual.SkyLifeView>(R.id.sky_life).darkMode = palette.isDark
         rootLayout.setBackgroundColor(Color.TRANSPARENT)
         topBar.background = GlassThemeEngine.glassCard(palette, density, 99f)
 

@@ -20,25 +20,6 @@ class StorybookSkyView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
 
     private var darkMode = false
-    private var phase = 0f
-    private var lastTick = 0L
-    private val cloudPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val starPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val dstRect = RectF()
-
-    private val animator = ValueAnimator.ofFloat(0f, 1f).apply {
-        duration = 18000L
-        repeatCount = ValueAnimator.INFINITE
-        interpolator = LinearInterpolator()
-        addUpdateListener {
-            // Mây trôi và sao lấp lánh rất chậm: 24 khung mỗi giây là đủ, không vẽ theo nhịp 120 Hz của màn hình
-            val now = android.os.SystemClock.uptimeMillis()
-            if (now - lastTick < 41L) return@addUpdateListener
-            lastTick = now
-            phase = it.animatedValue as Float
-            invalidate()
-        }
-    }
 
     private var sky = SkyDrawable(false)
     private var attached: Boolean? = null
@@ -58,6 +39,38 @@ class StorybookSkyView @JvmOverloads constructor(
         sky.setBounds(0, 0, w, h)
     }
 
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        sky.draw(canvas)
+    }
+}
+
+/**
+ * Vài ngôi sao lấp lánh và cụm mây trôi ở phần trên của trời. Tách khỏi lớp nền và chỉ cao bằng dải trời phía trên,
+ * nên mỗi khung chỉ phải vẽ lại dải này chứ không phải cả trang.
+ */
+class SkyLifeView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : View(context, attrs) {
+    var darkMode = false
+        set(value) { field = value; invalidate() }
+    private var phase = 0f
+    private var lastTick = 0L
+    private val cloudPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val starPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+
+    private val animator = ValueAnimator.ofFloat(0f, 1f).apply {
+        duration = 18000L
+        repeatCount = ValueAnimator.INFINITE
+        interpolator = LinearInterpolator()
+        addUpdateListener {
+            // Mây trôi và sao lấp lánh rất chậm: 24 khung mỗi giây là đủ, không vẽ theo nhịp 120 Hz của màn hình
+            val now = android.os.SystemClock.uptimeMillis()
+            if (now - lastTick < 41L) return@addUpdateListener
+            lastTick = now
+            phase = it.animatedValue as Float
+            invalidate()
+        }
+    }
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         if (!animator.isStarted) animator.start()
@@ -69,12 +82,8 @@ class StorybookSkyView @JvmOverloads constructor(
     }
 
     override fun onDraw(canvas: Canvas) {
-        super.onDraw(canvas)
-        val w = width.toFloat(); val h = height.toFloat()
+        val w = width.toFloat(); val h = (parent as? View)?.height?.toFloat() ?: return
         if (w <= 0f || h <= 0f) return
-        dstRect.set(0f, 0f, w, h)
-
-        sky.draw(canvas)
 
         // Subtle live twinkling golden sparkles across the upper sky
         val stars = listOf(

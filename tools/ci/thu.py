@@ -1,4 +1,5 @@
 from drv import *
+import drv; drv.SWIPE=1400
 PKG="com.linguaflow.app.thu"; D=f"/data/data/{PKG}"
 def prefs(**kv):
     sh(f"am force-stop {PKG}")

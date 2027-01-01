@@ -16,9 +16,13 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
+    <com.linguaflow.app.ui.visual.SkyLifeView
+        android:id="@+id/sky_life"
+        android:layout_width="match_parent"
+        android:layout_height="190dp" />
+
     <LinearLayout
         android:id="@+id/main_root"
-        android:layerType="hardware"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical">
