@@ -13,7 +13,7 @@ def prefs(**kv):
 def segdrag(n):
     w,h=size(); y=int(h*0.145); sh(f"input tap {w//2} {y}"); time.sleep(1.2); shot(n+"_giua"); sh(f"input swipe {w//2} {y} {w*84//100} {y} 500"); time.sleep(1); shot(n+"_cuoi")
 def go(t=8):
-    sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1"); time.sleep(t); shot("0_hoi"); tap("Để sau",need=False)
+    sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1"); time.sleep(t); shot(f"0_hoi{int(time.time())%1000}"); tap("Để sau",need=False)
 def go_(t=8): sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1"); time.sleep(t)
 try:
     quiet()

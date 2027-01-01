@@ -175,7 +175,7 @@ object GlassThemeEngine {
     fun orb(index: Int, palette: Palette, density: Float): Drawable = candyCard(index, palette, density, 60f)
 
     fun liquidStyle(palette: Palette): LiquidStyle =
-        LiquidStyle.of(palette.isDark, palette.accentStart, palette.textPrimary, Color.parseColor(if (palette.isDark) "#2A5560" else "#BFDBFE"))
+        LiquidStyle.of(palette.isDark, if (palette.isDark) palette.accentStart else palette.accentEnd, palette.textPrimary, Color.parseColor(if (palette.isDark) "#2A5560" else "#BFDBFE"))
 
     fun candyCard(index: Int, palette: Palette, density: Float, cornerDp: Float = 20f): Drawable {
         val c = candyPalette(index, palette.isDark)

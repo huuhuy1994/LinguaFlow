@@ -7,6 +7,7 @@ import android.os.Bundle
 import android.view.View
 import android.widget.ScrollView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.WindowCompat
 import com.linguaflow.app.R
 
 /**
@@ -32,6 +33,8 @@ abstract class KidsActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Nền trời tràn ra sau thanh trạng thái trên mọi bản Android, không chỉ từ Android 15
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         // Không cho Android hiện danh sách số điện thoại, mật khẩu đã lưu đè lên màn hình của bé.
         window.decorView.importantForAutofill = View.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS
         if (resources.configuration.smallestScreenWidthDp < TABLET_MIN_WIDTH_DP) {

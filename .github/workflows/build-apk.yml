@@ -1,21 +1,20 @@
-name: Build LinguaFlow Kids v9.1 Android APK
+name: Build LinguaFlow Kids APK
 
 on:
   push:
-    branches: [ "main", "master" ]
-    tags: [ "v*" ]
+    branches: [ main ]
+    paths-ignore: [ '**.md' ]
   pull_request:
-    branches: [ "main", "master" ]
+    branches: [ main ]
   workflow_dispatch:
-
-# Khi có commit mới trên cùng nhánh, huỷ lượt dựng cũ còn đang chạy.
-# Tag v* không bị huỷ, để bản phát hành luôn được dựng trọn vẹn.
-concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 
 permissions:
   contents: write
+
+# Mỗi lần đổi mã trên main là một bản phát hành: ứng dụng trên máy tự thấy và tự cập nhật.
+concurrency:
+  group: phat-hanh-${{ github.ref }}
+  cancel-in-progress: false
 
 jobs:
   build:
@@ -61,29 +60,33 @@ jobs:
         run: gradle assembleRelease --stacktrace
 
       # Pull request không được cấp secret, nên chỉ dựng thử và không ký.
-      - name: Ký APK bằng khoá mới
+      - name: Đọc khóa ký
+        id: khoa
         if: github.event_name != 'pull_request'
         env:
-          OLD_KEYSTORE_BASE64: ${{ secrets.OLD_KEYSTORE_BASE64 }}
-          OLD_KEYSTORE_PASSWORD: ${{ secrets.OLD_KEYSTORE_PASSWORD }}
-          NEW_KEYSTORE_BASE64: ${{ secrets.NEW_KEYSTORE_BASE64 }}
-          NEW_KEYSTORE_PASSWORD: ${{ secrets.NEW_KEYSTORE_PASSWORD }}
+          KHOA_KY: ${{ secrets.KHOA_KY }}
         run: |
-          bash scripts/sign_release.sh \
-            app/build/outputs/apk/release/app-release-unsigned.apk \
-            dist/LinguaFlow-Kids-v9.1.1-signed.apk
-          ls -lh dist/
+          python3 tools/khoa.py
+          if [ -f "$RUNNER_TEMP/khoa.env" ]; then echo "co=1" >> "$GITHUB_OUTPUT"
+          else echo "::warning::Chưa có secret KHOA_KY nên bản này chưa được ký và chưa phát hành. Thêm ở Settings > Secrets and variables > Actions rồi chạy lại."; fi
+
+      - name: Ký APK bằng khoá mới
+        if: steps.khoa.outputs.co == '1'
+        run: |
+          . "$RUNNER_TEMP/khoa.env"
+          export OLD_KEYSTORE_BASE64="$(base64 -w0 "$KHOA_CU_TEP")" OLD_KEYSTORE_PASSWORD="$KHOA_CU_MAT_KHAU"
+          export NEW_KEYSTORE_BASE64="$(base64 -w0 "$KHOA_TEP")" NEW_KEYSTORE_PASSWORD="$KHOA_MAT_KHAU"
+          bash scripts/sign_release.sh app/build/outputs/apk/release/app-release-unsigned.apk dist/LinguaFlow-Kids.apk
 
       - name: Upload Signed APK Artifact
-        if: github.event_name != 'pull_request'
+        if: steps.khoa.outputs.co == '1'
         uses: actions/upload-artifact@v4
         with:
-          name: LinguaFlow-Kids-v9-APK
-          path: dist/LinguaFlow-Kids-v9.1.1-signed.apk
+          name: LinguaFlow-Kids-APK
+          path: dist/LinguaFlow-Kids.apk
 
-      - name: Publish GitHub Release on Tag
-        if: startsWith(github.ref, 'refs/tags/v')
-        uses: softprops/action-gh-release@v2
-        with:
-          files: dist/LinguaFlow-Kids-v9.1.1-signed.apk
-          generate_release_notes: true
+      - name: Phát hành để ứng dụng tự cập nhật
+        if: steps.khoa.outputs.co == '1' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tools/phat-hanh.sh dist/LinguaFlow-Kids.apk LinguaFlow-Kids 4388acbcae19ea7696f5871d546859b5a97af61a339a324ed87bbc62d444c9f2
