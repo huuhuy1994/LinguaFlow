@@ -16,6 +16,7 @@ def go(t=8):
     sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1"); time.sleep(t); shot("0_hoi"); tap("Để sau",need=False)
 def go_(t=8): sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1"); time.sleep(t)
 try:
+    quiet()
     say(adb("install","-r","-g","/tmp/out/app.apk",timeout=300)); sh("logcat -b crash -c")
     go(14); shot("0_chao"); crash("mở lần đầu")
     L=["Học","Chơi","Lingua"]
