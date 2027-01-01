@@ -4,6 +4,12 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <!-- Mọi thứ nằm sau dock kính: dock khúc xạ trực tiếp nội dung của khung này -->
+    <com.linguaflow.app.ui.theme.LiquidBackdrop
+        android:id="@+id/main_backdrop"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
     <!-- Living 2.5D Storybook Sky Backdrop (Drifting Clouds & Twinkling Stars) -->
     <com.linguaflow.app.ui.visual.StorybookSkyView
         android:id="@+id/storybook_sky_bg"
@@ -14,7 +20,6 @@
         android:id="@+id/main_root"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:fitsSystemWindows="true"
         android:orientation="vertical">
 
         <!-- Lively Kid-Friendly Top Bar (Avatar · Streak 🔥 · Stars ⭐ · Mini Pet · Parent Lock 🔒) -->
@@ -28,9 +33,9 @@
             android:layout_marginBottom="4dp"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingStart="10dp"
+            android:paddingStart="18dp"
             android:paddingTop="6dp"
-            android:paddingEnd="8dp"
+            android:paddingEnd="7dp"
             android:paddingBottom="8dp">
 
             <TextView
@@ -51,9 +56,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginEnd="6dp"
-                android:paddingStart="8dp"
-                android:paddingTop="5dp"
-                android:paddingEnd="8dp"
+                android:paddingStart="11dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="11dp"
                 android:paddingBottom="6dp"
                 android:text="🔥 1"
                 android:textSize="17sp"
@@ -67,8 +72,8 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingStart="7dp"
-                android:paddingTop="5dp"
-                android:paddingEnd="9dp"
+                android:paddingTop="6dp"
+                android:paddingEnd="11dp"
                 android:paddingBottom="6dp">
 
                 <com.linguaflow.app.ui.visual.KidsUiIconView
@@ -112,97 +117,18 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical" />
         </ScrollView>
-
-        <!-- Focused 3-Tab Kids Bottom Navigation Bar (Học · Chơi · Lingua) -->
-        <LinearLayout
-            android:id="@+id/bottom_nav"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:elevation="12dp"
-            android:orientation="horizontal"
-            android:paddingStart="12dp"
-            android:paddingTop="8dp"
-            android:paddingEnd="12dp"
-            android:paddingBottom="10dp">
-
-            <LinearLayout
-                android:id="@+id/tab_learn"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:paddingTop="6dp"
-                android:paddingBottom="7dp">
-
-                <com.linguaflow.app.ui.visual.KidsUiIconView
-                    android:id="@+id/tab_learn_icon"
-                    android:layout_width="38dp"
-                    android:layout_height="38dp" />
-
-                <TextView
-                    android:id="@+id/tab_learn_label"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="0dp"
-                    android:text="Học"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/tab_play"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="8dp"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:paddingTop="6dp"
-                android:paddingBottom="7dp">
-
-                <com.linguaflow.app.ui.visual.KidsUiIconView
-                    android:id="@+id/tab_play_icon"
-                    android:layout_width="38dp"
-                    android:layout_height="38dp" />
-
-                <TextView
-                    android:id="@+id/tab_play_label"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="0dp"
-                    android:text="Chơi"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/tab_lingua"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:paddingTop="6dp"
-                android:paddingBottom="7dp">
-
-                <com.linguaflow.app.ui.visual.KidsUiIconView
-                    android:id="@+id/tab_lingua_icon"
-                    android:layout_width="38dp"
-                    android:layout_height="38dp" />
-
-                <TextView
-                    android:id="@+id/tab_lingua_label"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="0dp"
-                    android:text="Lingua"
-                    android:textSize="17sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-        </LinearLayout>
     </LinearLayout>
+    </com.linguaflow.app.ui.theme.LiquidBackdrop>
+
+    <!-- Dock kính 3 mục: Học, Chơi, Lingua. Bé chạm để chọn hoặc kéo giọt kính sang -->
+    <com.linguaflow.app.ui.theme.LiquidDockView
+        android:id="@+id/bottom_dock"
+        android:layout_width="match_parent"
+        android:layout_height="78dp"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginStart="18dp"
+        android:layout_marginEnd="18dp"
+        android:layout_marginBottom="12dp" />
 
     <!-- Parabolic Golden Star-Flight Overlay -->
     <com.linguaflow.app.ui.visual.StarFlightOverlayView

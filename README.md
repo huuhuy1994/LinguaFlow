@@ -1,14 +1,23 @@
-# LinguaFlow Kids v9.7.1
+# LinguaFlow Kids
 
-Ứng dụng Android học tiếng Anh cho trẻ em Việt Nam. Phiên bản `9.7.1` (`versionCode = 90701`), giữ nguyên `applicationId = com.linguaflow.app`. Từ bản này APK được ký bằng khóa mới, kèm xác nhận của khóa cũ, nên vẫn cài đè lên bản cũ mà không mất sao hay tiến độ của bé.
+Ứng dụng Android học tiếng Anh cho trẻ em Việt Nam, `applicationId = com.linguaflow.app`. Từ bản 9.7.1 APK được ký bằng khóa mới, kèm xác nhận của khóa cũ, nên vẫn cài đè lên bản cũ mà không mất sao hay tiến độ của bé.
 
-Khóa ký chỉ nằm trong GitHub Secrets (`NEW_KEYSTORE_BASE64`, `NEW_KEYSTORE_PASSWORD`, `OLD_KEYSTORE_BASE64`, `OLD_KEYSTORE_PASSWORD`) và do `scripts/sign_release.sh` dùng khi dựng. Không đưa tệp khóa hay mật khẩu vào repo.
+## Build, phát hành và tự cập nhật
 
-## Tạo file APK
+Ứng dụng tự cập nhật, không cần tải và cài lại:
 
-1. Đưa mã nguồn này lên nhánh `main`. GitHub Actions tự chạy kiểm thử rồi tạo APK đã ký. Gộp mọi thay đổi vào **một commit**, kể cả việc xoá tệp cũ. Nếu xoá tệp cũ trước rồi mới đưa mã mới lên, các lượt dựng ở giữa sẽ báo lỗi vì mã cũ còn gọi tới tệp vừa xoá.
-2. Vào tab **Actions**, mở lần chạy mới nhất, tải `LinguaFlow-Kids-v9-APK`.
-3. Muốn nút "Kiểm tra & Cài đè bản mới" trong ứng dụng thấy bản này, tạo tag `v9.7.1` để GitHub đăng thành Release.
+1. Mỗi thay đổi mã trên `main` được GitHub Actions kiểm thử, ký và đăng thành một bản phát hành mới, kèm `update.json` (mã phiên bản, dung lượng, SHA-256). Chỉ sửa tệp `.md` thì không phát hành.
+2. Ứng dụng đọc `update.json` khoảng 6 giờ một lần, tự tải bản mới, đối chiếu SHA-256 và chữ ký rồi cài khi bé không học; gói nặng nên chỉ tự tải qua Wi-Fi. Dữ liệu giữ nguyên.
+3. Điều kiện: đã bật “Cho phép cài ứng dụng từ nguồn này” cho ứng dụng (hỏi một lần khi mở), và mọi bản đều ký cùng một khóa.
+
+Muốn tắt hoặc cập nhật ngay: ô “Tự cập nhật” trong phần cài đặt của ứng dụng. Mã nằm ở `AutoUpdate.java`, kịch bản phát hành ở `tools/phat-hanh.sh`.
+
+Khóa ký nằm trong secret `KHOA_KY` (Settings > Secrets and variables > Actions), là một dòng JSON gồm `ks` (tệp khóa dạng base64), `pass`, `alias`, `old` và `oldpass` (khóa cũ, chỉ để xác nhận khóa mới). Không đưa tệp khóa hay mật khẩu vào repo.
+
+## Mới trong 10.0
+
+- Giao diện theo dock kính lỏng: thanh chọn bằng giọt kính, trang Chơi chia ba nhóm, Cài đặt và Góc phụ huynh dạng lưới ô.
+- Tự cập nhật trong nền, thay cho nút kiểm tra và cài đè trước đây.
 
 ## Mới trong 9.7.0
 

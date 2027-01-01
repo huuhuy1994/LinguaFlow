@@ -9,7 +9,6 @@ import android.os.Bundle
 import android.view.Gravity
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
 import com.linguaflow.app.ui.common.KidsActivity
@@ -27,6 +26,7 @@ import com.linguaflow.app.ui.kids.AudioBathActivity
 import com.linguaflow.app.ui.kids.PlacementTestActivity
 import com.linguaflow.app.ui.srs.FlashcardSrsActivity
 import com.linguaflow.app.ui.theme.GlassThemeEngine
+import com.linguaflow.app.ui.theme.LiquidSwitch
 import com.linguaflow.app.ui.theme.GlassTouchHelper
 import com.linguaflow.app.ui.visual.KidsUiIconView
 import com.linguaflow.app.ui.visual.ProgressPillView
@@ -53,7 +53,7 @@ class ParentToolsActivity : KidsActivity() {
         WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = !palette.isDark; isAppearanceLightNavigationBars = !palette.isDark }
         findViewById<com.linguaflow.app.ui.visual.ScenicBackdropView?>(R.id.shell_scenic_bg)?.setScenic("bg_home_sky", 0f, palette.isDark)
         rootLayout.setBackgroundColor(Color.TRANSPARENT)
-        findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.glassCard(palette, density, 16f)
+        findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.topBar(palette, density)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
         findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = "Theo dõi và giờ học"; setTextColor(palette.textPrimary) }
 
@@ -106,7 +106,7 @@ class ParentToolsActivity : KidsActivity() {
             })
         }
         guardCard.addView(capRow)
-        guardCard.addView(Switch(this).apply {
+        guardCard.addView(LiquidSwitch(this).apply {
             text = "Khóa từ ${ProfileManager.bedtimeStartHour}:00 đến ${ProfileManager.bedtimeEndHour}:00 sáng"
             isChecked = ProfileManager.bedtimeLockEnabled; setTextColor(palette.textPrimary)
             setOnCheckedChangeListener { _, checked -> ProfileManager.bedtimeLockEnabled = checked; ProfileManager.save() }

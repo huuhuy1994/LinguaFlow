@@ -13,9 +13,10 @@ class SpeechBubbleDrawable(
     private val tailOnLeft: Boolean = true
 ) : Drawable() {
 
-    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fillColor; style = Paint.Style.FILL }
-    private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = borderColor; style = Paint.Style.STROKE; strokeWidth = 3.5f }
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = LiquidStyle.alpha(fillColor, 0.84f); style = Paint.Style.FILL }
+    private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = LiquidStyle.alpha(borderColor, 0.62f); style = Paint.Style.STROKE; strokeWidth = 3.5f }
     private val path = Path()
+    private val tip = Path()
 
     override fun draw(canvas: Canvas) {
         val b = bounds
@@ -26,21 +27,22 @@ class SpeechBubbleDrawable(
         val r = b.right - 2f
         val bot = b.bottom - (if (!tailOnLeft) tail else 2f)
 
-        path.reset()
+        path.reset(); tip.reset()
         path.addRoundRect(RectF(l, t, r, bot), cornerPx, cornerPx, Path.Direction.CW)
         if (tailOnLeft) {
             val midY = (t + bot) * 0.52f
-            path.moveTo(l + 2f, midY - tail * 0.65f)
-            path.lineTo(b.left + 2f, midY)
-            path.lineTo(l + 2f, midY + tail * 0.65f)
-            path.close()
+            tip.moveTo(l + 2f, midY - tail * 0.65f)
+            tip.lineTo(b.left + 2f, midY)
+            tip.lineTo(l + 2f, midY + tail * 0.65f)
+            tip.close()
         } else {
             val midX = (l + r) * 0.5f
-            path.moveTo(midX - tail * 0.7f, bot - 2f)
-            path.lineTo(midX, b.bottom - 2f)
-            path.lineTo(midX + tail * 0.7f, bot - 2f)
-            path.close()
+            tip.moveTo(midX - tail * 0.7f, bot - 2f)
+            tip.lineTo(midX, b.bottom - 2f)
+            tip.lineTo(midX + tail * 0.7f, bot - 2f)
+            tip.close()
         }
+        path.op(tip, Path.Op.UNION)
         canvas.drawPath(path, fillPaint)
         canvas.drawPath(path, strokePaint)
     }

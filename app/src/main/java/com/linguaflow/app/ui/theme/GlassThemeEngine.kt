@@ -26,8 +26,7 @@ object GlassThemeEngine {
         val accentEnd: Int,
         val successColor: Int,
         val dangerColor: Int,
-        val warnColor: Int,
-        val navBarBg: Int
+        val warnColor: Int
     )
 
     data class CandyTilePalette(
@@ -91,8 +90,7 @@ object GlassThemeEngine {
                 accentEnd = Color.parseColor("#0E9F6E"),
                 successColor = Color.parseColor("#1ED396"),
                 dangerColor = Color.parseColor("#F05252"),
-                warnColor = Color.parseColor("#F59E0B"),
-                navBarBg = Color.parseColor("#122A30")
+                warnColor = Color.parseColor("#F59E0B")
             )
         } else {
             val (bg1, bg2, bg3, acc1, acc2) = when (ProfileManager.glassPreset) {
@@ -115,8 +113,7 @@ object GlassThemeEngine {
                 accentEnd = acc2,
                 successColor = Color.parseColor("#16A34A"),
                 dangerColor = Color.parseColor("#E11D48"),
-                warnColor = Color.parseColor("#EA580C"),
-                navBarBg = Color.WHITE
+                warnColor = Color.parseColor("#EA580C")
             )
         }
     }
@@ -151,7 +148,10 @@ object GlassThemeEngine {
         GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(palette.bgStart, palette.bgMid, palette.bgEnd)
     )
 
-    fun glassCard(palette: Palette, density: Float, cornerDp: Float = 22f): Drawable {
+    /** Mặt hộp thoại: cùng viền kính, nhưng gần đặc. */
+    fun dialogCard(palette: Palette, density: Float): Drawable = glassCard(palette, density, 34f, solid = true)
+
+    fun glassCard(palette: Palette, density: Float, cornerDp: Float = 22f, solid: Boolean = false): Drawable {
         val lip = if (palette.isDark) Color.parseColor("#0A1219") else Color.parseColor("#C8DCF7")
         val border = if (palette.isDark) Color.parseColor("#2DD4BF") else Color.parseColor("#DCE9FA")
         return ToyCardDrawable(
@@ -161,11 +161,27 @@ object GlassThemeEngine {
             borderColor = border,
             cornerRadiusPx = cornerDp * density,
             depthPx = 5.0f * density,
-            strokePx = 1.5f * density
+            strokePx = 1.5f * density,
+            solid = solid
         )
     }
 
-    fun candyCard(index: Int, palette: Palette, density: Float, cornerDp: Float = 20f): Drawable {
+    /** Thanh tiêu đề: viên kính dài, cùng dáng với dock. */
+    fun topBar(palette: Palette, density: Float): Drawable = glassCard(palette, density, 40f)
+
+    /** Viên màu mờ đặt trong một mặt kính khác, không vẽ thêm viền để không thành hộp trong hộp. */
+    fun softPill(index: Int, palette: Palette, density: Float): Drawable = GradientDrawable().apply {
+        cornerRadius = 40f * density
+        setColor(LiquidStyle.alpha(candyPalette(index, palette.isDark).badgeBg, if (palette.isDark) 0.26f else 0.16f))
+    }
+
+    /** Hòn bi kính tròn, cùng chất với giọt kính của dock. */
+    fun orb(index: Int, palette: Palette, density: Float): Drawable = candyCard(index, palette, density, 60f)
+
+    fun liquidStyle(palette: Palette): LiquidStyle =
+        LiquidStyle.of(palette.isDark, if (palette.isDark) palette.accentStart else palette.accentEnd, palette.textPrimary, Color.parseColor(if (palette.isDark) "#2A5560" else "#BFDBFE"))
+
+    fun candyCard(index: Int, palette: Palette, density: Float, cornerDp: Float = 20f, solid: Boolean = false): Drawable {
         val c = candyPalette(index, palette.isDark)
         return ToyCardDrawable(
             faceTop = c.fillTop,
@@ -174,7 +190,8 @@ object GlassThemeEngine {
             borderColor = c.border,
             cornerRadiusPx = cornerDp * density,
             depthPx = 6.0f * density,
-            strokePx = 1.6f * density
+            strokePx = 1.6f * density,
+            solid = solid
         )
     }
 
@@ -230,7 +247,7 @@ object GlassThemeEngine {
     )
 
     fun chipBg(palette: Palette, selected: Boolean, density: Float): Drawable =
-        if (selected) accentButton(palette, density, 18f) else glassCard(palette, density, 18f)
+        if (selected) accentButton(palette, density, 30f) else glassCard(palette, density, 30f)
 
     private data class Quint(val a: Int, val b: Int, val c: Int, val d: Int, val e: Int)
 }

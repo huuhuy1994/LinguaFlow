@@ -496,7 +496,7 @@ class SingAlongActivity : KidsActivity() {
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, showBadge = true)
         findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = when { opened == null -> "Hát tiếng Anh"; opened.title.length > 24 -> opened.shortTitle; else -> opened.title }; setTextColor(palette.textPrimary) }
         findViewById<LinearLayout>(R.id.shell_top_bar).apply {
-            background = GlassThemeEngine.glassCard(palette, density, 18f)
+            background = GlassThemeEngine.topBar(palette, density)
             findViewWithTag<View>(TAG_STARS)?.let { removeView(it) }
             addView(ui.text("⭐ ${ProfileManager.getActiveProfile().starsBank}", 16f, Color.parseColor(if (palette.isDark) "#FDE68A" else "#92400E")).apply {
                 tag = TAG_STARS

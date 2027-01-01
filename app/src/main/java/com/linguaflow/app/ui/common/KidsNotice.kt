@@ -28,7 +28,7 @@ object KidsNotice {
             tag = TAG
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = GlassThemeEngine.candyCard(2, palette, density, 24f)
+            background = GlassThemeEngine.candyCard(2, palette, density, 30f, solid = true)
             elevation = 12f * density
             setPadding(ui.dp(12), ui.dp(10), ui.dp(18), ui.dp(15))
             contentDescription = message

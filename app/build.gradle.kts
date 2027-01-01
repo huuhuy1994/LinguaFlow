@@ -11,8 +11,11 @@ android {
         applicationId = "com.linguaflow.app"
         minSdk = 26
         targetSdk = 35
-        versionCode = 90701
-        versionName = "9.7.1"
+        // Mỗi lượt dựng trên GitHub có số riêng và luôn lớn dần, để bản mới cài đè được lên bản cũ.
+        // Trình cập nhật của bản 9.x suy mã từ tag (v10.0.107 thành 100107) nên hai số phải khớp nhau.
+        val run = System.getenv("GITHUB_RUN_NUMBER")?.toIntOrNull() ?: 0
+        versionCode = 100000 + run
+        versionName = "10.0.$run"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
