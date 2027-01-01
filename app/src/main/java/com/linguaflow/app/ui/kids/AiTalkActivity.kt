@@ -37,6 +37,9 @@ import java.net.URL
 import java.util.concurrent.Executors
 
 class AiTalkActivity : KidsActivity() {
+    override val dockMain = listOf("Chạm rồi nói")
+    override val dockSide = listOf("Chủ đề khác")
+
     private lateinit var speech: NativeSpeechEngine
     private lateinit var rootLayout: LinearLayout
     private lateinit var container: LinearLayout
@@ -142,7 +145,7 @@ class AiTalkActivity : KidsActivity() {
             container.addView(hintRow)
 
             container.addView(TextView(this).apply {
-                text = "🎤 Bấm nói tiếng Anh đáp lại Robot Lingua"; textSize = 15f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
+                text = "Chạm rồi nói"; textSize = 15f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
                 background = GlassThemeEngine.greenButton(density, 14f); setPadding(dp(14), dp(13), dp(14), dp(13))
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
                 GlassTouchHelper.attachSpring(this)
@@ -168,7 +171,7 @@ class AiTalkActivity : KidsActivity() {
             })
         } else {
             container.addView(TextView(this).apply { text = "🎉 Hoàn thành hội thoại! +3 ⭐ +25 XP!"; textSize = 16f; kidsBold(); setTextColor(palette.successColor); gravity = Gravity.CENTER; setPadding(0, dp(8), 0, dp(10)) })
-            container.addView(TextView(this).apply { text = "🔄 Chủ đề tiếp theo"; textSize = 15f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE); background = GlassThemeEngine.accentButton(palette, density, 14f); setPadding(dp(14), dp(13), dp(14), dp(13)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT); setOnClickListener { startTopic(topicIdx + 1) } })
+            container.addView(TextView(this).apply { text = "Chủ đề khác"; textSize = 15f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE); background = GlassThemeEngine.accentButton(palette, density, 14f); setPadding(dp(14), dp(13), dp(14), dp(13)); layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT); setOnClickListener { startTopic(topicIdx + 1) } })
         }
     }
 

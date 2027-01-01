@@ -29,6 +29,8 @@ import com.linguaflow.app.ui.visual.KidsUiIconView
  * Houses all advanced tools cleanly in 4 tidy cards so the Child's 3-Tab UI stays 100% focused.
  */
 class ParentHubActivity : KidsActivity() {
+    override val dockHome = true
+
 
     private lateinit var rootLayout: LinearLayout
     private lateinit var container: LinearLayout
@@ -67,31 +69,25 @@ class ParentHubActivity : KidsActivity() {
         rootLayout.setBackgroundColor(Color.TRANSPARENT)
         findViewById<LinearLayout>(R.id.shell_top_bar).background = GlassThemeEngine.topBar(palette, density)
         findViewById<KidsUiIconView>(R.id.shell_btn_back).setIcon("back", Color.parseColor("#3B82F6"), Color.WHITE, true)
-        findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = "Góc Phụ Huynh"; setTextColor(palette.textPrimary) }
+        findViewById<TextView>(R.id.shell_title).apply { kidsBold(); text = "Góc phụ huynh"; setTextColor(palette.textPrimary) }
 
         container.removeAllViews()
         grid = null
 
-        // Calm Lavender Welcome Header
-        val headCard = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
-            background = GlassThemeEngine.candyCard(4, palette, density, 22f)
-            setPadding(dp(16), dp(14), dp(16), dp(16))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { bottomMargin = dp(14) }
+        // Ba con số của hôm nay
+        val stats = ui.equalRow(bottom = dp(14))
+        listOf(
+            "${ProfileManager.getStreak(p)}" to "ngày liên tiếp", "${ProfileManager.getTodayMinutes(p)}" to "phút hôm nay", "${p.completedLessons.size}" to "bài đã học"
+        ).forEachIndexed { i, (big, small) ->
+            stats.addView(LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
+                background = GlassThemeEngine.glassCard(palette, density, 22f)
+                setPadding(dp(6), dp(12), dp(6), dp(14))
+                addView(ui.text(big, 32f, GlassThemeEngine.lensInk(palette)))
+                addView(ui.text(small, 14f, palette.textSecondary, bold = false))
+            }, ui.tileLp(isLast = i == 2, gap = 0))
         }
-        headCard.addView(KidsUiIconView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(12) }
-            setIcon("lock", Color.parseColor("#8B5CF6"), Color.WHITE, true)
-        })
-        val headCandy = GlassThemeEngine.candyPalette(4, palette.isDark)
-        val headCol = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
-        headCol.addView(TextView(this).apply { text = "Góc dành cho Bố Mẹ"; textSize = 17.5f; kidsBold(); setTextColor(headCandy.titleInk) })
-        headCol.addView(TextView(this).apply {
-            text = "Hồ sơ: ${p.displayName} · đã học ${p.completedLessons.size} bài · Chuỗi ${ProfileManager.getStreak(p)} ngày"
-            textSize = 14.5f; setTextColor(headCandy.subInk); setPadding(0, dp(2), 0, 0)
-        })
-        headCard.addView(headCol)
-        container.addView(headCard)
+        container.addView(stats)
 
         // Thiếu giọng tiếng Việt thì bé không nghe được lời hướng dẫn mà không ai biết vì sao
         if (NativeSpeechEngine.isVietnameseVoiceMissing()) {
@@ -108,6 +104,7 @@ class ParentHubActivity : KidsActivity() {
             }
         }
 
+        com.linguaflow.app.ui.theme.BentoTile.skin = { com.linguaflow.app.ui.theme.TileSkin({ r -> GlassThemeEngine.glassCard(palette, density, r / density) }, palette.textPrimary, palette.textSecondary, palette.accentStart, palette.isDark) }
         grid = BentoLayout(this).apply { layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT) }
         container.addView(grid)
         addHubRow(
@@ -137,40 +134,31 @@ class ParentHubActivity : KidsActivity() {
             sub = "Hồ sơ và tuổi của bé, giọng đọc, sao lưu, cập nhật",
             palette = palette
         ) { startActivity(Intent(this, SettingsActivity::class.java)) }
-
-        // Clean Exit Button back to Focused Kids Mode
-        container.addView(TextView(this).apply {
-            text = "Về màn hình của bé"
-            textSize = 15f; kidsBold(); gravity = Gravity.CENTER
-            setTextColor(palette.textPrimary)
-            background = GlassThemeEngine.glassCard(palette, density, 18f)
-            setPadding(dp(16), dp(14), dp(16), dp(16))
-            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = dp(8) }
-            GlassTouchHelper.attachSpring(this)
-            setOnClickListener { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); finish() }
-        })
     }
 
     private var grid: BentoLayout? = null
+    private val ui by lazy { com.linguaflow.app.ui.common.KidsUi(this) }
 
     private fun addHubRow(icon: String, badgeColor: String, title: String, sub: String, palette: GlassThemeEngine.Palette, onClick: () -> Unit) {
         val row = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            background = GlassThemeEngine.glassCard(palette, density, 28f)
-            setPadding(dp(16), dp(16), dp(14), dp(18))
-            minimumHeight = dp(168)
+            orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER_VERTICAL
+            if (grid == null) background = GlassThemeEngine.glassCard(palette, density, 28f)
+            setPadding(dp(14), dp(11), dp(14), dp(11))
+            minimumHeight = dp(72)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { if (grid == null) bottomMargin = dp(12) }
+            contentDescription = title
             GlassTouchHelper.attachSpring(this)
             setOnClickListener { GlassSoundSynth.play(GlassSoundSynth.Kind.TICK); onClick() }
         }
         row.addView(KidsUiIconView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(50), dp(50)).apply { bottomMargin = dp(12) }
+            layoutParams = LinearLayout.LayoutParams(dp(46), dp(46)).apply { marginEnd = dp(13) }
             setIcon(icon, Color.parseColor(badgeColor), Color.WHITE, true)
         })
-        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT) }
+        val col = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f) }
         col.addView(TextView(this).apply { text = title; textSize = 17f; kidsBold(); setTextColor(palette.textPrimary) })
-        col.addView(TextView(this).apply { text = sub; textSize = 14.5f; setTextColor(palette.textSecondary); setPadding(0, dp(2), 0, 0) })
+        col.addView(TextView(this).apply { text = sub; textSize = 14f; setTextColor(palette.textSecondary); setPadding(0, dp(1), 0, 0) })
         row.addView(col)
-        grid?.let { it.addView(row); BentoLayout.setHalf(row, true) } ?: container.addView(row)
+        row.addView(android.widget.ImageView(this).apply { setImageResource(R.drawable.ic_tile_chevron); rotation = -90f; setColorFilter(palette.textSecondary) }, LinearLayout.LayoutParams(dp(18), dp(18)).apply { marginStart = dp(8) })
+        grid?.let { it.addView(row); BentoLayout.setRow(row) } ?: container.addView(row)
     }
 }

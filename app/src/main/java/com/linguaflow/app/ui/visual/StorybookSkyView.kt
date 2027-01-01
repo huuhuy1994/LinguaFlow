@@ -1,5 +1,7 @@
 package com.linguaflow.app.ui.visual
 
+import com.linguaflow.app.ui.theme.LiquidScene
+import com.linguaflow.app.ui.theme.SkyDrawable
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.*
@@ -10,11 +12,7 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/**
- * LinguaFlow Kids v8.3 — Real 2.5D Illustrated Home Sky & Meadow Backdrop:
- * Draws `bg_home_sky.webp` full-bleed (CenterCrop) with gently drifting translucent cloud wisps
- * and twinkling golden stars overlaid at 120Hz!
- */
+/** Nền trang chính: trời, mây, đồi cỏ, thêm một cụm mây trôi chậm và vài ngôi sao lấp lánh. */
 class StorybookSkyView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
@@ -23,11 +21,8 @@ class StorybookSkyView @JvmOverloads constructor(
 
     private var darkMode = false
     private var phase = 0f
-    private val bmpPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
-    private val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val cloudPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val starPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val srcRect = Rect()
     private val dstRect = RectF()
 
     private val animator = ValueAnimator.ofFloat(0f, 1f).apply {
@@ -40,9 +35,22 @@ class StorybookSkyView @JvmOverloads constructor(
         }
     }
 
+    private var sky = SkyDrawable(false)
+    private var attached: Boolean? = null
+
     fun setDarkMode(isDark: Boolean) {
         darkMode = isDark
+        if (attached != isDark) {
+            sky = SkyDrawable(isDark).also { it.setBounds(0, 0, width, height) }
+            if (attached == null) LiquidScene.attach(this, SkyDrawable(isDark), paintBackground = false) else LiquidScene.swap(this, SkyDrawable(isDark))
+            attached = isDark
+        }
         invalidate()
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        sky.setBounds(0, 0, w, h)
     }
 
     override fun onAttachedToWindow() {
@@ -61,30 +69,7 @@ class StorybookSkyView @JvmOverloads constructor(
         if (w <= 0f || h <= 0f) return
         dstRect.set(0f, 0f, w, h)
 
-        val bgBmp = ArtBitmapCache.getScenicBitmap(context, "bg_home_sky")
-        if (bgBmp != null) {
-            val bw = bgBmp.width.toFloat(); val bh = bgBmp.height.toFloat()
-            val scale = maxOf(w / bw, h / bh)
-            val cw = w / scale; val ch = h / scale
-            val l = ((bw - cw) * 0.5f).toInt().coerceAtLeast(0)
-            val t = ((bh - ch) * 0.5f).toInt().coerceAtLeast(0)
-            srcRect.set(l, t, (l + cw).toInt().coerceAtMost(bgBmp.width), (t + ch).toInt().coerceAtMost(bgBmp.height))
-            canvas.drawBitmap(bgBmp, srcRect, dstRect, bmpPaint)
-            if (darkMode) {
-                bgPaint.shader = null
-                bgPaint.color = Color.argb(175, 16, 24, 54)
-                canvas.drawRect(dstRect, bgPaint)
-            }
-        } else {
-            bgPaint.shader = LinearGradient(
-                0f, 0f, 0f, h,
-                if (darkMode) Color.parseColor("#131B36") else Color.parseColor("#BAE6FD"),
-                if (darkMode) Color.parseColor("#1A2447") else Color.parseColor("#FFFBEB"),
-                Shader.TileMode.CLAMP
-            )
-            canvas.drawRect(dstRect, bgPaint)
-            bgPaint.shader = null
-        }
+        sky.draw(canvas)
 
         // Subtle live twinkling golden sparkles across the upper sky
         val stars = listOf(

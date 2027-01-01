@@ -28,6 +28,9 @@ import com.linguaflow.app.ui.visual.SmartVisualCardView
  * Sao chỉ tính ở bước chọn tranh, vì ứng dụng không nhìn thấy bé làm động tác.
  */
 class LinguaSaysActivity : KidsActivity() {
+    override val dockMain = listOf("Lệnh tiếp theo", "Nghe lại")
+    override val dockSide = listOf("Đọc chậm")
+
 
     private class Command(val en: String, val vi: String, val art: String, val kind: Kind)
     private enum class Kind { BODY, MOVE, DAILY, ANIMAL }

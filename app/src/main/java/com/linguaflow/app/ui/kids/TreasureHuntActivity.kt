@@ -34,6 +34,9 @@ import com.linguaflow.app.ui.visual.SmartVisualCardView
  * Đủ 5 nhiệm vụ thì rương mở. Luật nằm trong [TreasureHuntEngine].
  */
 class TreasureHuntActivity : KidsActivity() {
+    override val dockMain = listOf("Mở rương kho báu!", "Nhiệm vụ tiếp theo", "Thử nhiệm vụ khác", "Chơi lại")
+    override val dockSide = listOf("Về nhà")
+
 
     private enum class Stage { SEARCH, FOUND, MISSED, DONE }
 

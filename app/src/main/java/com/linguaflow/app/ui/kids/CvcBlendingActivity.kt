@@ -30,6 +30,9 @@ import com.linguaflow.app.ui.visual.SmartVisualCardView
 
 /** Ghép vần: nghe từ, nhìn tranh rồi tự xếp các chữ cái đúng thứ tự. Xếp sai chữ nào thì chữ đó không vào ô. */
 class CvcBlendingActivity : KidsActivity() {
+    override val dockMain = listOf("Từ tiếp theo", "Nghe lại")
+    override val dockSide = listOf("Đọc chậm")
+
 
     private lateinit var speech: NativeSpeechEngine
     private lateinit var ui: KidsUi

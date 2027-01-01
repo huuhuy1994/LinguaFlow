@@ -201,10 +201,10 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
             rootLayout.setPadding(bars.left, bars.top, bars.right, 0)
             val side = ui.sidePadding()
             scrollView.setPadding(side, dp(4), side, bars.bottom + dp(78 + 12 + 16))
-            (dock.layoutParams as FrameLayout.LayoutParams).apply {
+            ((dock.parent as View).layoutParams as FrameLayout.LayoutParams).apply {
                 bottomMargin = bars.bottom + dp(if (bars.bottom > 0) 6 else 12)
                 if (resources.displayMetrics.widthPixels > maxWidth) width = maxWidth
-                dock.layoutParams = this
+                (dock.parent as View).layoutParams = this
             }
             insets
         }
@@ -266,7 +266,7 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
         }
         skyBgView.setDarkMode(palette.isDark)
         rootLayout.setBackgroundColor(Color.TRANSPARENT)
-        topBar.background = GlassThemeEngine.topBar(palette, density)
+        topBar.background = GlassThemeEngine.glassCard(palette, density, 99f)
 
         btnProfilePill.text = "${p.avatarEmoji} ${p.displayName}"
         btnProfilePill.setTextColor(palette.textPrimary)

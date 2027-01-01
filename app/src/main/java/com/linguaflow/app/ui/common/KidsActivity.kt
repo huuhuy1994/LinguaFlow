@@ -17,6 +17,12 @@ import com.linguaflow.app.R
  */
 abstract class KidsActivity : AppCompatActivity() {
 
+    /** Tên các nút được đưa xuống thanh nút ở đáy, tên đứng trước được ưu tiên. */
+    protected open val dockMain: List<String> = emptyList()
+    protected open val dockSide: List<String> = emptyList()
+    /** Trang của phụ huynh: việc chính luôn là về màn hình của bé. */
+    protected open val dockHome: Boolean = false
+
     override fun attachBaseContext(newBase: Context) {
         val current = newBase.resources.configuration
         val tabletBoost = when {
@@ -48,6 +54,9 @@ abstract class KidsActivity : AppCompatActivity() {
         val scroll = findViewById<View>(R.id.shell_container)?.parent as? ScrollView ?: return
         val side = KidsUi(this).sidePadding(12, 720)
         scroll.setPadding(side, scroll.paddingTop, side, scroll.paddingBottom)
+        findViewById<android.widget.TextView>(R.id.shell_title)?.textSize = 23f
+        val frame = findViewById<android.widget.FrameLayout>(R.id.shell_frame) ?: return
+        if (dockMain.isNotEmpty() || dockHome) ActionDock(this, frame, findViewById(R.id.shell_container), dockMain, dockSide, dockHome) { findViewById<View>(R.id.shell_btn_back)?.performClick() }
     }
 
     private companion object {

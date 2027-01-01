@@ -33,6 +33,9 @@ import com.linguaflow.app.ui.visual.ScenicBackdropView
  * Khám phá số 1–999: bé bấm mũi tên ở hàng trăm, chục, đơn vị, thấy ngay số khối tương ứng và nghe máy đọc.
  */
 class NumberExplorerActivity : KidsActivity() {
+    override val dockMain = listOf("Chơi tìm số")
+    override val dockSide = listOf("Số khác")
+
     private lateinit var speech: NativeSpeechEngine
     private lateinit var ui: KidsUi
     private lateinit var container: LinearLayout

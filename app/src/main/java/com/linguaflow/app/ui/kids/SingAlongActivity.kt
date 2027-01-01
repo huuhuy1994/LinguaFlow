@@ -62,6 +62,8 @@ import java.util.concurrent.Executors
  * Nhạc là file thu sẵn trong assets/songs, chữ sáng theo mốc thời gian đi kèm từng bài.
  */
 class SingAlongActivity : KidsActivity() {
+    override val dockMain = listOf("Hát xong rồi!", "Dừng")
+
 
     private enum class Mode { IDLE, LISTEN, ONE_LINE, KID_SING, KID_REPLAY }
 

@@ -23,6 +23,9 @@ import com.linguaflow.app.ui.visual.LetterTracingView
 import com.linguaflow.app.ui.visual.SmartVisualCardView
 
 class LetterTracingActivity : KidsActivity() {
+    override val dockMain = listOf("Chữ tiếp")
+    override val dockSide = listOf("Tô lại")
+
     private lateinit var speech: NativeSpeechEngine
     private lateinit var rootLayout: LinearLayout
     private lateinit var container: LinearLayout

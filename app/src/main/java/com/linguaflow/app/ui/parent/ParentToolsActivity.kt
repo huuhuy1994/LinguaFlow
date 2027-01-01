@@ -32,6 +32,8 @@ import com.linguaflow.app.ui.visual.KidsUiIconView
 import com.linguaflow.app.ui.visual.ProgressPillView
 
 class ParentToolsActivity : KidsActivity() {
+    override val dockHome = true
+
     private lateinit var rootLayout: LinearLayout
     private lateinit var container: LinearLayout
     private val density get() = resources.displayMetrics.density

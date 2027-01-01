@@ -27,6 +27,8 @@ import com.linguaflow.app.ui.visual.KidsUiIconView
 import com.linguaflow.app.ui.visual.SmartVisualCardView
 
 class FlashcardSrsActivity : KidsActivity() {
+    override val dockMain = listOf("Về trang chủ")
+
 
     private lateinit var speech: NativeSpeechEngine
     private lateinit var rootLayout: LinearLayout

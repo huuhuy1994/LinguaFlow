@@ -35,6 +35,8 @@ import kotlin.math.sin
  * - Smooth physics deceleration spin + golden top pointer peg + confetti & star burst!
  */
 class LuckyWheelActivity : KidsActivity() {
+    override val dockMain = listOf("Quay thêm", "Quay nào")
+
 
     private data class WheelPrize(
         val label: String,
