@@ -106,7 +106,7 @@ object ParentGateDialog {
             }
             card.addView(row)
         }
-        StorybookDialog.glass(context, card, palette.isDark)
+        StorybookDialog.glass(card, palette.isDark)
         dialog.setContentView(card)
         dialog.show()
         StorybookDialog.fixWidth(dialog)
@@ -145,7 +145,7 @@ object ParentGateDialog {
             background = GlassThemeEngine.accentButton(palette, d, 14f); setPadding(dp(14), dp(12), dp(14), dp(12))
             setOnClickListener { dialog.dismiss() }
         })
-        StorybookDialog.glass(context, card, palette.isDark)
+        StorybookDialog.glass(card, palette.isDark)
         dialog.setContentView(card)
         dialog.show()
         StorybookDialog.fixWidth(dialog)

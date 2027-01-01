@@ -14,6 +14,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.linguaflow.app.core.audio.GlassSoundSynth
 import com.linguaflow.app.ui.theme.GlassThemeEngine
+import com.linguaflow.app.ui.theme.LiquidBehind
 import com.linguaflow.app.ui.theme.LiquidScene
 import com.linguaflow.app.ui.theme.SkyDrawable
 import com.linguaflow.app.ui.theme.GlassTouchHelper
@@ -30,18 +31,9 @@ object StorybookDialog {
         return !a.isFinishing && !a.isDestroyed
     }
 
-    /** Hộp thoại là một tấm kính: trang phía sau mờ đi, và tấm kính bẻ cong nền trời của chính nó. */
-    internal fun glass(context: Context, card: View, dark: Boolean) {
+    /** Hộp thoại là một tấm kính, bẻ cong nền trời của chính nó. */
+    internal fun glass(card: View, dark: Boolean) {
         LiquidScene.attach(card, SkyDrawable(dark), paintBackground = false)
-        if (android.os.Build.VERSION.SDK_INT < 31) return
-        val page = (context as? Activity)?.findViewById<View>(android.R.id.content) ?: return
-        card.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
-            override fun onViewAttachedToWindow(v: View) {
-                val r = 18f * v.resources.displayMetrics.density
-                page.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(r, r, android.graphics.Shader.TileMode.CLAMP))
-            }
-            override fun onViewDetachedFromWindow(v: View) = page.setRenderEffect(null)
-        })
     }
 
     fun showListPicker(
@@ -126,7 +118,7 @@ object StorybookDialog {
             setOnClickListener { dialog.dismiss() }
         })
         card.addView(btnRow)
-        glass(context, card, palette.isDark)
+        glass(card, palette.isDark)
         dialog.setContentView(card)
         dialog.show()
         fixWidth(dialog)
@@ -206,7 +198,7 @@ object StorybookDialog {
             setOnClickListener { dialog.dismiss(); onPrimary() }
         })
         card.addView(btnRow)
-        glass(context, card, palette.isDark)
+        glass(card, palette.isDark)
         dialog.setContentView(card)
         dialog.show()
         fixWidth(dialog)
@@ -219,6 +211,7 @@ object StorybookDialog {
      */
     internal fun fixWidth(dialog: Dialog) {
         dialog.window?.setDimAmount(0.22f)
+        LiquidBehind.blur(dialog, 18f)
         val m = dialog.context.resources.displayMetrics
         val width = minOf(m.widthPixels - (32 * m.density).toInt(), (400 * m.density).toInt())
         dialog.window?.setLayout(width, android.view.WindowManager.LayoutParams.WRAP_CONTENT)
