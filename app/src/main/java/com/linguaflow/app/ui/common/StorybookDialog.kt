@@ -50,7 +50,7 @@ object StorybookDialog {
         val card = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_HORIZONTAL
-            background = GlassThemeEngine.glassCard(palette, d, 26f)
+            background = GlassThemeEngine.dialogCard(palette, d)
             setPadding(dp(18), dp(20), dp(18), dp(18))
             minimumWidth = dp(316)
         }
@@ -138,7 +138,7 @@ object StorybookDialog {
 
         val card = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_HORIZONTAL
-            background = GlassThemeEngine.glassCard(palette, d, 26f)
+            background = GlassThemeEngine.dialogCard(palette, d)
             setPadding(dp(20), dp(20), dp(20), dp(18))
             minimumWidth = dp(316)
         }

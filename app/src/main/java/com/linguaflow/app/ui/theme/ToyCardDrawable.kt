@@ -22,7 +22,9 @@ class ToyCardDrawable(
     private val borderColor: Int,
     private val cornerRadiusPx: Float,
     private val depthPx: Float,
-    private val strokePx: Float
+    private val strokePx: Float,
+    /** Hộp thoại nằm đè lên nội dung khác nên phải gần đặc thì chữ mới rõ. */
+    private val solid: Boolean = false
 ) : Drawable() {
 
     private val face = RectF()
@@ -58,7 +60,7 @@ class ToyCardDrawable(
         val tint = if (pale) LiquidStyle.mix(faceBottom, lipColor, 0.20f) else faceBottom
         fill.shader = LinearGradient(
             0f, face.top, 0f, face.bottom,
-            LiquidStyle.alpha(faceTop, if (pale) 0.74f else if (deep) 0.70f else 0.95f), LiquidStyle.alpha(tint, if (pale) 0.60f else if (deep) 0.80f else 0.95f), Shader.TileMode.CLAMP
+            LiquidStyle.alpha(faceTop, if (solid) 0.985f else if (pale) 0.74f else if (deep) 0.70f else 0.95f), LiquidStyle.alpha(tint, if (solid) 0.97f else if (pale) 0.60f else if (deep) 0.80f else 0.95f), Shader.TileMode.CLAMP
         )
         edge.color = LiquidStyle.alpha(borderColor, if (pale) 0.30f else if (deep) 0.16f else 0.40f)
         edge.strokeWidth = strokePx * 0.8f

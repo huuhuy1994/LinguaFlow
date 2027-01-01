@@ -148,7 +148,10 @@ object GlassThemeEngine {
         GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(palette.bgStart, palette.bgMid, palette.bgEnd)
     )
 
-    fun glassCard(palette: Palette, density: Float, cornerDp: Float = 22f): Drawable {
+    /** Mặt hộp thoại: cùng viền kính, nhưng gần đặc. */
+    fun dialogCard(palette: Palette, density: Float): Drawable = glassCard(palette, density, 34f, solid = true)
+
+    fun glassCard(palette: Palette, density: Float, cornerDp: Float = 22f, solid: Boolean = false): Drawable {
         val lip = if (palette.isDark) Color.parseColor("#0A1219") else Color.parseColor("#C8DCF7")
         val border = if (palette.isDark) Color.parseColor("#2DD4BF") else Color.parseColor("#DCE9FA")
         return ToyCardDrawable(
@@ -158,7 +161,8 @@ object GlassThemeEngine {
             borderColor = border,
             cornerRadiusPx = cornerDp * density,
             depthPx = 5.0f * density,
-            strokePx = 1.5f * density
+            strokePx = 1.5f * density,
+            solid = solid
         )
     }
 
@@ -177,7 +181,7 @@ object GlassThemeEngine {
     fun liquidStyle(palette: Palette): LiquidStyle =
         LiquidStyle.of(palette.isDark, if (palette.isDark) palette.accentStart else palette.accentEnd, palette.textPrimary, Color.parseColor(if (palette.isDark) "#2A5560" else "#BFDBFE"))
 
-    fun candyCard(index: Int, palette: Palette, density: Float, cornerDp: Float = 20f): Drawable {
+    fun candyCard(index: Int, palette: Palette, density: Float, cornerDp: Float = 20f, solid: Boolean = false): Drawable {
         val c = candyPalette(index, palette.isDark)
         return ToyCardDrawable(
             faceTop = c.fillTop,
@@ -186,7 +190,8 @@ object GlassThemeEngine {
             borderColor = c.border,
             cornerRadiusPx = cornerDp * density,
             depthPx = 6.0f * density,
-            strokePx = 1.6f * density
+            strokePx = 1.6f * density,
+            solid = solid
         )
     }
 
