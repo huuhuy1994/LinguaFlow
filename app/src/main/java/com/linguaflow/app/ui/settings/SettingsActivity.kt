@@ -40,6 +40,8 @@ import com.linguaflow.app.ui.theme.GlassTouchHelper
 import com.linguaflow.app.ui.visual.KidsUiIconView
 
 class SettingsActivity : KidsActivity() {
+    override val dockHome = true
+
 
     private lateinit var rootLayout: LinearLayout
     private lateinit var container: LinearLayout

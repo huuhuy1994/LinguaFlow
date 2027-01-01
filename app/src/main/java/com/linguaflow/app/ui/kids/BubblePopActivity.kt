@@ -32,6 +32,9 @@ import kotlin.math.hypot
 import kotlin.random.Random
 
 class BubblePopActivity : KidsActivity() {
+    override val dockMain = listOf("Chơi lại", "Nghe lại")
+    override val dockSide = listOf("Bài khác", "Đọc chậm")
+
 
     private lateinit var speech: NativeSpeechEngine
     private lateinit var rootLayout: LinearLayout

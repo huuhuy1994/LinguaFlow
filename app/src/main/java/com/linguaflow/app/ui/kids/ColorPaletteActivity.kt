@@ -25,6 +25,8 @@ import com.linguaflow.app.ui.visual.SmartVisualCardView
 
 /** Bảng màu: chạm vào màu nào thì nghe tên tiếng Anh của màu đó. */
 class ColorPaletteActivity : KidsActivity() {
+    override val dockMain = listOf("Chơi nghe và tìm màu")
+
     private lateinit var speech: NativeSpeechEngine
     private lateinit var ui: KidsUi
     private lateinit var container: LinearLayout

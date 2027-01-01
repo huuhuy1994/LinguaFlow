@@ -23,6 +23,9 @@ import com.linguaflow.app.ui.visual.LetterTracingView
 import com.linguaflow.app.ui.visual.SmartVisualCardView
 
 class LetterTracingActivity : KidsActivity() {
+    override val dockMain = listOf("Chữ tiếp")
+    override val dockSide = listOf("Tô lại")
+
     private lateinit var speech: NativeSpeechEngine
     private lateinit var rootLayout: LinearLayout
     private lateinit var container: LinearLayout
@@ -107,8 +110,9 @@ class LetterTracingActivity : KidsActivity() {
         frame.addView(pad); frame.addView(confetti); container.addView(frame)
 
         val ctrl = ui.row()
-        ctrl.addView(KidsUiIconView(this).apply {
-            layoutParams = LinearLayout.LayoutParams(dp(62), dp(62)).apply { marginEnd = dp(10) }
+        // Nút chữ trước nằm ở góc bảng tô, vì hai nút còn lại đã xuống thanh ở đáy
+        frame.addView(KidsUiIconView(this).apply {
+            layoutParams = FrameLayout.LayoutParams(dp(52), dp(52), android.view.Gravity.TOP or android.view.Gravity.START).apply { topMargin = dp(8); marginStart = dp(8) }
             setIcon("back", Color.WHITE, Color.parseColor("#2563EB"), true); contentDescription = "Chữ trước"
             GlassTouchHelper.attachSpring(this); setOnClickListener { go(-1) }
         })

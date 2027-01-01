@@ -28,6 +28,8 @@ import com.linguaflow.app.ui.theme.GlassTouchHelper
  * Cycle per item: Normal English -> Slow Turtle 0.58x -> Vietnamese Meaning -> Example Sentence.
  */
 class AudioBathActivity : KidsActivity() {
+    override val dockMain = listOf("Tạm dừng", "Bắt đầu nghe")
+
 
     private data class AudioTrackItem(val en: String, val vi: String, val exampleEn: String, val badge: String)
 
@@ -230,7 +232,7 @@ class AudioBathActivity : KidsActivity() {
 
         // Play / Pause main button
         card.addView(TextView(this).apply {
-            text = if (playing) "⏸ Tạm dừng nghe" else "▶ Bắt đầu Tắm Tiếng Anh"
+            text = if (playing) "Tạm dừng" else "Bắt đầu nghe"
             textSize = 16.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
             background = if (playing) GlassThemeEngine.warmButton(density, 18f) else GlassThemeEngine.greenButton(density, 18f)
             setPadding(dp(18), dp(16), dp(18), dp(16))

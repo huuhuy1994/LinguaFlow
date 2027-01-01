@@ -31,6 +31,8 @@ import com.linguaflow.app.ui.visual.SmartVisualCardView
  * LinguaFlow Kids v7.1 — Sunny Pet Garden, Robot Wardrobe & Real 2.5D Sticker Album (Matching Sketch 2!)
  */
 class StickerWardrobeActivity : KidsActivity() {
+    override val dockMain = listOf("Dán hình kể chuyện")
+
 
     private lateinit var rootLayout: LinearLayout
     private lateinit var container: LinearLayout

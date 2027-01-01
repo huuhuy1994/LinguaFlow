@@ -1,5 +1,8 @@
 package com.linguaflow.app.ui.visual
 
+import com.linguaflow.app.ui.theme.GlassThemeEngine
+import com.linguaflow.app.ui.theme.LiquidStyle
+import com.linguaflow.app.ui.theme.ToyCardDrawable
 import com.linguaflow.app.ui.theme.KidsFonts
 import android.content.Context
 import android.graphics.*
@@ -36,6 +39,11 @@ class KidsUiIconView @JvmOverloads constructor(
         typeface = KidsFonts.bold(context)
     }
 
+    private val orb = android.graphics.RectF()
+
+    /** Đổi màu nét vẽ, bỏ hòn bi phía sau. */
+    fun recolor(color: Int) { glyphColor = color; drawBadgeCircle = false; invalidate() }
+
     fun setIcon(name: String, badgeBg: Int = Color.parseColor("#3B82F6"), fgColor: Int = Color.WHITE, showBadge: Boolean = true) {
         iconName = name.lowercase()
         badgeBgColor = badgeBg
@@ -51,18 +59,24 @@ class KidsUiIconView @JvmOverloads constructor(
         val cx = w / 2f; val cy = h / 2f
         val size = min(w, h)
 
+        val dark = GlassThemeEngine.isDarkEffective(context)
+        // Hòn bi kính trong, biểu tượng mang màu riêng của nó
+        val ink = if (!drawBadgeCircle) glyphColor else when {
+            iconName == "back" || iconName == "close" || iconName == "lock" -> Color.parseColor(if (dark) "#F7F9FF" else "#1B2B52")
+            dark -> LiquidStyle.mix(badgeBgColor or (0xFF shl 24), Color.WHITE, 0.48f)
+            Color.luminance(badgeBgColor) > 0.30f -> LiquidStyle.mix(badgeBgColor or (0xFF shl 24), Color.BLACK, 0.26f)
+            else -> badgeBgColor or (0xFF shl 24)
+        }
         if (drawBadgeCircle) {
-            val br = size * 0.48f
-            fill.color = badgeBgColor
-            canvas.drawCircle(cx, cy, br, fill)
-            // Soft glossy top crescent on badge
-            fill.color = Color.argb(55, 255, 255, 255)
-            canvas.drawOval(cx - br * 0.65f, cy - br * 0.85f, cx + br * 0.65f, cy - br * 0.15f, fill)
+            val br = size * 0.49f
+            orb.set(cx - br, cy - br, cx + br, cy + br)
+            ToyCardDrawable.lens(canvas, this, orb, br, resources.displayMetrics.density, dark)
         }
 
+        val hole = Color.parseColor(if (dark) "#31457F" else "#F4F9FF")
         val r = if (drawBadgeCircle) size * 0.27f else size * 0.40f
-        fill.color = glyphColor
-        stroke.color = glyphColor
+        fill.color = ink
+        stroke.color = ink
         stroke.strokeWidth = maxOf(2.4f, r * 0.24f)
 
         when (iconName) {
@@ -82,8 +96,8 @@ class KidsUiIconView @JvmOverloads constructor(
             }
             "turtle" -> {
                 // Cute friendly slow turtle!
-                val shellC = if (drawBadgeCircle) Color.parseColor("#FEF08A") else Color.parseColor("#16A34A")
-                val bodyC = if (drawBadgeCircle) Color.WHITE else Color.parseColor("#4ADE80")
+                val shellC = if (drawBadgeCircle) ink else Color.parseColor("#16A34A")
+                val bodyC = if (drawBadgeCircle) LiquidStyle.mix(ink, Color.WHITE, 0.35f) else Color.parseColor("#4ADE80")
                 fill.color = bodyC
                 canvas.drawCircle(cx + r * 0.72f, cy + r * 0.05f, r * 0.34f, fill)
                 canvas.drawCircle(cx - r * 0.42f, cy + r * 0.56f, r * 0.20f, fill)
@@ -110,7 +124,7 @@ class KidsUiIconView @JvmOverloads constructor(
                     lineTo(cx + r * 0.62f, cy + r * 0.78f); lineTo(cx - r * 0.62f, cy + r * 0.78f); lineTo(cx - r * 0.62f, cy - r * 0.06f)
                     lineTo(cx - r * 0.88f, cy - r * 0.06f); close()
                 }, fill)
-                fill.color = if (drawBadgeCircle) badgeBgColor else Color.WHITE
+                fill.color = if (drawBadgeCircle) hole else Color.WHITE
                 canvas.drawRoundRect(cx - r * 0.22f, cy + r * 0.20f, cx + r * 0.22f, cy + r * 0.78f, r * 0.14f, r * 0.14f, fill)
             }
             "map" -> {
@@ -123,7 +137,7 @@ class KidsUiIconView @JvmOverloads constructor(
             }
             "play", "gamepad" -> {
                 canvas.drawRoundRect(cx - r * 0.88f, cy - r * 0.48f, cx + r * 0.88f, cy + r * 0.52f, r * 0.48f, r * 0.48f, fill)
-                fill.color = if (drawBadgeCircle) badgeBgColor else Color.WHITE
+                fill.color = if (drawBadgeCircle) hole else Color.WHITE
                 canvas.drawRect(cx - r * 0.54f, cy - r * 0.08f, cx - r * 0.18f, cy + r * 0.10f, fill)
                 canvas.drawRect(cx - r * 0.44f, cy - r * 0.20f, cx - r * 0.28f, cy + r * 0.22f, fill)
                 canvas.drawCircle(cx + r * 0.34f, cy - r * 0.12f, r * 0.12f, fill)
@@ -160,7 +174,7 @@ class KidsUiIconView @JvmOverloads constructor(
                 canvas.drawRoundRect(cx - r * 0.74f, cy - r * 0.52f, cx + r * 0.74f, cy + r * 0.58f, r * 0.32f, r * 0.32f, fill)
                 canvas.drawLine(cx, cy - r * 0.52f, cx, cy - r * 0.86f, stroke)
                 canvas.drawCircle(cx, cy - r * 0.88f, r * 0.14f, fill)
-                fill.color = if (drawBadgeCircle) badgeBgColor else Color.parseColor("#0F172A")
+                fill.color = if (drawBadgeCircle) hole else Color.parseColor("#0F172A")
                 canvas.drawCircle(cx - r * 0.26f, cy - r * 0.04f, r * 0.14f, fill)
                 canvas.drawCircle(cx + r * 0.26f, cy - r * 0.04f, r * 0.14f, fill)
             }
@@ -202,7 +216,7 @@ class KidsUiIconView @JvmOverloads constructor(
             "lock" -> {
                 canvas.drawArc(cx - r * 0.46f, cy - r * 0.84f, cx + r * 0.46f, cy + r * 0.04f, 180f, 180f, false, stroke)
                 canvas.drawRoundRect(cx - r * 0.68f, cy - r * 0.18f, cx + r * 0.68f, cy + r * 0.78f, r * 0.22f, r * 0.22f, fill)
-                fill.color = if (drawBadgeCircle) badgeBgColor else Color.WHITE
+                fill.color = if (drawBadgeCircle) hole else Color.WHITE
                 canvas.drawCircle(cx, cy + r * 0.28f, r * 0.16f, fill)
             }
             "settings" -> {

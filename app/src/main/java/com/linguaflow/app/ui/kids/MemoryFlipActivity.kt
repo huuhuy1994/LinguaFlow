@@ -28,6 +28,9 @@ import com.linguaflow.app.ui.visual.KidsUiIconView
 import com.linguaflow.app.ui.visual.SmartVisualCardView
 
 class MemoryFlipActivity : KidsActivity() {
+    override val dockMain = listOf("Chơi lại")
+    override val dockSide = listOf("Bài khác")
+
 
     private data class Tile(val id: Int, val item: VocabItem, val showWord: Boolean, var faceUp: Boolean = false, var matched: Boolean = false)
 

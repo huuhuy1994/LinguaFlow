@@ -77,20 +77,20 @@ object GlassThemeEngine {
             Palette(
                 isDark = true,
                 isAcrylicFallback = acrylic,
-                bgStart = Color.parseColor("#0A1219"),
-                bgMid = Color.parseColor("#12262E"),
-                bgEnd = Color.parseColor("#0B121B"),
-                cardTop = Color.parseColor("#1E363C"),
-                cardBottom = Color.parseColor("#122A30"),
-                rimTopLeft = Color.parseColor("#5EEAD4"),
-                rimBottomRight = Color.parseColor("#0E1B22"),
-                textPrimary = Color.parseColor("#F8FAFC"),
-                textSecondary = Color.parseColor("#9DB0C4"),
-                accentStart = Color.parseColor("#1ED396"),
-                accentEnd = Color.parseColor("#0E9F6E"),
-                successColor = Color.parseColor("#1ED396"),
-                dangerColor = Color.parseColor("#F05252"),
-                warnColor = Color.parseColor("#F59E0B")
+                bgStart = Color.parseColor("#18235A"),
+                bgMid = Color.parseColor("#1D2C63"),
+                bgEnd = Color.parseColor("#22386B"),
+                cardTop = Color.parseColor("#31457F"),
+                cardBottom = Color.parseColor("#22315F"),
+                rimTopLeft = Color.parseColor("#9DB8FF"),
+                rimBottomRight = Color.parseColor("#1A2754"),
+                textPrimary = Color.parseColor("#F7F9FF"),
+                textSecondary = Color.parseColor("#C3CFEC"),
+                accentStart = Color.parseColor("#9CBBFF"),
+                accentEnd = Color.parseColor("#3F78F0"),
+                successColor = Color.parseColor("#5FE3A1"),
+                dangerColor = Color.parseColor("#FF8A95"),
+                warnColor = Color.parseColor("#FFC061")
             )
         } else {
             val (bg1, bg2, bg3, acc1, acc2) = when (ProfileManager.glassPreset) {
@@ -118,7 +118,12 @@ object GlassThemeEngine {
         }
     }
 
-    fun candyPalette(index: Int, isDark: Boolean): CandyTilePalette {
+    /** Màu của từng ô. Chữ luôn là một màu mực chung cho dễ đọc; màu riêng chỉ dùng cho huy hiệu. */
+    fun candyPalette(index: Int, isDark: Boolean): CandyTilePalette = tint(index, isDark).copy(
+        titleInk = Color.parseColor(if (isDark) "#F7F9FF" else "#1B2B52"), subInk = Color.parseColor(if (isDark) "#C3CFEC" else "#4D618B")
+    )
+
+    private fun tint(index: Int, isDark: Boolean): CandyTilePalette {
         val idx = ((index % 8) + 8) % 8
         if (isDark) {
             return when (idx) {
@@ -144,30 +149,23 @@ object GlassThemeEngine {
         }
     }
 
-    fun auroraBackground(palette: Palette): Drawable = GradientDrawable(
-        GradientDrawable.Orientation.TOP_BOTTOM, intArrayOf(palette.bgStart, palette.bgMid, palette.bgEnd)
-    )
+    fun auroraBackground(palette: Palette): Drawable = SkyDrawable(palette.isDark)
 
     /** Mặt hộp thoại: cùng viền kính, nhưng gần đặc. */
-    fun dialogCard(palette: Palette, density: Float): Drawable = glassCard(palette, density, 34f, solid = true)
+    fun dialogCard(palette: Palette, density: Float): Drawable = glassCard(palette, density, 34f)
 
-    fun glassCard(palette: Palette, density: Float, cornerDp: Float = 22f, solid: Boolean = false): Drawable {
-        val lip = if (palette.isDark) Color.parseColor("#0A1219") else Color.parseColor("#C8DCF7")
-        val border = if (palette.isDark) Color.parseColor("#2DD4BF") else Color.parseColor("#DCE9FA")
-        return ToyCardDrawable(
-            faceTop = palette.cardTop,
-            faceBottom = palette.cardBottom,
-            lipColor = lip,
-            borderColor = border,
-            cornerRadiusPx = cornerDp * density,
-            depthPx = 5.0f * density,
-            strokePx = 1.5f * density,
-            solid = solid
-        )
-    }
+    fun glassCard(palette: Palette, density: Float, cornerDp: Float = 22f, solid: Boolean = false): Drawable =
+        ToyCardDrawable(palette.cardTop, palette.cardBottom, (cornerDp + 4f) * density, density, solid, ToyCardDrawable.Kind.PLAIN)
 
-    /** Thanh tiêu đề: viên kính dài, cùng dáng với dock. */
-    fun topBar(palette: Palette, density: Float): Drawable = glassCard(palette, density, 40f)
+    /** Giọt kính trong, đánh dấu mục đang chọn. */
+    fun lens(palette: Palette, density: Float, cornerDp: Float = 24f): Drawable =
+        ToyCardDrawable(palette.cardTop, palette.cardBottom, cornerDp * density, density, kind = ToyCardDrawable.Kind.LENS)
+
+    /** Chữ trên giọt kính. */
+    fun lensInk(palette: Palette): Int = if (palette.isDark) palette.accentStart else Color.parseColor("#1D55D6")
+
+    /** Tiêu đề đặt thẳng trên nền trời, không có khung. */
+    fun topBar(@Suppress("UNUSED_PARAMETER") palette: Palette, @Suppress("UNUSED_PARAMETER") density: Float): Drawable = android.graphics.drawable.ColorDrawable(Color.TRANSPARENT)
 
     /** Viên màu mờ đặt trong một mặt kính khác, không vẽ thêm viền để không thành hộp trong hộp. */
     fun softPill(index: Int, palette: Palette, density: Float): Drawable = GradientDrawable().apply {
@@ -181,70 +179,20 @@ object GlassThemeEngine {
     fun liquidStyle(palette: Palette): LiquidStyle =
         LiquidStyle.of(palette.isDark, if (palette.isDark) palette.accentStart else palette.accentEnd, palette.textPrimary, Color.parseColor(if (palette.isDark) "#2A5560" else "#BFDBFE"))
 
-    fun candyCard(index: Int, palette: Palette, density: Float, cornerDp: Float = 20f, solid: Boolean = false): Drawable {
-        val c = candyPalette(index, palette.isDark)
-        return ToyCardDrawable(
-            faceTop = c.fillTop,
-            faceBottom = c.fillBottom,
-            lipColor = c.lip,
-            borderColor = c.border,
-            cornerRadiusPx = cornerDp * density,
-            depthPx = 6.0f * density,
-            strokePx = 1.6f * density,
-            solid = solid
-        )
-    }
+    fun candyCard(@Suppress("UNUSED_PARAMETER") index: Int, palette: Palette, density: Float, cornerDp: Float = 20f, solid: Boolean = false): Drawable =
+        glassCard(palette, density, cornerDp, solid)
 
-    fun accentButton(@Suppress("UNUSED_PARAMETER") palette: Palette, density: Float, cornerDp: Float = 16f): Drawable = ToyCardDrawable(
-        faceTop = Color.parseColor("#4A9DF5"),
-        faceBottom = Color.parseColor("#2563EB"),
-        lipColor = Color.parseColor("#1D4ED8"),
-        borderColor = Color.parseColor("#60A5FA"),
-        cornerRadiusPx = cornerDp * density,
-        depthPx = 6.0f * density,
-        strokePx = 1.4f * density
-    )
+    fun accentButton(@Suppress("UNUSED_PARAMETER") palette: Palette, density: Float, cornerDp: Float = 16f): Drawable = ToyCardDrawable(Color.parseColor("#4583F5"), Color.parseColor("#1E50D2"), (cornerDp + 4f) * density, density, kind = ToyCardDrawable.Kind.ACCENT)
 
-    fun greenButton(density: Float, cornerDp: Float = 18f): Drawable = ToyCardDrawable(
-        faceTop = Color.parseColor("#2FBF71"),
-        faceBottom = Color.parseColor("#12934B"),
-        lipColor = Color.parseColor("#0C7038"),
-        borderColor = Color.parseColor("#86EFAC"),
-        cornerRadiusPx = cornerDp * density,
-        depthPx = 6.0f * density,
-        strokePx = 1.4f * density
-    )
+    fun greenButton(density: Float, cornerDp: Float = 18f): Drawable = ToyCardDrawable(Color.parseColor("#22A657"), Color.parseColor("#0B7A35"), (cornerDp + 4f) * density, density)
 
-    fun warmButton(density: Float, cornerDp: Float = 16f): Drawable = ToyCardDrawable(
-        faceTop = Color.parseColor("#FB8B2E"),
-        faceBottom = Color.parseColor("#DB5206"),
-        lipColor = Color.parseColor("#A83C04"),
-        borderColor = Color.parseColor("#FDE68A"),
-        cornerRadiusPx = cornerDp * density,
-        depthPx = 6.0f * density,
-        strokePx = 1.4f * density
-    )
+    fun warmButton(density: Float, cornerDp: Float = 16f): Drawable = ToyCardDrawable(Color.parseColor("#F0812A"), Color.parseColor("#C44A05"), (cornerDp + 4f) * density, density)
 
-    fun pinkButton(density: Float, cornerDp: Float = 16f): Drawable = ToyCardDrawable(
-        faceTop = Color.parseColor("#F472B6"),
-        faceBottom = Color.parseColor("#DB2777"),
-        lipColor = Color.parseColor("#BE185D"),
-        borderColor = Color.parseColor("#FBCFE8"),
-        cornerRadiusPx = cornerDp * density,
-        depthPx = 6.0f * density,
-        strokePx = 1.4f * density
-    )
+    fun pinkButton(density: Float, cornerDp: Float = 16f): Drawable = ToyCardDrawable(Color.parseColor("#E0589F"), Color.parseColor("#B81F68"), (cornerDp + 4f) * density, density)
 
     /** Thẻ màu tùy chọn (dùng để tô nhẹ đáp án bé chọn nhầm). */
-    fun softCard(top: String, bottom: String, lip: String, density: Float, cornerDp: Float): Drawable = ToyCardDrawable(
-        faceTop = Color.parseColor(top),
-        faceBottom = Color.parseColor(bottom),
-        lipColor = Color.parseColor(lip),
-        borderColor = Color.parseColor(lip),
-        cornerRadiusPx = cornerDp * density,
-        depthPx = 6.0f * density,
-        strokePx = 1.4f * density
-    )
+    fun softCard(top: String, bottom: String, @Suppress("UNUSED_PARAMETER") lip: String, density: Float, cornerDp: Float): Drawable =
+        ToyCardDrawable(Color.parseColor(top), Color.parseColor(bottom), (cornerDp + 4f) * density, density)
 
     fun chipBg(palette: Palette, selected: Boolean, density: Float): Drawable =
         if (selected) accentButton(palette, density, 30f) else glassCard(palette, density, 30f)

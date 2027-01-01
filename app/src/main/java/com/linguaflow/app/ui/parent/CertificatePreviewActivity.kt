@@ -23,6 +23,8 @@ import com.linguaflow.app.ui.visual.KidsUiIconView
  * Shows the child's personalized golden storybook certificate live on screen with 1-tap Share/Save.
  */
 class CertificatePreviewActivity : KidsActivity() {
+    override val dockMain = listOf("Gửi bằng khen")
+
 
     private var previewBitmap: Bitmap? = null
     private val density get() = resources.displayMetrics.density
@@ -69,7 +71,7 @@ class CertificatePreviewActivity : KidsActivity() {
         container.addView(iv)
 
         container.addView(TextView(this).apply {
-            text = "Lưu & Chia sẻ Bằng Khen ✨"
+            text = "Gửi bằng khen"
             textSize = 17.5f; kidsBold(); gravity = Gravity.CENTER; setTextColor(Color.WHITE)
             background = GlassThemeEngine.greenButton(density, 20f)
             setPadding(dp(18), dp(15), dp(18), dp(18))

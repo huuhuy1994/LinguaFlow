@@ -14,6 +14,9 @@ import android.widget.ScrollView
 import android.widget.TextView
 import com.linguaflow.app.core.audio.GlassSoundSynth
 import com.linguaflow.app.ui.theme.GlassThemeEngine
+import com.linguaflow.app.ui.theme.LiquidBehind
+import com.linguaflow.app.ui.theme.LiquidScene
+import com.linguaflow.app.ui.theme.SkyDrawable
 import com.linguaflow.app.ui.theme.GlassTouchHelper
 import com.linguaflow.app.ui.visual.KidsUiIconView
 
@@ -26,6 +29,11 @@ object StorybookDialog {
     internal fun canShow(context: Context): Boolean {
         val a = context as? Activity ?: return true
         return !a.isFinishing && !a.isDestroyed
+    }
+
+    /** Hộp thoại là một tấm kính, bẻ cong nền trời của chính nó. */
+    internal fun glass(card: View, dark: Boolean) {
+        LiquidScene.attach(card, SkyDrawable(dark), paintBackground = false)
     }
 
     fun showListPicker(
@@ -110,6 +118,7 @@ object StorybookDialog {
             setOnClickListener { dialog.dismiss() }
         })
         card.addView(btnRow)
+        glass(card, palette.isDark)
         dialog.setContentView(card)
         dialog.show()
         fixWidth(dialog)
@@ -189,6 +198,7 @@ object StorybookDialog {
             setOnClickListener { dialog.dismiss(); onPrimary() }
         })
         card.addView(btnRow)
+        glass(card, palette.isDark)
         dialog.setContentView(card)
         dialog.show()
         fixWidth(dialog)
@@ -200,6 +210,8 @@ object StorybookDialog {
      * mà không đo lại chiều cao, nên dòng cuối của tiêu đề dài bị cắt mất.
      */
     internal fun fixWidth(dialog: Dialog) {
+        dialog.window?.setDimAmount(0.22f)
+        LiquidBehind.blur(dialog, 18f)
         val m = dialog.context.resources.displayMetrics
         val width = minOf(m.widthPixels - (32 * m.density).toInt(), (400 * m.density).toInt())
         dialog.window?.setLayout(width, android.view.WindowManager.LayoutParams.WRAP_CONTENT)

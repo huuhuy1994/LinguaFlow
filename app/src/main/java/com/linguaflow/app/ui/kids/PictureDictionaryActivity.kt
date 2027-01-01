@@ -39,6 +39,9 @@ import com.linguaflow.app.ui.visual.SmartVisualCardView
  * Không cần gõ chữ, nên bé chưa biết đọc vẫn dùng được.
  */
 class PictureDictionaryActivity : KidsActivity() {
+    override val dockMain = listOf("Đố bé!", "Nghe lại")
+    override val dockSide = listOf("Đọc chậm")
+
 
     private lateinit var speech: NativeSpeechEngine
     private lateinit var ui: KidsUi

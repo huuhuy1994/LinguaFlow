@@ -62,6 +62,8 @@ class RobotMascotView @JvmOverloads constructor(
         strokeJoin = Paint.Join.ROUND
     }
     private val srcRect = Rect()
+    private val seen = Rect()
+    private var lastTick = 0L
     private val dstRect = RectF()
     private val pedRect = RectF()
 
@@ -73,6 +75,9 @@ class RobotMascotView @JvmOverloads constructor(
         repeatCount = ValueAnimator.INFINITE
         interpolator = LinearInterpolator()
         addUpdateListener {
+            val now = android.os.SystemClock.uptimeMillis()
+            if (now - lastTick < 32L || !getGlobalVisibleRect(seen)) return@addUpdateListener
+            lastTick = now
             animPhase = it.animatedValue as Float
             invalidate()
         }

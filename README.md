@@ -16,7 +16,7 @@ Khóa ký nằm trong secret `KHOA_KY` (Settings > Secrets and variables > Actio
 
 ## Mới trong 10.0
 
-- Giao diện theo dock kính lỏng: thanh chọn bằng giọt kính, trang Chơi chia ba nhóm, Cài đặt và Góc phụ huynh dạng lưới ô.
+- Giao diện kính lỏng giữa trời và mây: thẻ kính nhìn xuyên xuống nền trời, nút chính nằm ở thanh kính dưới đáy, Cài đặt và Góc phụ huynh gọn thành từng dòng.
 - Tự cập nhật trong nền, thay cho nút kiểm tra và cài đè trước đây.
 
 ## Mới trong 9.7.0

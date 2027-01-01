@@ -7,7 +7,9 @@ import android.os.Bundle
 import android.view.View
 import android.widget.ScrollView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
 import com.linguaflow.app.R
 
 /**
@@ -16,6 +18,12 @@ import com.linguaflow.app.R
  * - Cỡ chữ hệ thống quá lớn được giới hạn lại để nút không bị tràn chữ; máy tính bảng thì phóng chữ to theo hình.
  */
 abstract class KidsActivity : AppCompatActivity() {
+
+    /** Tên các nút được đưa xuống thanh nút ở đáy, tên đứng trước được ưu tiên. */
+    protected open val dockMain: List<String> = emptyList()
+    protected open val dockSide: List<String> = emptyList()
+    /** Trang của phụ huynh: việc chính luôn là về màn hình của bé. */
+    protected open val dockHome: Boolean = false
 
     override fun attachBaseContext(newBase: Context) {
         val current = newBase.resources.configuration
@@ -48,6 +56,23 @@ abstract class KidsActivity : AppCompatActivity() {
         val scroll = findViewById<View>(R.id.shell_container)?.parent as? ScrollView ?: return
         val side = KidsUi(this).sidePadding(12, 720)
         scroll.setPadding(side, scroll.paddingTop, side, scroll.paddingBottom)
+        findViewById<android.widget.TextView>(R.id.shell_title)?.textSize = 23f
+        val frame = findViewById<android.widget.FrameLayout>(R.id.shell_frame) ?: return
+        // Nội dung chạy tới tận mép dưới màn hình, phần cử chỉ chỉ cộng vào lề đáy; bàn phím mở thì vẫn đẩy trang lên
+        findViewById<View>(R.id.shell_root)?.let { root ->
+            root.fitsSystemWindows = false
+            var given = 0
+            ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+                val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+                val keys = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom
+                v.setPadding(bars.left, bars.top, bars.right, keys)
+                val low = if (keys > 0) 0 else bars.bottom
+                scroll.setPadding(scroll.paddingLeft, scroll.paddingTop, scroll.paddingRight, scroll.paddingBottom - given + low)
+                given = low
+                insets
+            }
+        }
+        if (dockMain.isNotEmpty() || dockHome) ActionDock(this, frame, findViewById(R.id.shell_container), dockMain, dockSide, dockHome) { findViewById<View>(R.id.shell_btn_back)?.performClick() }
     }
 
     private companion object {

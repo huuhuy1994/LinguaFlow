@@ -1,5 +1,7 @@
 package com.linguaflow.app.ui.visual
 
+import com.linguaflow.app.ui.theme.LiquidScene
+import com.linguaflow.app.ui.theme.SkyDrawable
 import android.content.Context
 import android.graphics.*
 import android.util.AttributeSet
@@ -30,13 +32,45 @@ class ScenicBackdropView @JvmOverloads constructor(
         scenicKey = key
         cornerDp = cornerRadiusDp
         darkVeil = isDark
+        sky = if (key == "bg_home_sky" && cornerRadiusDp == 0f) SkyDrawable(isDark).also { it.setBounds(0, 0, width, height) } else null
+        // Nền cả màn hình thì kính bên trên bẻ cong chính nền này
+        if (cornerRadiusDp == 0f && id != NO_ID) {
+            val look = key to isDark
+            if (sceneOf != look) {
+                sceneOf = look
+                val d = sky?.let { SkyDrawable(isDark) } ?: Painted()
+                if (LiquidScene.of(this) == null) LiquidScene.attach(this, d, paintBackground = false) else LiquidScene.swap(this, d)
+            }
+        }
         invalidate()
+    }
+
+    private var sky: SkyDrawable? = null
+    private var sceneOf: Pair<String, Boolean>? = null
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        sky?.setBounds(0, 0, w, h)
+    }
+
+    /** Tranh nền dưới dạng drawable, để dựng ảnh cho kính. */
+    private inner class Painted : android.graphics.drawable.Drawable() {
+        override fun draw(canvas: Canvas) { paintArt(canvas, bounds.width().toFloat(), bounds.height().toFloat()) }
+        override fun setAlpha(alpha: Int) = Unit
+        override fun setColorFilter(f: ColorFilter?) = Unit
+        @Deprecated("Deprecated in Java")
+        override fun getOpacity(): Int = PixelFormat.OPAQUE
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         val w = width.toFloat(); val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
+        sky?.let { it.draw(canvas); return }
+        paintArt(canvas, w, h)
+    }
+
+    private fun paintArt(canvas: Canvas, w: Float, h: Float) {
         val d = resources.displayMetrics.density
         val r = cornerDp * d
         rect.set(0f, 0f, w, h)
