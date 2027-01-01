@@ -26,8 +26,7 @@ object GlassThemeEngine {
         val accentEnd: Int,
         val successColor: Int,
         val dangerColor: Int,
-        val warnColor: Int,
-        val navBarBg: Int
+        val warnColor: Int
     )
 
     data class CandyTilePalette(
@@ -91,8 +90,7 @@ object GlassThemeEngine {
                 accentEnd = Color.parseColor("#0E9F6E"),
                 successColor = Color.parseColor("#1ED396"),
                 dangerColor = Color.parseColor("#F05252"),
-                warnColor = Color.parseColor("#F59E0B"),
-                navBarBg = Color.parseColor("#122A30")
+                warnColor = Color.parseColor("#F59E0B")
             )
         } else {
             val (bg1, bg2, bg3, acc1, acc2) = when (ProfileManager.glassPreset) {
@@ -115,8 +113,7 @@ object GlassThemeEngine {
                 accentEnd = acc2,
                 successColor = Color.parseColor("#16A34A"),
                 dangerColor = Color.parseColor("#E11D48"),
-                warnColor = Color.parseColor("#EA580C"),
-                navBarBg = Color.WHITE
+                warnColor = Color.parseColor("#EA580C")
             )
         }
     }

@@ -1,5 +1,12 @@
 package com.linguaflow.app.ui.main
 
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import com.linguaflow.app.ui.theme.KidsFonts
+import com.linguaflow.app.ui.theme.LiquidBackdrop
+import com.linguaflow.app.ui.theme.LiquidDockView
+import com.linguaflow.app.ui.theme.LiquidStyle
+import com.linguaflow.app.ui.visual.KidsIconDrawable
 import com.linguaflow.app.core.profile.displayName
 import com.linguaflow.app.ui.common.KidsNotice
 import com.linguaflow.app.ui.theme.kidsBold
@@ -74,7 +81,7 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
     private var lastObservedStars = -1
     private lateinit var topBar: LinearLayout
     private lateinit var contentContainer: LinearLayout
-    private lateinit var bottomNav: LinearLayout
+    private lateinit var dock: LiquidDockView
     private lateinit var btnProfilePill: TextView
     private lateinit var starsPillBox: LinearLayout
     private lateinit var ivStarBadge: KidsUiIconView
@@ -82,11 +89,8 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
     private lateinit var tvStarsPill: TextView
     private lateinit var btnParentLock: KidsUiIconView
 
-    private val tabContainers = mutableListOf<LinearLayout>()
-    private val tabIcons = mutableListOf<KidsUiIconView>()
-    private val tabLabels = mutableListOf<TextView>()
-
     private var currentTab = 0 // 0=Học, 1=Chơi, 2=Lingua
+    private var dockDark: Boolean? = null
     private var linguaTopicIdx = 0
     private var linguaTurnIdx = 0
     private var homeMascotView: RobotMascotView? = null
@@ -118,6 +122,7 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
             }
         }
 
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         setContentView(R.layout.activity_main)
         skyBgView = findViewById(R.id.storybook_sky_bg)
         starFlightOverlay = findViewById(R.id.star_flight_overlay)
@@ -125,8 +130,8 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
         topBar = findViewById(R.id.top_bar)
         contentContainer = findViewById(R.id.tab_content_container)
         scrollView = findViewById(R.id.main_scroll)
-        ui.sidePadding().let { side -> scrollView.setPadding(side, dp(4), side, dp(18)) }
-        bottomNav = findViewById(R.id.bottom_nav)
+        dock = findViewById(R.id.bottom_dock)
+        setupDock()
         btnProfilePill = findViewById(R.id.btn_profile_pill)
         starsPillBox = findViewById(R.id.stars_pill_box)
         ivStarBadge = findViewById(R.id.iv_star_badge)
@@ -134,16 +139,7 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
         tvStarsPill = findViewById(R.id.tv_stars_pill)
         btnParentLock = findViewById(R.id.btn_parent_lock)
 
-        tabContainers.addAll(listOf(findViewById(R.id.tab_learn), findViewById(R.id.tab_play), findViewById(R.id.tab_lingua)))
-        tabIcons.addAll(listOf(findViewById(R.id.tab_learn_icon), findViewById(R.id.tab_play_icon), findViewById(R.id.tab_lingua_icon)))
-        tabLabels.addAll(listOf(findViewById(R.id.tab_learn_label), findViewById(R.id.tab_play_label), findViewById(R.id.tab_lingua_label)))
-
-        (tabLabels + listOf(btnProfilePill, tvStreakPill, tvStarsPill)).forEach { it.kidsBold() }
-        tabContainers.forEachIndexed { idx, box ->
-            GlassTouchHelper.attachSpring(box)
-            box.contentDescription = TAB_NAMES[idx]
-            box.setOnClickListener { selectTab(idx) }
-        }
+        listOf(btnProfilePill, tvStreakPill, tvStarsPill).forEach { it.kidsBold() }
 
         // Tapping profile pill lets parents switch profiles safely via Parent Gate
         btnProfilePill.setOnClickListener {
@@ -178,6 +174,29 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
         }
         renderAll()
         try { WordOfDayWidgetProvider.refreshAll(this) } catch (_: Throwable) {} // Máy không hỗ trợ tiện ích màn hình chính
+    }
+
+    /** Dock nổi trên nội dung; trang cuộn chừa đủ chỗ để ô cuối không bị dock che. */
+    private fun setupDock() {
+        dock.source = findViewById<LiquidBackdrop>(R.id.main_backdrop)
+        dock.iconSizePx = 36f * density
+        dock.labelSizePx = 15.5f * resources.displayMetrics.scaledDensity
+        dock.labelTypeface = KidsFonts.bold(this)
+        dock.onSelect = ::selectTab
+        dock.onReselect = ::selectTab
+        val maxWidth = dp(520)
+        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.main_frame)) { _, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            rootLayout.setPadding(bars.left, bars.top, bars.right, 0)
+            val side = ui.sidePadding()
+            scrollView.setPadding(side, dp(4), side, bars.bottom + dp(78 + 12 + 16))
+            (dock.layoutParams as FrameLayout.LayoutParams).apply {
+                bottomMargin = bars.bottom + dp(if (bars.bottom > 0) 6 else 12)
+                if (resources.displayMetrics.widthPixels > maxWidth) width = maxWidth
+                dock.layoutParams = this
+            }
+            insets
+        }
     }
 
     private fun selectTab(idx: Int) {
@@ -237,7 +256,6 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
         skyBgView.setDarkMode(palette.isDark)
         rootLayout.setBackgroundColor(Color.TRANSPARENT)
         topBar.setBackgroundColor(Color.TRANSPARENT)
-        bottomNav.setBackgroundColor(palette.navBarBg)
 
         btnProfilePill.text = "${p.avatarEmoji} ${p.displayName}"
         btnProfilePill.setTextColor(palette.textPrimary)
@@ -278,24 +296,19 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
         // 3 Focused Bottom Tabs (Học · Chơi · Lingua)
         val navIconNames = listOf("book", "play", "ai_robot")
         val navColors = listOf("#3B82F6", "#F59E0B", "#8B5CF6")
-        val navTexts = TAB_NAMES
-        val navPastelIdx = listOf(0, 2, 4)
-
-        tabContainers.forEachIndexed { idx, box ->
-            val sel = idx == currentTab
-            val badgeCol = Color.parseColor(navColors[idx])
-            box.background = if (sel) GlassThemeEngine.candyCard(navPastelIdx[idx], palette, density, 18f) else null
-            tabIcons[idx].setIcon(
-                navIconNames[idx],
-                badgeBg = if (sel) badgeCol else Color.parseColor(if (palette.isDark) "#334155" else "#E2E8F0"),
-                fgColor = if (sel) Color.WHITE else Color.parseColor(if (palette.isDark) "#CBD5E1" else "#64748B"),
-                showBadge = true
-            )
-            tabLabels[idx].text = navTexts[idx]
-            tabLabels[idx].setTextColor(
-                if (sel) GlassThemeEngine.candyPalette(navPastelIdx[idx], palette.isDark).titleInk else palette.textSecondary
-            )
-        }
+        val quietBadge = Color.parseColor(if (palette.isDark) "#4A5A6E" else "#8A9BB5")
+        dock.setStyle(LiquidStyle.of(palette.isDark, palette.accentStart, palette.textPrimary, Color.parseColor(if (palette.isDark) "#2A5560" else "#BFDBFE")))
+        if (dockDark != palette.isDark) {
+            dockDark = palette.isDark
+            dock.setTabs(TAB_NAMES.mapIndexed { i, name ->
+                LiquidDockView.Tab(
+                    name,
+                    KidsIconDrawable(this, navIconNames[i], quietBadge, Color.WHITE),
+                    KidsIconDrawable(this, navIconNames[i], Color.parseColor(navColors[i]), Color.WHITE),
+                    Color.parseColor((if (palette.isDark) NAV_INK_DARK else NAV_INK)[i])
+                )
+            }, currentTab)
+        } else dock.select(currentTab)
 
         contentContainer.removeAllViews()
         contentContainer.clipChildren = false
@@ -956,5 +969,9 @@ class MainActivity : KidsActivity(), ScreenTimeTracker.Host {
 
     private companion object {
         val TAB_NAMES = listOf("Học", "Chơi", "Lingua")
+
+        /** Màu chữ của mục đang chọn, đủ đậm trên nền kính sáng và đủ sáng trên nền kính tối. */
+        val NAV_INK = listOf("#1D4ED8", "#B45309", "#6D28D9")
+        val NAV_INK_DARK = listOf("#7DB8FF", "#FFC663", "#C4B1FF")
     }
 }

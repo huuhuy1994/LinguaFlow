@@ -1,8 +1,20 @@
 package com.linguaflow.app.ui.theme
 
-import android.graphics.*
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.ColorFilter
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.PixelFormat
+import android.graphics.Rect
+import android.graphics.RectF
+import android.graphics.Shader
 import android.graphics.drawable.Drawable
 
+/**
+ * Khối kính đồ chơi: mặt kính trong có màu, viền bắt sáng chéo như dock, và gờ dày bên dưới để bé thấy đây là nút bấm được.
+ */
 class ToyCardDrawable(
     private val faceTop: Int,
     private val faceBottom: Int,
@@ -13,64 +25,68 @@ class ToyCardDrawable(
     private val strokePx: Float
 ) : Drawable() {
 
-    private val shadowRect = RectF()
-    private val lipRect = RectF()
-    private val faceRect = RectF()
-    private val glossRect = RectF()
-    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = strokePx
+    private val face = RectF()
+    private val line = RectF()
+    private val lip = Path()
+    private val fill = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val lipPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val edge = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val rim = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private val glow = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
+    private var corner = 0f
+
+    /** Mặt trắng thì trong hơn để thấy nền trời; mặt đậm màu giữ gần đặc để chữ trắng vẫn rõ. */
+    private val pale = Color.luminance(faceBottom) > 0.72f
+
+    override fun onBoundsChange(b: Rect) {
+        val bh = b.height().toFloat()
+        if (b.isEmpty) { face.setEmpty(); return }
+        val inset = strokePx * 0.5f
+        val depth = depthPx.coerceAtMost(bh * 0.14f).coerceAtLeast(2f) * 0.8f
+        corner = cornerRadiusPx.coerceAtMost((bh - depth) * 0.5f)
+        face.set(b.left + inset, b.top + inset, b.right - inset, (b.bottom - depth - 1f).coerceAtLeast(b.top + inset + 2f))
+
+        val whole = Path().apply {
+            addRoundRect(RectF(face.left, face.top + depth, face.right, (b.bottom - 1.5f).coerceAtLeast(face.bottom)), corner, corner, Path.Direction.CW)
+        }
+        val front = Path().apply { addRoundRect(face, corner, corner, Path.Direction.CW) }
+        lip.rewind()
+        lip.op(whole, front, Path.Op.DIFFERENCE)
+        lipPaint.color = LiquidStyle.alpha(lipColor, if (pale) 0.78f else 0.92f)
+
+        val a = if (pale) 0.80f else 0.94f
+        fill.shader = LinearGradient(0f, face.top, 0f, face.bottom, LiquidStyle.alpha(faceTop, a), LiquidStyle.alpha(faceBottom, a), Shader.TileMode.CLAMP)
+        edge.color = LiquidStyle.alpha(borderColor, if (pale) 0.62f else 0.45f)
+        edge.strokeWidth = strokePx * 0.8f
+        val reach = minOf(face.width(), face.height() * 2.4f)
+        rim.strokeWidth = strokePx
+        rim.shader = LinearGradient(
+            face.left, face.top, face.left + reach, face.bottom,
+            intArrayOf(Color.argb(if (pale) 255 else 200, 255, 255, 255), Color.argb(if (pale) 60 else 24, 255, 255, 255), Color.argb(if (pale) 210 else 120, 255, 255, 255)),
+            floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.MIRROR
+        )
+        glow.color = Color.argb(if (pale) 34 else 15, 255, 255, 255)
     }
 
     override fun draw(canvas: Canvas) {
-        val b = bounds
-        val bw = b.width().toFloat()
-        val bh = b.height().toFloat()
-        if (bw <= 0f || bh <= 0f) return
-        val inset = strokePx * 0.5f
-
-        val effDepth = depthPx.coerceAtMost(bh * 0.16f).coerceAtLeast(2f)
-        val effCorner = cornerRadiusPx.coerceAtMost((bh - effDepth) * 0.48f)
-
-        shadowRect.set(b.left + inset + 1.5f, b.top + effDepth + 1.5f, b.right - inset - 1.5f, b.bottom.toFloat())
-        fillPaint.shader = null
-        fillPaint.color = Color.argb(30, 15, 23, 52)
-        canvas.drawRoundRect(shadowRect, effCorner, effCorner, fillPaint)
-
-        lipRect.set(b.left + inset, b.top + effDepth * 0.72f, b.right - inset, (b.bottom - 1.5f).coerceAtLeast(b.top + effDepth))
-        fillPaint.color = lipColor
-        canvas.drawRoundRect(lipRect, effCorner, effCorner, fillPaint)
-
-        faceRect.set(b.left + inset, b.top + inset, b.right - inset, (b.bottom - effDepth - 1f).coerceAtLeast(b.top + inset + 2f))
-        fillPaint.shader = LinearGradient(
-            faceRect.left, faceRect.top, faceRect.left, faceRect.bottom,
-            faceTop, faceBottom, Shader.TileMode.CLAMP
-        )
-        canvas.drawRoundRect(faceRect, effCorner, effCorner, fillPaint)
-        fillPaint.shader = null
-
-        val fh = faceRect.height()
-        if (fh >= 26f) {
-            val glossH = (fh * 0.13f).coerceIn(3f, 9.5f)
-            glossRect.set(
-                faceRect.left + effCorner * 0.58f,
-                faceRect.top + strokePx * 1.4f,
-                faceRect.right - effCorner * 0.58f,
-                faceRect.top + strokePx * 1.4f + glossH
-            )
-            if (glossRect.width() > 12f) {
-                fillPaint.color = Color.argb(68, 255, 255, 255)
-                canvas.drawRoundRect(glossRect, glossH * 0.5f, glossH * 0.5f, fillPaint)
-            }
+        if (face.isEmpty) return
+        canvas.drawPath(lip, lipPaint)
+        canvas.drawRoundRect(face, corner, corner, fill)
+        for (i in 1..3) {
+            val g = strokePx * i
+            line.set(face); line.inset(g, g)
+            if (line.width() <= 0 || line.height() <= 0) break
+            glow.strokeWidth = g * 2
+            canvas.drawRoundRect(line, (corner - g).coerceAtLeast(0f), (corner - g).coerceAtLeast(0f), glow)
         }
-
-        strokePaint.color = borderColor
-        canvas.drawRoundRect(faceRect, effCorner, effCorner, strokePaint)
+        canvas.drawRoundRect(face, corner, corner, edge)
+        val half = edge.strokeWidth / 2 + rim.strokeWidth / 2
+        line.set(face); line.inset(half, half)
+        if (line.width() > 0 && line.height() > 0) canvas.drawRoundRect(line, (corner - half).coerceAtLeast(0f), (corner - half).coerceAtLeast(0f), rim)
     }
 
-    override fun setAlpha(alpha: Int) { fillPaint.alpha = alpha; strokePaint.alpha = alpha }
-    override fun setColorFilter(colorFilter: ColorFilter?) { fillPaint.colorFilter = colorFilter; strokePaint.colorFilter = colorFilter }
+    override fun setAlpha(alpha: Int) { fill.alpha = alpha; lipPaint.alpha = alpha; edge.alpha = alpha; rim.alpha = alpha }
+    override fun setColorFilter(colorFilter: ColorFilter?) { fill.colorFilter = colorFilter; lipPaint.colorFilter = colorFilter; edge.colorFilter = colorFilter }
     @Deprecated("Deprecated in Java")
     override fun getOpacity(): Int = PixelFormat.TRANSLUCENT
 }

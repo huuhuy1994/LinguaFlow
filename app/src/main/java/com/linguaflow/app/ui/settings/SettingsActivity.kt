@@ -30,6 +30,7 @@ import com.linguaflow.app.ui.common.ParentGateDialog
 import com.linguaflow.app.ui.parent.ParentToolsActivity
 import com.linguaflow.app.ui.common.StorybookDialog
 import com.linguaflow.app.ui.theme.GlassThemeEngine
+import com.linguaflow.app.ui.theme.LiquidSwitch
 import com.linguaflow.app.ui.theme.GlassTouchHelper
 import com.linguaflow.app.ui.visual.KidsUiIconView
 
@@ -114,27 +115,27 @@ class SettingsActivity : KidsActivity() {
             })
         }
         profCard.addView(ageRow)
-        profCard.addView(Switch(this).apply {
+        profCard.addView(LiquidSwitch(this).apply {
             text = "Khóa phụ huynh và giao diện cho bé"
             isChecked = p.kidsUiEnabled; setTextColor(palette.textPrimary); textSize = 16f; minimumHeight = dp(46); setPadding(0, dp(6), 0, dp(2))
             setOnCheckedChangeListener { _, checked -> p.kidsUiEnabled = checked; ProfileManager.save() }
         })
-        profCard.addView(Switch(this).apply {
+        profCard.addView(LiquidSwitch(this).apply {
             text = "Đọc lời hướng dẫn bằng tiếng Việt"
             isChecked = ProfileManager.kidVoiceGuideEnabled; setTextColor(palette.textPrimary); textSize = 16f; minimumHeight = dp(46); setPadding(0, dp(2), 0, dp(2))
             setOnCheckedChangeListener { _, checked -> ProfileManager.kidVoiceGuideEnabled = checked; ProfileManager.save() }
         })
-        profCard.addView(Switch(this).apply {
+        profCard.addView(LiquidSwitch(this).apply {
             text = "Giọng Anh – Anh (tắt là giọng Mỹ)"
             isChecked = p.accentUk; setTextColor(palette.textPrimary); textSize = 16f; minimumHeight = dp(46); setPadding(0, dp(2), 0, dp(2))
             setOnCheckedChangeListener { _, checked -> p.accentUk = checked; ProfileManager.save() }
         })
-        profCard.addView(Switch(this).apply {
+        profCard.addView(LiquidSwitch(this).apply {
             text = "Âm thanh khi trả lời đúng, sai"
             isChecked = ProfileManager.soundEnabled; setTextColor(palette.textPrimary); textSize = 16f; minimumHeight = dp(46); setPadding(0, dp(2), 0, dp(2))
             setOnCheckedChangeListener { _, checked -> ProfileManager.soundEnabled = checked; ProfileManager.save() }
         })
-        profCard.addView(Switch(this).apply {
+        profCard.addView(LiquidSwitch(this).apply {
             text = "Nhắc học hằng ngày lúc ${"%02d:%02d".format(ProfileManager.reminderHour, ProfileManager.reminderMinute)}"
             isChecked = ProfileManager.reminderEnabled; setTextColor(palette.textPrimary); textSize = 16f; minimumHeight = dp(46); setPadding(0, dp(2), 0, dp(2))
             setOnCheckedChangeListener { _, checked ->
@@ -193,7 +194,7 @@ class SettingsActivity : KidsActivity() {
             themeCard.addView(row)
         }
 
-        themeCard.addView(Switch(this).apply {
+        themeCard.addView(LiquidSwitch(this).apply {
             text = "Rung nhẹ khi chạm nút"
             isChecked = ProfileManager.hapticEnabled; setTextColor(palette.textPrimary); textSize = 16f; minimumHeight = dp(46); setPadding(0, dp(6), 0, dp(2))
             setOnCheckedChangeListener { _, checked -> ProfileManager.hapticEnabled = checked; ProfileManager.save() }
