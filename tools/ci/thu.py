@@ -16,7 +16,7 @@ try:
     go(14); shot("0_chao"); crash("mở lần đầu")
     L=["Học","Chơi","Lingua"]
     for mode,tag in ((1,"sang"),(2,"toi")):
-        prefs(onboardingDone="true",themeMode=mode,bedtimeLockEnabled="false"); go(10)
+        prefs(onboardingDone="true",themeMode=mode,bedtimeLockEnabled="false"); go(12); say("tiền cảnh", sh("dumpsys activity activities | grep -m1 topResumedActivity"))
         crash("mở "+tag); shot(f"{tag}_1_hoc"); scroll(900); shot(f"{tag}_2_cuon",.4)
         tap("Chơi",True,wait=2); shot(f"{tag}_3_choi"); scroll(1500); shot(f"{tag}_4_choi_cuoi"); crash("chơi")
         tap("Lingua",True,wait=2); shot(f"{tag}_5_lingua"); crash("lingua")

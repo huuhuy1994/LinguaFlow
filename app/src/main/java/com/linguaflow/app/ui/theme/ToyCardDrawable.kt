@@ -65,15 +65,15 @@ class ToyCardDrawable(
             intArrayOf(Color.argb(if (pale) 255 else 200, 255, 255, 255), Color.argb(if (pale) 60 else 24, 255, 255, 255), Color.argb(if (pale) 210 else 120, 255, 255, 255)),
             floatArrayOf(0f, 0.55f, 1f), Shader.TileMode.MIRROR
         )
-        glow.color = Color.argb(if (pale) 34 else 15, 255, 255, 255)
+        glow.color = Color.argb(if (pale) 30 else 7, 255, 255, 255)
     }
 
     override fun draw(canvas: Canvas) {
         if (face.isEmpty) return
         canvas.drawPath(lip, lipPaint)
         canvas.drawRoundRect(face, corner, corner, fill)
-        for (i in 1..3) {
-            val g = strokePx * i
+        for (i in 1..4) {
+            val g = strokePx * 0.55f * i
             line.set(face); line.inset(g, g)
             if (line.width() <= 0 || line.height() <= 0) break
             glow.strokeWidth = g * 2
