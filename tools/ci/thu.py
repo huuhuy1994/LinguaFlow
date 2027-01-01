@@ -1,15 +1,15 @@
 from drv import *
-PKG="com.linguaflow.app"
+PKG="com.linguaflow.app.thu"; D=f"/data/data/{PKG}"
 def prefs(**kv):
     sh(f"am force-stop {PKG}")
-    f=sh(f"run-as {PKG} ls shared_prefs").split(); say(f)
+    f=sh(f"su 0 ls {D}/shared_prefs").split(); say(f)
     for x in f:
         if not x.endswith(".xml"): continue
-        t=adb("shell",f"run-as {PKG} cat shared_prefs/{x}")
+        t=adb("shell",f"su 0 cat {D}/shared_prefs/{x}")
         n=t
         for k,v in kv.items(): n=re.sub(rf'(&quot;{k}&quot;:)[a-z0-9]+',rf'\g<1>{v}',n)
         if n!=t:
-            open("/tmp/p.xml","w").write(n); adb("push","/tmp/p.xml","/data/local/tmp/p.xml"); sh("chmod 644 /data/local/tmp/p.xml"); sh(f"run-as {PKG} sh -c 'cat /data/local/tmp/p.xml > shared_prefs/{x}'"); say("sửa",x,kv)
+            open("/tmp/p.xml","w").write(n); adb("push","/tmp/p.xml","/data/local/tmp/p.xml"); sh("chmod 644 /data/local/tmp/p.xml"); sh(f"su 0 sh -c 'cat /data/local/tmp/p.xml > {D}/shared_prefs/{x}'"); say("sửa",x,kv)
 def go(t=8): sh(f"monkey -p {PKG} -c android.intent.category.LAUNCHER 1"); time.sleep(t)
 try:
     say(adb("install","-r","-g","/tmp/out/app.apk",timeout=300)); sh("logcat -b crash -c")
