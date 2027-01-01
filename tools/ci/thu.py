@@ -20,28 +20,12 @@ try:
     quiet()
     say(adb("install","-r","-g","/tmp/out/app.apk",timeout=300)); sh("logcat -b crash -c")
     go(14); shot("0_chao"); crash("mở lần đầu")
-    L=["Học","Chơi","Lingua"]
+    w,h=size(); Y=int(h*.926); X=dict(hoc=int(w*.19),choi=int(w*.425),lingua=int(w*.655))
     for mode,tag in ((1,"sang"),(2,"toi")):
-        prefs(onboardingDone="true",themeMode=mode,bedtimeLockEnabled="false"); go(12); say("tiền cảnh", sh("dumpsys activity activities | grep -m1 topResumedActivity"))
-        crash("mở "+tag); idle_frames(PKG,"trang chủ "+tag); shot(f"{tag}_1_hoc"); scroll(900); shot(f"{tag}_2_cuon",.4)
-        tap("Chơi",True,wait=2); shot(f"{tag}_3_choi"); scroll(1500); shot(f"{tag}_4_choi_cuoi"); scroll(-1800); segdrag(f"{tag}_6_seg"); crash("chơi")
-        tap("Lingua",True,wait=2); shot(f"{tag}_5_lingua"); crash("lingua")
-        tap("Học",True,wait=2); dock_demo(L,f"{tag}_dock",(0.84,1.0)); tap("Học",True,wait=1)
-    sh("input keyevent 3")
-    A="com.linguaflow.app.ui."
-    def mo(a,n,wait=5,**x):
-        ex=" ".join(f"--es {k} {v}" for k,v in x.items())
-        sh(f"su 0 am start -n {PKG}/{A}{a} {ex}"); time.sleep(wait); shot("z_"+n); crash(n)
-    for a,n in (("parent.ParentHubActivity","phuhuynh"),("parent.ParentToolsActivity","theodoi"),("settings.SettingsActivity","caidat"),("parent.DictionaryActivity","tratu"),("parent.WorldCatalogActivity","khobai"),
-        ("exercise.ExerciseActivity","baitap"),("lesson.LessonActivity","baihoc"),("kids.PictureDictionaryActivity","tudien"),("kids.MemoryFlipActivity","lat"),("kids.AiTalkActivity","trochuyen"),("kids.BubblePopActivity","bongbong"),
-        ("kids.TreasureHuntActivity","khobau"),("kids.LinguaSaysActivity","lamtheo"),("kids.LuckyWheelActivity","vongquay"),("kids.CvcBlendingActivity","ghepvan"),("kids.LetterTracingActivity","tochu"),
-        ("kids.ColorPaletteActivity","bangmau"),("kids.NumberExplorerActivity","so"),("kids.InteractiveMiniLabActivity","demtao"),("kids.StickerSceneActivity","danhinh"),("kids.StickerWardrobeActivity","thucung"),
-        ("kids.SplitBattleActivity","hainguoi"),("kids.AudioBathActivity","ngu"),("kids.PlacementTestActivity","xeplop"),("parent.CertificatePreviewActivity","bangkhen"),("srs.FlashcardSrsActivity","the"),("kids.SingAlongActivity","hat"),("kids.TopicMapActivity","bando")):
-        mo(a,n)
-        if n=="caidat":
-            for k,t in enumerate(("Hồ sơ của bé","Giao diện","Tự cập nhật")): tap(t,wait=1.4); shot(f"z_cd{k}"); tap(t,wait=1.2)
-        if n in ("phuhuynh","so","bongbong"): idle_frames(PKG,n)
-    prefs(themeMode=1); go(8)
-    for a,n in (("parent.ParentHubActivity","s_phuhuynh"),("settings.SettingsActivity","s_caidat"),("exercise.ExerciseActivity","s_baitap"),("kids.PictureDictionaryActivity","s_tudien"),("kids.MemoryFlipActivity","s_lat"),("kids.NumberExplorerActivity","s_so"),("kids.ColorPaletteActivity","s_bangmau"),("kids.LuckyWheelActivity","s_vongquay"),("kids.LetterTracingActivity","s_tochu"),("kids.AiTalkActivity","s_trochuyen")): mo(a,n)
+        prefs(onboardingDone="true",themeMode=mode,bedtimeLockEnabled="false"); go_(14); sh(f"input tap {int(w*.29)} {int(h*.618)}"); time.sleep(3); shot(f"{tag}_1_hoc"); crash("mở "+tag)
+        sh(f"input tap {X['choi']} {Y}"); time.sleep(8); shot(f"{tag}_3_choi"); scroll(1500); shot(f"{tag}_4_choi_cuoi",4); scroll(-1800); time.sleep(3); crash("chơi")
+        sh(f"input tap {X['lingua']} {Y}"); time.sleep(8); shot(f"{tag}_5_lingua"); scroll(900); shot(f"{tag}_5b_lingua",4); crash("lingua")
+        sh(f"input swipe {X['lingua']} {Y} {X['hoc']} {Y} 1800"); time.sleep(6); shot(f"{tag}_6_keo")
+        sh(f"input tap {int(w*.9)} {Y}"); time.sleep(5); shot(f"{tag}_7_khoa"); sh("input keyevent 4"); time.sleep(2); crash("khoá")
 except Exception: bad(traceback.format_exc())
 finish()
